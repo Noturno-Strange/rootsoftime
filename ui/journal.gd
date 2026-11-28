@@ -29,6 +29,9 @@ var task_detail: Label
 var kit_button: Button
 var catalog: Array[String] = []
 var methods := {}
+const RECIPES_PER_PAGE := 8
+var recipe_filter := OptionButton.new()
+var recipe_index: Array[String] = []
 var current_recipe := 0
 var page_text: Label
 var back_page: Button
@@ -277,12 +280,17 @@ func _ready() -> void:
 	label(village_tab,"Do canteiro à mesa",22,INK,true)
 	label(village_tab,"Plante e regue o milho. Depois da colheita, moa os grãos. Leve o fubá ao fogão junto à casa para fazer angu.",18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label(village_tab,"Pelos caminhos da vila",20,Color("#744327"),true)
-	label(village_tab,"A feira e o sítio ficam ao sul. Para visitar o pomar e a aldeia, siga a leste.",17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label(village_tab,"A feira e a terra à venda ficam ao sul. Além da criação ficam o vinhedo, o jabuticabal e o cafezal. Para visitar o pomar e a aldeia, siga a leste.",17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note = label(village_tab,"",16)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	book = label(village_tab,"",15)
 	book.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label(cookbook,"Tradições da cozinha",23,INK,true)
+	var index_header := HBoxContainer.new()
+	cookbook.add_child(index_header)
+	label(index_header,"Índice",22,INK,true)
+	index_header.add_child(recipe_filter)
+	for category in ["Tudo","Pratos e bebidas","Preparos de base"]: recipe_filter.add_item(category)
+	recipe_filter.accessibility_name = "Filtrar receitas por categoria"
 	var farm := Farm.new()
 	var stations := {"mill":"Moinho","press":"Prensa","stove":"Fogão","wash":"Tanque","grater":"Ralador","sieve":"Peneira","oven":"Forno","pan":"Chapa"}
 	catalog.assign(Farm.MEALS)
@@ -294,19 +302,30 @@ func _ready() -> void:
 		methods[Farm.BLENDS[pair]] = ["Bancada",pair.split("|")]
 	for product: String in methods:
 		if not catalog.has(product): catalog.append(product)
+	catalog.sort()
+	recipe_index.assign(catalog)
+	recipe_filter.item_selected.connect(func(category: int) -> void:
+		recipe_index.clear()
+		for name_of_recipe in catalog:
+			if category == 0 or (name_of_recipe in Farm.MEALS) == (category == 1):
+				recipe_index.append(name_of_recipe)
+		show_recipe(0))
 	var plates := GridContainer.new()
 	plates.columns = 2
 	cookbook.add_child(plates)
-	for i in 4:
-		var card := button(plates,"",func() -> void: show_recipe((current_recipe/4)*4+i))
-		card.custom_minimum_size = Vector2(182,44)
-		card.add_theme_constant_override("icon_max_width",40)
+	for i in RECIPES_PER_PAGE:
+		var card := button(plates,"",func() -> void: show_recipe((current_recipe/RECIPES_PER_PAGE)*RECIPES_PER_PAGE+i))
+		card.custom_minimum_size = Vector2(174,35)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.add_theme_constant_override("icon_max_width",23)
 		dishes.append(card)
 	var pages := HBoxContainer.new()
 	cookbook.add_child(pages)
-	back_page = button(pages,"‹ Anterior",func() -> void: show_recipe((current_recipe/4-1)*4))
+	back_page = button(pages,"‹ Anterior",func() -> void: show_recipe((current_recipe/RECIPES_PER_PAGE-1)*RECIPES_PER_PAGE))
 	page_text = label(pages,"",17)
-	next_page = button(pages,"Próxima ›",func() -> void: show_recipe((current_recipe/4+1)*4))
+	next_page = button(pages,"Próxima ›",func() -> void: show_recipe((current_recipe/RECIPES_PER_PAGE+1)*RECIPES_PER_PAGE))
 	options.add_child(sections)
 	sections.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	var cast := section("Personagem")
@@ -324,7 +343,7 @@ func _ready() -> void:
 		card.button_group = group
 		card.custom_minimum_size = Vector2(174,61)
 		card.icon = art.textures[PORTRAITS[i]]
-		card.add_theme_constant_override("icon_max_width",40)
+		card.add_theme_constant_override("icon_max_width",23)
 		cards.append(card)
 	label(screen,"Exibição do jogo",22,INK,true)
 	screen.add_child(fullscreen)
@@ -643,25 +662,27 @@ func update_wheel_position() -> void:
 	wheel_panel.position = head-Vector2(wheel_panel.size.x/2,wheel_panel.size.y+5)
 
 func show_recipe(index: int) -> void:
-	current_recipe = clampi(index,0,catalog.size()-1)
-	var leaf := current_recipe/4
+	current_recipe = clampi(index,0,recipe_index.size()-1)
+	var leaf := current_recipe/RECIPES_PER_PAGE
 	for i in dishes.size():
-		var n := leaf*4+i
-		dishes[i].visible = n < catalog.size()
+		var n := leaf*RECIPES_PER_PAGE+i
+		dishes[i].visible = n < recipe_index.size()
 		if dishes[i].visible:
-			dishes[i].text = catalog[n]
-			dishes[i].icon = art.textures[Farm.ICON[catalog[n]]]
+			dishes[i].text = recipe_index[n]
+			dishes[i].icon = art.textures[Farm.ICON[recipe_index[n]]]
 			dishes[i].add_theme_color_override("font_color",Color("#94401f") if n == current_recipe else INK)
-	page_text.text = "%d / %d" % [leaf+1,ceili(catalog.size()/4.0)]
+	page_text.text = "%d / %d" % [leaf+1,ceili(recipe_index.size()/float(RECIPES_PER_PAGE))]
 	back_page.disabled = leaf == 0
-	next_page.disabled = (leaf+1)*4 >= catalog.size()
-	var product := catalog[current_recipe]
+	next_page.disabled = (leaf+1)*RECIPES_PER_PAGE >= recipe_index.size()
+	var product := recipe_index[current_recipe]
 	spread_art.texture = art.textures[Farm.ICON[product]]
 	spread_caption.text = product
 	recipe_note.text = "\n".join(recipe_steps(product))
 
 func recipe_steps(product: String) -> PackedStringArray:
 	var lines := PackedStringArray()
+	var field: Variant = Farm.CULTIVOS.find_key(product)
+	if field != null: lines.append("Terra ao sul · colher %s no %s." % [product.to_lower(),field])
 	if product in Farm.FRUIT_SPOTS.values(): lines.append("Pomar a leste · recolha %s do chão." % product.to_lower())
 	if methods.has(product):
 		var entry: Array = methods[product]

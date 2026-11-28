@@ -3,6 +3,10 @@
     "Milho": [
       "Fubá",
       4
+    ],
+    "Café torrado": [
+      "Pó de café",
+      3
     ]
   },
   "press": {
@@ -17,6 +21,14 @@
     "Acerola": [
       "Suco de acerola",
       3
+    ],
+    "Uva": [
+      "Suco de uva",
+      3
+    ],
+    "Jabuticaba": [
+      "Suco de jabuticaba",
+      4
     ]
   },
   "stove": {
@@ -67,6 +79,34 @@
     "Leite com acerola": [
       "Creme de acerola",
       6
+    ],
+    "Uva": [
+      "Compota de uva",
+      6
+    ],
+    "Suco de uva": [
+      "Geleia de uva",
+      7
+    ],
+    "Jabuticaba": [
+      "Calda de jabuticaba",
+      5
+    ],
+    "Suco de jabuticaba": [
+      "Geleia de jabuticaba",
+      7
+    ],
+    "Pó de café": [
+      "Café coado",
+      4
+    ],
+    "Arroz com leite cru": [
+      "Arroz de leite",
+      6
+    ],
+    "Mistura de café e fubá": [
+      "Creme de café",
+      6
     ]
   },
   "wash": {
@@ -113,6 +153,14 @@
     "Massa peneirada": [
       "Beiju",
       4
+    ],
+    "Café em coco": [
+      "Café torrado",
+      5
+    ],
+    "Leite com infusão de café": [
+      "Café com leite",
+      3
     ]
   }
 }

@@ -22,7 +22,13 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		s.land = false
 		s.stock = {}
 		s.version = 5
-	if s.get("version") != 5 or not s.get("stock") is Dictionary: return false
+	if s.get("version") == 5:
+		s.safras = {}
+		s.version = 6
+	if not s.get("safras") is Dictionary: return false
+	for key: Variant in s.safras:
+		if not key is String or not preload("res://systems/farm.gd").CULTIVOS.has(key.get_slice("/",0)) or not s.safras[key] is float or not is_finite(s.safras[key]): return false
+	if s.get("version") != 6 or not s.get("stock") is Dictionary: return false
 	for animal: Variant in s.stock:
 		if not preload("res://systems/farm.gd").STOCK_PRICE.has(animal) or not s.stock[animal] is float or not is_finite(s.stock[animal]): return false
 	if not s.get("fallen") is Dictionary or not s.get("effort") is Dictionary: return false

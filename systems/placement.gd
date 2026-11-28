@@ -15,8 +15,8 @@ const SITES := {
 const SPAWN := Vector2(457,674)
 const CHILD_HOME := Vector2(400,548)
 const CHILD_SCHOOL := Vector2(1245,336)
-const WORLD_SIZE := Vector2(2560,1664)
-const BOUNDS := Rect2(90,175,2390,1420)
+const WORLD_SIZE := Vector2(2560,2000)
+const BOUNDS := Rect2(90,175,2390,1756)
 const Farm = preload("res://systems/farm.gd")
 var dropped: Dictionary = {}
 var fruit_shadows: Dictionary = {}
@@ -148,7 +148,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	south.texture = preload("res://assets/baixada.webp")
 	south.centered = false
 	south.position.y = 896
-	south.scale = Vector2(2560,768)/south.texture.get_size()
+	south.scale = Vector2(2560,1104)/south.texture.get_size()
 	root.add_child(south)
 	var lane := Polygon2D.new()
 	lane.position = Vector2(980,330)
@@ -282,6 +282,14 @@ func build_fair() -> void:
 		place("basket",site[1]+Vector2(-24,0),20)
 	fenceline(Vector2(335,1562),4)
 	fenceline(Vector2(642,1565),5)
+	# O corredor entre as fileiras liga a criação às três colheitas.
+	for row: Array in [["vinhedo","vine",Vector2(335,1740),85,32],["jabuticabal","jabuti_tree",Vector2(940,1760),147,13],["cafezal","coffee_bush",Vector2(1510,1750),86,16]]:
+		var origin: Vector2 = row[2]
+		for i in 6:
+			var foot := origin+Vector2((i%3)*135+(i/3)*22,(i/3)*123+7*sin(i*2.1))
+			place(row[1],foot,row[3]*(1.0+0.04*sin(i)),row[4])
+			var key: String = row[0] if i == 0 else "%s/%d" % [row[0],i]
+			anchors[key] = foot+Vector2(0,18)
 	for x in [1030,1840]: place("geranium",Vector2(x,1260),38,10)
 	for i in 5:
 		var actor := preload("res://systems/actor.gd").new()
@@ -384,7 +392,7 @@ func nearest(pos: Vector2) -> String:
 	return target
 
 func refresh(farm: RefCounted) -> void:
-	deed_label.text = "SÍTIO DA VILA" if farm.state.land else "VENDE-SE"
+	deed_label.text = "NOSSA TERRA" if farm.state.land else "TERRA À VENDA"
 	for i in range(plants.size()):
 		var p: Dictionary = farm.state.plots[i]
 		var stage := int(p.stage)

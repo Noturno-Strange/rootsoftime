@@ -1601,5 +1601,117 @@
   4,
   125,
   390
- ]
+ ],
+  "vine": [
+    "cultivos",
+    3,
+    3,
+    356,
+    360
+  ],
+  "jabuti_tree": [
+    "cultivos",
+    369,
+    3,
+    285,
+    360
+  ],
+  "coffee_bush": [
+    "cultivos",
+    735,
+    3,
+    358,
+    360
+  ],
+  "grapes": [
+    "cultivos",
+    3,
+    369,
+    296,
+    360
+  ],
+  "jabuticabas": [
+    "cultivos",
+    369,
+    369,
+    360,
+    294
+  ],
+  "cherries": [
+    "cultivos",
+    735,
+    369,
+    331,
+    360
+  ],
+  "terra_dish_0": [
+    "pratos",
+    3,
+    3,
+    210,
+    209
+  ],
+  "terra_dish_1": [
+    "pratos",
+    219,
+    3,
+    210,
+    210
+  ],
+  "terra_dish_2": [
+    "pratos",
+    435,
+    3,
+    210,
+    209
+  ],
+  "terra_dish_3": [
+    "pratos",
+    651,
+    3,
+    210,
+    210
+  ],
+  "terra_dish_4": [
+    "pratos",
+    867,
+    3,
+    210,
+    209
+  ],
+  "terra_dish_5": [
+    "pratos",
+    3,
+    219,
+    210,
+    210
+  ],
+  "terra_dish_6": [
+    "pratos",
+    219,
+    219,
+    209,
+    210
+  ],
+  "terra_dish_7": [
+    "pratos",
+    435,
+    219,
+    210,
+    210
+  ],
+  "terra_dish_8": [
+    "pratos",
+    651,
+    219,
+    209,
+    210
+  ],
+  "terra_dish_9": [
+    "pratos",
+    867,
+    219,
+    210,
+    210
+  ]
 }

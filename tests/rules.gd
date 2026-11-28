@@ -234,6 +234,13 @@ func make_product(farm: Farm, product: String) -> bool:
 		if Farm.FRUIT_SPOTS[spot] == product:
 			farm.tick(33)
 			return not farm.act(1,spot).is_empty() and farm.hands[1] == product
+	for field: String in Farm.CULTIVOS:
+		if Farm.CULTIVOS[field] == product:
+			if not farm.state.land:
+				farm.state.coins = Farm.LAND_PRICE
+				if farm.act(1,"homestead").is_empty(): return false
+			farm.tick(40)
+			return not farm.act(1,field).is_empty() and farm.hands[1] == product
 	if sources.has(product):
 		farm.tick(40)
 		return not farm.act(1,sources[product]).is_empty() and farm.hands[1] == product
@@ -313,9 +320,19 @@ func check_rain_and_market() -> void:
 func check_south() -> void:
 	var farm := Farm.new()
 	check(farm.act(1,"homestead").is_empty() and farm.act(2,"plot8").is_empty(),"Sítio fechado sem compra")
+	for field: String in Farm.CULTIVOS:
+		check(farm.act(1,field).is_empty(),"Cultivo exige a compra da terra")
 	farm.state.coins = 60
 	check(not farm.act(1,"homestead").is_empty() and farm.act(2,"homestead").is_empty() and farm.state.coins == 25,"Compra única compartilhada")
 	check(not farm.act(2,"plot8").is_empty(),"Canteiro novo acessível")
+	var old_land: Dictionary = farm.state.duplicate(true)
+	old_land.version = 5
+	old_land.erase("safras")
+	check(Save.valid(old_land,Farm.new().state) and old_land.land and old_land.safras.is_empty(),"Terra antiga mantém a posse")
+	for field: String in Farm.CULTIVOS:
+		check(not farm.act(1,field).is_empty() and farm.act(2,field).is_empty(),"Colheita compartilhada por planta")
+		check(not farm.act(2,field+"/1").is_empty(),"Plantas vizinhas amadurecem separadamente")
+		farm.hands.clear()
 	for animal: String in Farm.STOCK_PRICE:
 		check(not farm.act(1,animal).is_empty(),"Criação de "+animal)
 	check(farm.state.coins == 0,"Preço de terreno e animais")

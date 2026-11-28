@@ -376,7 +376,7 @@ func perform(id: int, key: String, tool: int = 0) -> bool:
 	if key == "homestead": kind = "unlock"
 	if Farm.STOCK_PRICE.has(key): kind = "care"
 	if key in ["home","school","teacher","healer"] or Farm.NEIGHBORS.has(key): kind = "voice"
-	if Farm.FRUIT_SPOTS.has(key) or text.begins_with("Colheita"): kind = "harvest"
+	if Farm.CULTIVOS.has(key.get_slice("/",0)) or Farm.FRUIT_SPOTS.has(key) or text.begins_with("Colheita"): kind = "harvest"
 	if key in ["mill","grater","sieve"]: kind = "mill"
 	feedback(id,key,text,kind)
 	if online: feedback.rpc(id,key,text,kind)

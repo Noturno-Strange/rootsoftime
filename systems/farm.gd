@@ -37,11 +37,12 @@ func record_harvest(id: int, from_bed: bool = false) -> void:
 
 const CROPS := ["Milho", "Mandioca", "Arroz", "Feijão"]
 const GROW := [14, 20, 12, 16]
-const MEALS := ["Angu", "Milho cozido", "Mandioca cozida", "Feijão de panela", "Arroz branco", "Doce de manga", "Ovos mexidos", "Leite quente", "Broa de milho", "Pamonha", "Beiju", "Baião da vila", "Creme de manga", "Arroz com pequi", "Sumo de limão", "Suco de acerola", "Geleia de acerola", "Creme de acerola"]
+const MEALS := ["Angu", "Milho cozido", "Mandioca cozida", "Feijão de panela", "Arroz branco", "Doce de manga", "Ovos mexidos", "Leite quente", "Broa de milho", "Pamonha", "Beiju", "Baião da vila", "Creme de manga", "Arroz com pequi", "Sumo de limão", "Suco de acerola", "Geleia de acerola", "Creme de acerola", "Suco de uva", "Suco de jabuticaba", "Compota de uva", "Geleia de uva", "Calda de jabuticaba", "Geleia de jabuticaba", "Café coado", "Arroz de leite", "Creme de café", "Café com leite"]
 const ORDERS := ["Angu","Pamonha","Baião da vila","Broa de milho","Doce de manga"]
 var participants := 1
-const BLENDS := {"Arroz|Pequi":"Arroz cru com pequi","Acerola|Leite":"Leite com acerola","Arroz branco|Feijão de panela":"Arroz e feijão", "Fubá|Ovos":"Massa de broa", "Leite|Manga":"Leite com manga"}
+const BLENDS := {"Arroz|Leite":"Arroz com leite cru","Café coado|Leite":"Leite com infusão de café","Café coado|Fubá":"Mistura de café e fubá","Arroz|Pequi":"Arroz cru com pequi","Acerola|Leite":"Leite com acerola","Arroz branco|Feijão de panela":"Arroz e feijão", "Fubá|Ovos":"Massa de broa", "Leite|Manga":"Leite com manga"}
 const ICON := {
+ "Uva": "grapes", "Jabuticaba": "jabuticabas", "Café em coco": "cherries", "Pó de café": "food_07", "Café torrado": "food_03", "Mistura de café e fubá": "food_14", "Arroz com leite cru": "food_02", "Leite com infusão de café": "food_24", "Suco de uva": "terra_dish_0", "Suco de jabuticaba": "terra_dish_1", "Compota de uva": "terra_dish_2", "Geleia de uva": "terra_dish_3", "Calda de jabuticaba": "terra_dish_4", "Geleia de jabuticaba": "terra_dish_5", "Café coado": "terra_dish_6", "Arroz de leite": "terra_dish_9", "Creme de café": "terra_dish_8", "Café com leite": "terra_dish_7",
  "Adubo":"soil",
  "Pequi":"pequi_fruit","Limão":"lime_fruit","Acerola":"acerola_fruit",
  "Arroz cru com pequi":"pequi_rice","Arroz com pequi":"pequi_rice","Sumo de limão":"lime_drink",
@@ -90,6 +91,8 @@ func tend_row(index: int, stage: int) -> void:
 
 const LAND_PRICE := 35
 const STOCK_PRICE := {"farm_cat":5,"farm_hen":8,"farm_pig":12}
+const CULTIVOS := {"vinhedo":"Uva","jabuticabal":"Jabuticaba","cafezal":"Café em coco"}
+const SAFRA := {"vinhedo":28.0,"jabuticabal":32.0,"cafezal":38.0}
 const STOCK_NAME := {"farm_cat":"gato","farm_hen":"galinha","farm_pig":"porco"}
 const STALL_NAMES := {"market":"Dona Dica · cozinha", "fruit_stall":"Bento · frutas","grain_stall":"Luzia · roça","dairy_stall":"Zeca · ovos e leite"}
 const GREETINGS := {
@@ -98,8 +101,8 @@ const GREETINGS := {
 	"grain_stall":"Luzia · Traga milho, arroz, feijão, mandioca ou fubá. Eu compro a sua colheita.",
 	"dairy_stall":"Zeca · Leite fresco ou ovos no cesto? Pode trazer pra mim."
 }
-const OFFERS := {"fruit_stall":{"Manga":3,"Pequi":4,"Limão":3,"Acerola":3},
-	"grain_stall":{"Milho":2,"Arroz":2,"Feijão":3,"Mandioca":3,"Fubá":4},
+const OFFERS := {"fruit_stall":{"Uva":4,"Jabuticaba":4,"Manga":3,"Pequi":4,"Limão":3,"Acerola":3},
+	"grain_stall":{"Café em coco":4,"Milho":2,"Arroz":2,"Feijão":3,"Mandioca":3,"Fubá":4},
 	"dairy_stall":{"Ovos":4,"Leite":4}}
 
 func homestead_action(id: int, target: String) -> String:
@@ -107,13 +110,13 @@ func homestead_action(id: int, target: String) -> String:
 		if state.land or state.coins < LAND_PRICE: return ""
 		state.coins -= LAND_PRICE
 		state.land = true
-		return "Sítio adquirido · quatro canteiros liberados!"
+		return "Terra adquirida · canteiros, vinhedo, jabuticabal e cafezal liberados!"
 	if not state.land: return ""
 	if not state.stock.has(target):
 		if state.coins < STOCK_PRICE[target]: return ""
 		state.coins -= STOCK_PRICE[target]
 		state.stock[target] = 0.0
-		return "Chegou ao sítio: %s!" % STOCK_NAME[target]
+		return "Chegou à terra: %s!" % STOCK_NAME[target]
 	if state.time < state.stock[target]: return ""
 	var hand: String = hands.get(id,"")
 	match target:
@@ -129,8 +132,8 @@ func homestead_action(id: int, target: String) -> String:
 	return {"farm_cat":"Carinho no gato · disposição recuperada.","farm_hen":"Galinha alimentada · ovos no cesto.","farm_pig":"Chiqueiro cuidado · adubo no cesto."}[target]
 
 func homestead_prompt(id: int, target: String) -> String:
-	if target == "homestead": return "Sítio da vila · quatro canteiros" if state.land else "Comprar sítio · %d/%d moedas" % [state.coins,LAND_PRICE]
-	if not state.land: return "Compre o sítio na placa"
+	if target == "homestead": return "Terra da família" if state.land else "Comprar Terra · %d/%d moedas" % [state.coins,LAND_PRICE]
+	if not state.land: return "Compre a terra na placa"
 	if not state.stock.has(target): return "Trazer %s · %d/%d moedas" % [STOCK_NAME[target],state.coins,STOCK_PRICE[target]]
 	if state.time < state.stock[target]: return "%s descansando · %d s" % [str(STOCK_NAME[target]).capitalize(),ceili(state.stock[target]-state.time)]
 	return {"farm_cat":"Acariciar o gato","farm_hen":"Dar milho à galinha e recolher ovos","farm_pig":"Dar uma colheita ao porco e recolher adubo"}[target]
@@ -141,7 +144,7 @@ var state: Dictionary
 var hands: Dictionary = {}
 
 func _init() -> void:
-	state = {"version":5, "land":false,"stock":{}, "fallen":{"pequi_drop":0.0,"lime_drop":0.0,"acerola_drop":0.0}, "effort":{}, "levels":[1,1,1,1], "water":2, "tray":[], "served_item":"", "time":0.0, "plots":[], "jobs":{}, "storage":[], "coins":0, "sales":0, "served":0, "book":[], "fruit":0.0, "family":"home", "escort":0, "bell":0.0, "trips":0, "upgrade":false, "hen":0.0, "cow":0.0, "bowl":"", "order":0, "delivered":0, "quota":1, "feasts":0}
+	state = {"version":6, "safras":{}, "land":false,"stock":{}, "fallen":{"pequi_drop":0.0,"lime_drop":0.0,"acerola_drop":0.0}, "effort":{}, "levels":[1,1,1,1], "water":2, "tray":[], "served_item":"", "time":0.0, "plots":[], "jobs":{}, "storage":[], "coins":0, "sales":0, "served":0, "book":[], "fruit":0.0, "family":"home", "escort":0, "bell":0.0, "trips":0, "upgrade":false, "hen":0.0, "cow":0.0, "bowl":"", "order":0, "delivered":0, "quota":1, "feasts":0}
 	for i in range(12):
 		state.plots.append({"stage":0 if i<4 or i>=8 else (4 if i==4 else 3), "crop":i % CROPS.size(), "ready":0.0 if i<5 else float(4*i)})
 
@@ -168,6 +171,12 @@ func release(id: int) -> void:
 func act(id: int, target: String, tool: int = 0) -> String:
 	var hand: String = hands.get(id, "")
 	if target == "homestead" or STOCK_PRICE.has(target): return homestead_action(id,target)
+	if CULTIVOS.has(target.get_slice("/",0)):
+		if unavailable_reason(id,target,tool) != "": return ""
+		hands[id] = CULTIVOS[target.get_slice("/",0)]
+		state.safras[target] = state.time + SAFRA[target.get_slice("/",0)]
+		record_harvest(id)
+		return "%s no cesto." % hands[id]
 	if OFFERS.has(target):
 		if hand.is_empty(): return GREETINGS[target]
 		if not OFFERS[target].has(hand): return ""
@@ -347,6 +356,11 @@ func blend_key(first: String, second: String) -> String:
 
 func unavailable_reason(id: int, target: String, tool: int) -> String:
 	var hand: String = hands.get(id,"")
+	if CULTIVOS.has(target.get_slice("/",0)):
+		if not state.land: return "Compre a terra na placa"
+		if hand != "": return "Esvazie o cesto para colher"
+		var remaining: float = state.safras.get(target,0.0) - state.time
+		if remaining > 0: return "Próxima colheita · %d s" % ceili(remaining)
 	match target:
 		"well":
 			if state.water >= water_capacity(): return "Regador cheio"
@@ -412,6 +426,7 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 		if hand.is_empty(): return "Conversar com " + STALL_NAMES[target].get_slice(" · ",0)
 		if OFFERS[target].has(hand): return "%s · vender %s por %d" % [STALL_NAMES[target],hand,OFFERS[target][hand]]
 		return "%s · compra %s" % [STALL_NAMES[target],", ".join(OFFERS[target].keys())]
+	if CULTIVOS.has(target.get_slice("/",0)): return "%s · colher %s" % [target.get_slice("/",0).capitalize(),str(CULTIVOS[target.get_slice("/",0)]).to_lower()]
 	if FRUIT_SPOTS.has(target):
 		return "Recolher %s do chão" % str(FRUIT_SPOTS[target]).to_lower()
 	if NEIGHBORS.has(target): return {"gardener":"Conversar com a horticultora","weaver":"Conversar com o artesão","cook":"Conversar com a cozinheira"}[target]
