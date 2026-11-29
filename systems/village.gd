@@ -824,7 +824,12 @@ func _physics_process(dt: float) -> void:
 		if portion.visible: art.paint(portion,Farm.ICON[farm.state.tray[i]],16)
 	for key: String in indicators:
 		var s: Sprite2D = indicators[key]
-		s.visible = farm.state.family == "eating" if key == "table" else farm.state.jobs.has(key)
+		if key == "table":
+			s.visible = farm.state.family == "eating"
+		elif key == "pier":
+			s.visible = farm.state.jobs.has("pier") and farm.state.time >= float(farm.state.jobs["pier"].ready)
+		else:
+			s.visible = farm.state.jobs.has(key)
 		if s.visible and key == "table" and farm.state.served_item != "":
 			art.paint(s,Farm.ICON[farm.state.served_item],20)
 		if s.visible and key != "table":

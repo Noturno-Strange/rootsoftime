@@ -60,24 +60,16 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		step += delta * motion.length() * 0.055
 	if not npc_sprite_key.is_empty():
 		var npc_h := 90.0
-		if facing_key != npc_sprite_key:
-			art.paint(figure, npc_sprite_key, npc_h)
-			facing_key = npc_sprite_key
-			var mat := ShaderMaterial.new()
-			mat.shader = preload("res://systems/walk_gait.gdshader")
-			var atex := figure.texture as AtlasTexture
-			if atex and atex.atlas:
-				var asz := atex.atlas.get_size()
-				var reg := atex.region
-				mat.set_shader_parameter("region_uv", Vector4(reg.position.x / asz.x, reg.position.y / asz.y, reg.size.x / asz.x, reg.size.y / asz.y))
-			figure.material = mat
-		var smat := figure.material as ShaderMaterial
-		if smat:
-			smat.set_shader_parameter("walk_phase", step * 2.2)
-			smat.set_shader_parameter("walk_amp", 1.0 if moving else 0.0)
+		var frame_idx := int(step) % 4 if moving else 1
+		var npc_frame_key := "%s_%d" % [npc_sprite_key, frame_idx]
+		if not art.textures.has(npc_frame_key):
+			npc_frame_key = npc_sprite_key
+		if facing_key != npc_frame_key:
+			art.paint(figure, npc_frame_key, npc_h)
+			facing_key = npc_frame_key
 		figure.flip_h = last_dir.x < -0.12
-		figure.position.y = -absf(sin(step * 1.1)) * 2.2 if moving else 0.0
-		figure.rotation = sin(step * 1.1) * 0.025 if moving else 0.0
+		figure.position.y = -absf(sin(step)) * 1.4 if moving else 0.0
+		figure.rotation = 0.0
 		tool_prop.visible = false
 		cargo.visible = false
 		return
@@ -97,30 +89,18 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		var total_dur := maxf(action_duration, 0.2)
 		act_t = clampf((total_dur-action_time)/total_dur,0.0,1.0)
 		act_frame = clampi(int(act_t*4.0),0,3)
-		if appearance == 0 and activity in ["hoe","fish","pour","pick","harvest","seed","fertilize"]:
-			if activity == "hoe":
-				key = "bento_hoe" + str(act_frame)
-				height = 96.0
-				uses_native_action_sheet = true
-			elif activity == "fish":
-				key = "bento_fish" + str(act_frame)
-				height = 98.0
-				uses_native_action_sheet = true
-			else:
-				var sheet_act := "pour" if activity == "pour" else "pick"
-				key = sheet_act + str(act_frame)
-				uses_native_action_sheet = activity in ["pour","pick"]
-		elif appearance == 3 and activity in ["hoe","fish"]:
-			key = ("rosa_hoe" if activity == "hoe" else "rosa_fish") + str(act_frame)
+		if activity in ["hoe", "fish"]:
+			var char_prefix: String = ["bento", "clara", "davi", "rosa"][clampi(appearance, 0, 3)]
+			key = "%s_%s%d" % [char_prefix, activity, act_frame]
 			height = 96.0 if activity == "hoe" else 98.0
 			uses_native_action_sheet = true
+		elif appearance == 0 and activity in ["pour","pick","harvest","seed","fertilize"]:
+			var sheet_act := "pour" if activity == "pour" else "pick"
+			key = sheet_act + str(act_frame)
+			uses_native_action_sheet = activity in ["pour","pick"]
 		if not uses_native_action_sheet:
 			if activity in ["pick","seed","harvest","fertilize"]:
 				height *= [1.0,0.88,0.78,0.95][act_frame]
-			elif activity == "hoe":
-				height *= [1.0,0.96,0.90,0.97][act_frame]
-			elif activity == "fish":
-				height *= [1.0,1.02,0.98,1.0][act_frame]
 			elif activity == "cook":
 				height *= [1.0,0.97,0.99,0.96][act_frame]
 	if child:

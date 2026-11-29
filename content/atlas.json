@@ -2076,7 +2076,7 @@
     45,
     293,
     203,
-    279
+    273
   ],
   "bento_fish1": [
     "actions_bento",
@@ -2089,7 +2089,7 @@
     "actions_bento",
     512,
     294,
-    252,
+    251,
     278
   ],
   "bento_fish3": [
@@ -2098,5 +2098,257 @@
     303,
     205,
     269
+  ],
+  "clara_hoe0": [
+    "actions_clara",
+    71,
+    6,
+    162,
+    274
+  ],
+  "clara_fish0": [
+    "actions_clara",
+    10,
+    309,
+    162,
+    258
+  ],
+  "clara_hoe1": [
+    "actions_clara",
+    290,
+    46,
+    201,
+    229
+  ],
+  "clara_fish1": [
+    "actions_clara",
+    277,
+    312,
+    235,
+    252
+  ],
+  "clara_hoe2": [
+    "actions_clara",
+    549,
+    48,
+    184,
+    232
+  ],
+  "clara_fish2": [
+    "actions_clara",
+    512,
+    313,
+    256,
+    254
+  ],
+  "clara_hoe3": [
+    "actions_clara",
+    803,
+    23,
+    201,
+    252
+  ],
+  "clara_fish3": [
+    "actions_clara",
+    798,
+    309,
+    226,
+    257
+  ],
+  "davi_hoe0": [
+    "actions_davi",
+    60,
+    18,
+    185,
+    253
+  ],
+  "davi_hoe1": [
+    "actions_davi",
+    291,
+    24,
+    218,
+    240
+  ],
+  "davi_hoe2": [
+    "actions_davi",
+    542,
+    32,
+    224,
+    225
+  ],
+  "davi_hoe3": [
+    "actions_davi",
+    798,
+    24,
+    220,
+    242
+  ],
+  "davi_fish0": [
+    "actions_davi",
+    45,
+    293,
+    203,
+    273
+  ],
+  "davi_fish1": [
+    "actions_davi",
+    305,
+    308,
+    207,
+    264
+  ],
+  "davi_fish2": [
+    "actions_davi",
+    512,
+    294,
+    251,
+    278
+  ],
+  "davi_fish3": [
+    "actions_davi",
+    794,
+    303,
+    205,
+    269
+  ],
+  "shopper0_0": [
+    "visitantes_walk",
+    12,
+    19,
+    87,
+    255
+  ],
+  "shopper0_1": [
+    "visitantes_walk",
+    120,
+    20,
+    90,
+    257
+  ],
+  "shopper0_2": [
+    "visitantes_walk",
+    226,
+    19,
+    95,
+    257
+  ],
+  "shopper0_3": [
+    "visitantes_walk",
+    340,
+    20,
+    90,
+    257
+  ],
+  "shopper1_0": [
+    "visitantes_walk",
+    11,
+    287,
+    90,
+    267
+  ],
+  "shopper1_1": [
+    "visitantes_walk",
+    119,
+    288,
+    92,
+    269
+  ],
+  "shopper1_2": [
+    "visitantes_walk",
+    227,
+    287,
+    101,
+    269
+  ],
+  "shopper1_3": [
+    "visitantes_walk",
+    339,
+    288,
+    92,
+    269
+  ],
+  "shopper2_0": [
+    "visitantes_walk",
+    9,
+    576,
+    93,
+    259
+  ],
+  "shopper2_1": [
+    "visitantes_walk",
+    116,
+    577,
+    97,
+    260
+  ],
+  "shopper2_2": [
+    "visitantes_walk",
+    224,
+    576,
+    101,
+    260
+  ],
+  "shopper2_3": [
+    "visitantes_walk",
+    336,
+    577,
+    97,
+    260
+  ],
+  "shopper3_0": [
+    "visitantes_walk",
+    3,
+    851,
+    106,
+    263
+  ],
+  "shopper3_1": [
+    "visitantes_walk",
+    111,
+    852,
+    108,
+    265
+  ],
+  "shopper3_2": [
+    "visitantes_walk",
+    220,
+    851,
+    110,
+    265
+  ],
+  "shopper3_3": [
+    "visitantes_walk",
+    331,
+    852,
+    108,
+    265
+  ],
+  "shopper4_0": [
+    "visitantes_walk",
+    17,
+    1134,
+    77,
+    261
+  ],
+  "shopper4_1": [
+    "visitantes_walk",
+    125,
+    1135,
+    80,
+    262
+  ],
+  "shopper4_2": [
+    "visitantes_walk",
+    232,
+    1134,
+    84,
+    262
+  ],
+  "shopper4_3": [
+    "visitantes_walk",
+    345,
+    1135,
+    80,
+    262
   ]
 }

@@ -4,13 +4,16 @@ var textures: Dictionary = {}
 
 const PNG_SHEETS := {
 	"visitantes": preload("res://assets/visitantes.png"),
+	"visitantes_walk": preload("res://assets/visitantes_walk.png"),
 	"home_furniture": preload("res://assets/home_furniture.png"),
 	"actions_rosa": preload("res://assets/actions_rosa.png"),
+	"actions_clara": preload("res://assets/actions_clara.png"),
 	"actions_bento": preload("res://assets/actions_bento.png"),
+	"actions_davi": preload("res://assets/actions_davi.png"),
 	"well_warehouse": preload("res://assets/well_warehouse.png"),
 	"herbs": preload("res://assets/herbs.png"),
 	"bed": preload("res://assets/bed.png"),
-	"pond_pier": preload("res://assets/pond_pier.png"),
+	"pond_pier": preload("res://assets/pond_feather.png"),
 	"livestock_extra": preload("res://assets/livestock_extra.png"),
 	"craft_extra": preload("res://assets/craft_extra.png")
 }

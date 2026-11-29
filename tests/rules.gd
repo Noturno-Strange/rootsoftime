@@ -141,12 +141,20 @@ func run() -> void:
 	village.hud.open_seeds(village.farm, "plot0")
 	check(village.hud.seed_page.visible and village.hud.seed_grid.get_child_count() == Farm.CROPS.size(), "Página de livro de sementes exibe cultivos")
 	village.hud.close_seeds()
+	for p_idx in range(4):
+		player.appearance = p_idx
+		player.activity = "fish"
+		player.action_duration = Farm.ACTION_DURATION["fish"]
+		player.action_time = 0.45
+		player.pose(Vector2.ZERO, 0.05, "")
+		var expected_prefix: String = ["bento", "clara", "davi", "rosa"][p_idx]
+		check(player.facing_key.begins_with(expected_prefix + "_fish") and not player.tool_prop.visible, "Sprite-sheet nativo de pesca para personagem %d" % p_idx)
 	player.appearance = 1
-	player.activity = "fish"
-	player.action_duration = Farm.ACTION_DURATION["fish"]
-	player.action_time = 0.45
+	player.activity = "pour"
+	player.action_duration = Farm.ACTION_DURATION["pour"]
+	player.action_time = 0.40
 	player.pose(Vector2.ZERO, 0.05, "")
-	check(player.tool_prop.visible, "Animação de ferramenta ativa para todos os personagens")
+	check(player.tool_prop.visible, "Animação de regador ativa para Clara")
 	player.action_time = 0.0
 	player.pose(Vector2.ZERO, 0.05, "")
 	check(not player.tool_prop.visible, "Ferramenta oculta ao finalizar ação")

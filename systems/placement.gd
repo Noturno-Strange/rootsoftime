@@ -210,17 +210,17 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	var south := Sprite2D.new()
 	south.texture = preload("res://assets/baixada.webp")
 	south.centered = false
-	south.position.y = 820
-	south.scale = Vector2(WORLD_SIZE.x, WORLD_SIZE.y - 820.0)/south.texture.get_size()
+	south.position.y = 850
+	south.scale = Vector2(WORLD_SIZE.x, WORLD_SIZE.y - 850.0)/south.texture.get_size()
 	var south_mat := ShaderMaterial.new()
 	south_mat.shader = preload("res://systems/terrain_blend.gdshader")
-	south_mat.set_shader_parameter("fade_top", 0.12)
-	south_mat.set_shader_parameter("force_opaque_after_top", 0.135)
+	south_mat.set_shader_parameter("fade_top", 0.13)
+	south_mat.set_shader_parameter("force_opaque_after_top", 0.145)
 	south.material = south_mat
 	root.add_child(south)
 	var lane := Polygon2D.new()
 	lane.position = Vector2(980,330)
-	lane.polygon = PackedVector2Array([Vector2.ZERO,Vector2(740,0),Vector2(740,910),Vector2(0,910)])
+	lane.polygon = PackedVector2Array([Vector2.ZERO,Vector2(800,0),Vector2(800,880),Vector2(0,880)])
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://systems/lane.gdshader")
 	paint.set_shader_parameter("earth",ground.texture)
@@ -233,18 +233,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	worked_ground.position = Vector2(390,598)
 	worked_ground.scale = Vector2.ONE*0.5
 	soil_layer.add_child(worked_ground)
-	# Solos preparados proporcionais para os 3 setores de expansão territorial (tiers 1, 2 e 3).
-	for tier_idx in range(1, 4):
-		var first_pos := compute_plot_position(4 + tier_idx * 4)
-		var last_pos := compute_plot_position(7 + tier_idx * 4)
-		var pad := Vector2(PLOT_BED_SIZE.x * 0.72, PLOT_BED_SIZE.y * 0.95)
-		var r := Rect2(first_pos - pad, (last_pos - first_pos) + pad * 2.0)
-		var patch := Polygon2D.new()
-		patch.color = Color("#7a5c3a", 0.34)
-		patch.polygon = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-		patch.visible = false
-		soil_layer.add_child(patch)
-		sector_grounds.append(patch)
 	display = Node2D.new()
 	display.y_sort_enabled = true
 	root.add_child(display)
@@ -323,8 +311,8 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		plant_tree("mango" if i%2==0 else "banana",Vector2(74+rng.randf_range(-12,12),280+i*145),rng.randf_range(145,190),15)
 	for i in range(8):
 		plant_tree("mango" if i%2==0 else "banana",Vector2(WORLD_SIZE.x - 90.0 + rng.randf_range(-14,14),280+i*140),rng.randf_range(140,195),15)
-	# Bosques apenas nas margens gramadas ao leste, longe de descampados e sulcos arados.
-	for pos in [Vector2(2040,940),Vector2(2180,1020),Vector2(2540,1090),Vector2(2510,1740),Vector2(2660,1880)]:
+	# Bosques apenas nas margens gramadas ao leste, fora de todos os cultivos e descampados.
+	for pos in [Vector2(2040,940),Vector2(2180,1020),Vector2(2540,1090),Vector2(2640,1680),Vector2(2720,1920)]:
 		plant_tree("banana" if int(pos.x)%2==0 else "mango",pos,rng.randf_range(130,168),14)
 
 	build_orchard()
@@ -353,13 +341,9 @@ func build_fair() -> void:
 		merchants[key] = seller
 		visuals[key] = seller
 		anchors[key] = seller.position+Vector2(0,9)
-	# Açude de pesca ao sudeste integrado suavemente ao terreno sem recorte duro.
+	# Açude de pesca ao sudeste com margens suavizadas integradas ao gramado.
 	var pond: Sprite2D = art.sprite("pond_pier", 232)
 	pond.position = Vector2(2180, 1370)
-	var pond_mat := ShaderMaterial.new()
-	pond_mat.shader = preload("res://systems/terrain_blend.gdshader")
-	pond_mat.set_shader_parameter("radial_feather", 0.24)
-	pond.material = pond_mat
 	soil_layer.add_child(pond)
 	var pond_water := Node2D.new()
 	pond_water.position = Vector2(2265, 1285)
@@ -393,8 +377,8 @@ func build_fair() -> void:
 		animals[key] = place(key,site[1],site[2])
 		anchors[key] = site[1]+Vector2(0,12)
 		animal_baskets[key] = place("basket",site[1]+Vector2(-24,0),18)
-	# Bosques cultivados nas áreas gramadas fora da estrada central.
-	for row: Array in [["vinhedo","vine",Vector2(360,1740),85,32],["jabuticabal","jabuti_tree",Vector2(855,1745),144,13],["cafezal","coffee_bush",Vector2(1465,1752),86,16]]:
+	# Bosques cultivados somente nos gramados oeste e leste, deixando o descampado central livre!
+	for row: Array in [["vinhedo","vine",Vector2(290,1740),85,32],["jabuticabal","jabuti_tree",Vector2(745,1745),144,13],["cafezal","coffee_bush",Vector2(2140,1752),86,16]]:
 		var origin: Vector2 = row[2]
 		for i in 6:
 			var foot := origin+Vector2((i%3)*132+(i/3)*26+10*sin(i*1.7),(i/3)*120+11*cos(i*2.3))
@@ -423,7 +407,7 @@ func update_fair(farm: RefCounted, dt: float, viewer: Vector2, sound: RefCounted
 			var bob_pos := Vector2(118, 22 + bob_y)
 			pier_bobber.position = bob_pos
 			pier_bobber.color = Color("#ffde59") if biting else Color("#d8432e")
-			pier_line.points = PackedVector2Array([Vector2(12, -38), Vector2(68, -14 + bob_y * 0.3), bob_pos])
+			pier_line.points = PackedVector2Array([Vector2(28, -74), Vector2(74, -22 + bob_y * 0.3), bob_pos])
 	var m_idx := 0
 	for key: String in merchants:
 		var seller: Node2D = merchants[key]
