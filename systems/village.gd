@@ -661,7 +661,7 @@ func _physics_process(dt: float) -> void:
 	var prev_in_home := camera.limit_left > 2000
 	if in_home:
 		camera.limit_left = 3050
-		camera.limit_top = 420
+		camera.limit_top = 330
 		camera.limit_right = 4150
 		camera.limit_bottom = 1040
 		camera.position = viewer + Vector2(0,-100)
