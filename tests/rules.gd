@@ -186,6 +186,13 @@ func run() -> void:
 	farm.act(2,"storage")
 	farm.release(2)
 	check(farm.state.storage == ["Farinha de mandioca"],"Depósito e desconexão")
+	farm.state.storage.append("Milho")
+	farm.hands[1] = ""
+	check(not farm.take_from_storage(1,"Milho").is_empty() and farm.hands[1] == "Milho" and farm.state.storage == ["Farinha de mandioca"],"Retirada específica do depósito")
+	village.hud.open_storage(farm,1)
+	check(village.hud.storage_page.visible and village.hud.storage_grid.get_child_count() == 1,"Menu em página de livro do depósito")
+	village.hud.close_storage()
+	check(not village.hud.storage_page.visible,"Fechamento do menu do depósito")
 	for i in range(3):
 		farm.hands[1] = "Angu"
 		farm.act(1,"market")

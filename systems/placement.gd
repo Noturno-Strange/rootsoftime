@@ -28,6 +28,7 @@ var merchants: Dictionary = {}
 var shoppers: Array[Node2D] = []
 var last_purchase: Array[int] = []
 var animals: Dictionary = {}
+var animal_baskets: Dictionary = {}
 var deed_label := Label.new()
 var teacher: Node2D
 var hut_exteriors: Array[Sprite2D] = []
@@ -253,16 +254,17 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		plants.append(plant)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1942
-	# Mata norte e bordas laterais organizadas fora das estradas.
+	# Mata norte e bordas laterais organizadas fora das estradas e sulcos arados.
 	for i in range(18):
 		var pos := Vector2(110+i*92+rng.randf_range(-16,16),rng.randf_range(148,208))
 		plant_tree("banana" if i%3==0 else "mango",pos,rng.randf_range(148,215),18)
-	for side in [74,2490]:
-		for i in range(7):
-			plant_tree("mango" if i%2==0 else "banana",Vector2(side+rng.randf_range(-14,14),280+i*125),rng.randf_range(140,195),15)
-	# Bosques em clareiras seguras fora das vias principais.
-	for pos in [Vector2(185,995),Vector2(290,1045),Vector2(1985,955),Vector2(2140,1035),Vector2(2360,1115),Vector2(190,1760),Vector2(2280,1760),Vector2(2415,1840)]:
-		plant_tree("banana" if int(pos.x)%2==0 else "mango",pos,rng.randf_range(125,165),14)
+	for i in range(4):
+		plant_tree("mango" if i%2==0 else "banana",Vector2(74+rng.randf_range(-12,12),280+i*145),rng.randf_range(145,190),15)
+	for i in range(7):
+		plant_tree("mango" if i%2==0 else "banana",Vector2(2490+rng.randf_range(-14,14),280+i*125),rng.randf_range(140,195),15)
+	# Bosques apenas nas margens gramadas ao leste, longe de descampados e sulcos arados.
+	for pos in [Vector2(2040,940),Vector2(2180,1020),Vector2(2360,1090),Vector2(2310,1740),Vector2(2420,1830)]:
+		plant_tree("banana" if int(pos.x)%2==0 else "mango",pos,rng.randf_range(130,168),14)
 
 	build_orchard()
 	build_fair()
@@ -299,11 +301,12 @@ func build_fair() -> void:
 		anchors[key] = seller.position+Vector2(0,9)
 	visuals.homestead = place("board",Vector2(805,1314),63,22)
 	anchors.homestead = visuals.homestead.position+Vector2(0,18)
-	deed_label.position = Vector2(-32,-56)
-	deed_label.size = Vector2(64,32)
+	deed_label.position = Vector2(-27,-55)
+	deed_label.size = Vector2(54,30)
+	deed_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	deed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	deed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	deed_label.add_theme_font_size_override("font_size",10)
+	deed_label.add_theme_font_size_override("font_size",8)
 	deed_label.add_theme_color_override("font_color",Color("#ffebbb"))
 	visuals.homestead.add_child(deed_label)
 	place("coop",Vector2(592,1482),92,38)
@@ -311,15 +314,17 @@ func build_fair() -> void:
 		var key: String = site[0]
 		animals[key] = place(key,site[1],site[2])
 		anchors[key] = site[1]+Vector2(0,12)
-		place("basket",site[1]+Vector2(-24,0),20)
+		animal_baskets[key] = place("basket",site[1]+Vector2(-24,0),20)
 	fenceline(Vector2(335,1562),4)
 	fenceline(Vector2(642,1565),5)
-	# O corredor entre as fileiras liga a criação às três colheitas.
-	for row: Array in [["vinhedo","vine",Vector2(335,1740),85,32],["jabuticabal","jabuti_tree",Vector2(940,1760),147,13],["cafezal","coffee_bush",Vector2(1510,1750),86,16]]:
+	# Bosques cultivados nas áreas gramadas fora da estrada central.
+	for row: Array in [["vinhedo","vine",Vector2(360,1740),85,32],["jabuticabal","jabuti_tree",Vector2(855,1745),144,13],["cafezal","coffee_bush",Vector2(1665,1745),86,16]]:
 		var origin: Vector2 = row[2]
 		for i in 6:
-			var foot := origin+Vector2((i%3)*135+(i/3)*22,(i/3)*123+7*sin(i*2.1))
-			place(row[1],foot,row[3]*(1.0+0.04*sin(i)),row[4])
+			var foot := origin+Vector2((i%3)*132+(i/3)*26+10*sin(i*1.7),(i/3)*120+11*cos(i*2.3))
+			var node := place(row[1],foot,row[3]*(0.94+0.09*sin(i*1.9+origin.x)),row[4])
+			var spr := node.get_child(node.get_child_count()-1) as Sprite2D
+			if spr and i % 2 == 1: spr.flip_h = true
 			var key: String = row[0] if i == 0 else "%s/%d" % [row[0],i]
 			anchors[key] = foot+Vector2(0,18)
 	for x in [1030,1840]: place("geranium",Vector2(x,1260),38,10)
@@ -342,6 +347,7 @@ func update_fair(farm: RefCounted, dt: float, viewer: Vector2, sound: RefCounted
 	for key: String in animals:
 		var animal: Node2D = animals[key]
 		animal.visible = farm.state.stock.has(key)
+		if animal_baskets.has(key): animal_baskets[key].visible = animal.visible
 		if animal.visible:
 			var elapsed: float = farm.state.time + float(Farm.STOCK_PRICE[key])
 			var pace := sin(elapsed*0.5)

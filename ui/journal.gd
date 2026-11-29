@@ -6,7 +6,16 @@ signal leave_requested
 signal settings_changed
 signal chat_requested(message: String)
 signal remap_requested
+signal storage_store_requested
+signal storage_take_requested(item_name: String)
 const Farm = preload("res://systems/farm.gd")
+var storage_page: PanelContainer
+var storage_grid: GridContainer
+var storage_empty_label: Label
+var storage_hand_icon := TextureRect.new()
+var storage_hand_label: Label
+var storage_store_btn: Button
+var storage_count_label: Label
 const TOOL_NAMES := ["Enxada","Sementes","Regador","Cesto"]
 const TOOL_ICONS := ["hoe","seedling","can","basket"]
 const SEED_ICONS := ["corn","cassava","rice","bean"]
@@ -412,8 +421,12 @@ func _ready() -> void:
 	button(actions,"Sair do jogo",exit_game)
 	style_notebook()
 	page.hide()
-	page.visibility_changed.connect(func() -> void:
-		for widget in [almanac,requests,tools,pouch,context]: widget.visible = not page.visible)
+	build_storage(binding)
+	var update_hud_widgets := func() -> void:
+		var modal := page.visible or storage_page.visible
+		for widget in [almanac,requests,tools,pouch,context]: widget.visible = not modal
+	page.visibility_changed.connect(update_hud_widgets)
+	storage_page.visibility_changed.connect(update_hud_widgets)
 
 	add_child(cover)
 	cover.theme = theme
@@ -681,11 +694,87 @@ func _process(_delta: float) -> void:
 	if wheel_panel.visible: update_wheel_position()
 
 func update_wheel_position() -> void:
-	if not is_instance_valid(wheel_actor) or page.visible or kit.visible or dialogue.visible or cover.visible:
+	if not is_instance_valid(wheel_actor) or page.visible or kit.visible or dialogue.visible or cover.visible or storage_page.visible:
 		wheel_panel.hide()
 		return
 	var head := wheel_actor.get_global_transform_with_canvas() * Vector2(0,-94)
 	wheel_panel.position = head-Vector2(wheel_panel.size.x/2,wheel_panel.size.y+4)
+
+func build_storage(binding: StyleBoxTexture) -> void:
+	storage_page = panel(base)
+	storage_page.add_theme_stylebox_override("panel", binding)
+	storage_page.custom_minimum_size = Vector2(1140, 560)
+	storage_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	storage_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	storage_page.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var spread := HBoxContainer.new()
+	spread.add_theme_constant_override("separation", 72)
+	storage_page.add_child(spread)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 12)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	book_leaf(spread).add_child(left)
+	label(left, "Depósito da vila", 34, Color("#61351f"), true)
+	label(left, "Guarde itens da colheita ou retire exatamente o que precisa para cozinhar.", 17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var hand_row := HBoxContainer.new()
+	hand_row.add_theme_constant_override("separation", 12)
+	left.add_child(hand_row)
+	storage_hand_icon.custom_minimum_size = Vector2(48, 44)
+	storage_hand_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	storage_hand_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hand_row.add_child(storage_hand_icon)
+	storage_hand_label = label(hand_row, "", 20, INK, true)
+	storage_store_btn = button(left, "Guardar no depósito", func() -> void: storage_store_requested.emit())
+	storage_count_label = label(left, "", 16)
+	button(left, "Voltar à vila   [Esc]", close_storage)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	book_leaf(spread).add_child(right)
+	label(right, "Itens guardados", 24, Color("#61351f"), true)
+	storage_empty_label = label(right, "O depósito está vazio.", 17)
+	storage_grid = GridContainer.new()
+	storage_grid.columns = 2
+	storage_grid.add_theme_constant_override("h_separation", 10)
+	storage_grid.add_theme_constant_override("v_separation", 6)
+	right.add_child(storage_grid)
+	style_notebook_node(storage_page)
+	storage_page.hide()
+
+func open_storage(farm: RefCounted, me: int) -> void:
+	dialogue.hide()
+	refresh_storage(farm, me)
+	storage_page.show()
+
+func close_storage() -> void:
+	storage_page.hide()
+	base.get_viewport().gui_release_focus()
+
+func refresh_storage(farm: RefCounted, me: int) -> void:
+	var item: String = farm.hands.get(me, "")
+	storage_hand_icon.texture = art.textures.get(Farm.ICON.get(item, "meal") if item != "" else "basket")
+	storage_hand_label.text = "Cesto: " + (item if item != "" else "vazio")
+	storage_store_btn.disabled = item.is_empty()
+	storage_count_label.text = "Total guardado: %d itens" % farm.state.storage.size()
+	for child in storage_grid.get_children():
+		child.queue_free()
+	var counts := {}
+	var order: Array[String] = []
+	for entry: String in farm.state.storage:
+		if not counts.has(entry):
+			counts[entry] = 0
+			order.append(entry)
+		counts[entry] = int(counts[entry]) + 1
+	storage_empty_label.visible = order.is_empty()
+	for entry: String in order:
+		var card := button(storage_grid, "%s  ×%d" % [entry, int(counts[entry])], func() -> void: storage_take_requested.emit(entry))
+		card.custom_minimum_size = Vector2(182, 38)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.icon = art.textures.get(Farm.ICON.get(entry, "meal"))
+		card.add_theme_constant_override("icon_max_width", 26)
+		card.disabled = not item.is_empty()
+	style_notebook_node(storage_grid)
 
 func show_recipe(index: int) -> void:
 	current_recipe = clampi(index,0,recipe_index.size()-1)
@@ -716,7 +805,7 @@ func recipe_steps(product: String) -> PackedStringArray:
 		lines.append("%s · %s → %s" % [entry[0]," + ".join(entry[1]),product])
 	return lines
 
-func style_notebook() -> void:
+func style_notebook_node(container: Node) -> void:
 	var face := FontVariation.new()
 	face.base_font = reading_face
 	face.variation_embolden = 0.65
@@ -729,13 +818,28 @@ func style_notebook() -> void:
 	underline.border_color = Color("#94512d")
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
 		underline.set_content_margin(side,paper.get_content_margin(side))
-	for entry in page.find_children("*","Button",true,false):
+	for entry in container.find_children("*","Button",true,false):
 		var link := entry as Button
 		link.add_theme_font_override("font",face)
 		for state in ["normal","disabled"]: link.add_theme_stylebox_override(state,paper)
 		for state in ["focus","hover","pressed","hover_pressed"]: link.add_theme_stylebox_override(state,underline)
 		for state in ["font_color","font_hover_color","font_focus_color","font_pressed_color","font_hover_pressed_color"]: link.add_theme_color_override(state,INK)
 		link.add_theme_color_override("font_disabled_color",Color("#716048"))
+
+func style_notebook() -> void:
+	style_notebook_node(page)
+	var face := FontVariation.new()
+	face.base_font = reading_face
+	face.variation_embolden = 0.65
+	var paper := StyleBoxEmpty.new()
+	for side in [SIDE_LEFT,SIDE_RIGHT]: paper.set_content_margin(side,6)
+	for side in [SIDE_TOP,SIDE_BOTTOM]: paper.set_content_margin(side,5)
+	var underline := StyleBoxFlat.new()
+	underline.draw_center = false
+	underline.border_width_bottom = 2
+	underline.border_color = Color("#94512d")
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		underline.set_content_margin(side,paper.get_content_margin(side))
 	for group in [tabs,sections]:
 		group.add_theme_font_override("font",face)
 		for state in ["tab_selected","tab_hovered","tab_focus"]: group.add_theme_stylebox_override(state,underline)

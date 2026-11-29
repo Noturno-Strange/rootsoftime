@@ -118,6 +118,16 @@ func _ready() -> void:
 	hud.remap_requested.connect(func() -> void:
 		rebinding = true
 		hud.key_button.text = "Pressione uma tecla · Esc para cancelar")
+	hud.storage_store_requested.connect(func() -> void:
+		if connected: request_storage_action.rpc_id(1, "")
+		else:
+			perform(1, "storage", hud.tool_id, hud.seed_id)
+			hud.refresh_storage(farm, 1))
+	hud.storage_take_requested.connect(func(item_name: String) -> void:
+		if connected: request_storage_action.rpc_id(1, item_name)
+		else:
+			perform_storage_take(1, item_name)
+			hud.refresh_storage(farm, 1))
 	hud.settings_changed.connect(apply_settings)
 	settings.load("user://opcoes.cfg")
 	interact_key = int(settings.get_value("input","interact",KEY_E))
@@ -328,11 +338,12 @@ func _input(event: InputEvent) -> void:
 			hud.open_tools()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
-			hud.toggle()
+			if hud.storage_page.visible: hud.close_storage()
+			else: hud.toggle()
 			get_viewport().set_input_as_handled()
-		elif not hud.page.visible and event.keycode in [interact_key,KEY_F]:
+		elif not hud.page.visible and not hud.storage_page.visible and event.keycode in [interact_key,KEY_F]:
 			use_target()
-	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.kit.visible:
+	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.kit.visible and not hud.storage_page.visible:
 		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 1 and actors.has(multiplayer.get_unique_id()):
 			hud.cycle_seed(1)
 			var me := actors[multiplayer.get_unique_id()] as Node2D
@@ -350,15 +361,44 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if hud.cover.visible or hud.dialogue.visible: return
+	if hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible: return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not hud.page.visible and not hud.kit.visible:
 		var selected := land.nearest(get_global_mouse_position())
 		if selected != "" and selected == target: use_target()
 
 func use_target() -> void:
 	if joining or target.is_empty(): return
+	if target == "storage":
+		var me := multiplayer.get_unique_id()
+		if farm.state.storage.is_empty() and farm.hands.get(me, "").is_empty():
+			report_blocked("Depósito vazio")
+		else:
+			hud.open_storage(farm, me)
+		return
 	if connected: request_action.rpc_id(1,target,farm.prompt(multiplayer.get_unique_id(),target,hud.tool_id,hud.seed_id),hud.tool_id,hud.seed_id)
 	else: perform(1,target,hud.tool_id,hud.seed_id)
+
+@rpc("any_peer","call_remote","reliable")
+func request_storage_action(item_name: String) -> void:
+	if not multiplayer.is_server(): return
+	var id := multiplayer.get_remote_sender_id()
+	if item_name.is_empty(): perform(id, "storage", 0, -1)
+	else: perform_storage_take(id, item_name)
+
+func perform_storage_take(id: int, item_name: String) -> bool:
+	if not actors.has(id) or not land.anchors.has("storage"): return false
+	if actors[id].position.distance_to(land.anchors["storage"]) > 68: return false
+	var text := farm.take_from_storage(id, item_name)
+	if text.is_empty():
+		var reason := "Esvazie o cesto para retirar" if not farm.hands.get(id, "").is_empty() else "Item indisponível"
+		if id == multiplayer.get_unique_id(): report_blocked(reason)
+		elif online: report_blocked.rpc_id(id, reason)
+		return false
+	dirty = true
+	feedback(id, "storage", text, "wood")
+	if online: feedback.rpc(id, "storage", text, "wood")
+	land.refresh(farm)
+	return true
 
 @rpc("any_peer","call_remote","reliable")
 func request_action(key: String, expected_action: String, tool: int, seed_type: int = -1) -> void:
@@ -497,6 +537,7 @@ func receive_world(s: Dictionary, hands: Dictionary) -> void:
 	farm.state = s
 	farm.hands = hands
 	land.refresh(farm)
+	if hud.storage_page.visible: hud.refresh_storage(farm, multiplayer.get_unique_id())
 
 @rpc("authority","call_remote","unreliable_ordered")
 func receive(positions: Dictionary, styles: Dictionary, child_pos: PackedVector2Array, clock: float) -> void:
@@ -544,7 +585,7 @@ func show_chat(line: String) -> void:
 	if not hud.page.visible: hud.status(line)
 
 func local_direction() -> Vector2:
-	if hud.dialogue.visible or hud.cover.visible or hud.kit.visible or hud.page.visible or not get_window().has_focus() and not test_mode: return Vector2.ZERO
+	if hud.dialogue.visible or hud.cover.visible or hud.kit.visible or hud.page.visible or hud.storage_page.visible or not get_window().has_focus() and not test_mode: return Vector2.ZERO
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
 	var up := Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)

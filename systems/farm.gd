@@ -212,6 +212,15 @@ func release(id: int) -> void:
 		state.family = "home" if state.family == "out" else "school"
 		state.escort = 0
 
+func take_from_storage(id: int, item_name: String) -> String:
+	if not hands.get(id, "").is_empty(): return ""
+	var idx: int = state.storage.rfind(item_name)
+	if idx < 0: return ""
+	state.storage.remove_at(idx)
+	hands[id] = item_name
+	state.special_hands.erase(id)
+	return "%s no cesto." % item_name
+
 func can_tend(target: String) -> bool:
 	if not state.jobs.has(target): return false
 	var job: Dictionary = state.jobs[target]
