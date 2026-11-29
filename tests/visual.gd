@@ -76,7 +76,7 @@ func run() -> void:
 	village.perform(1,"table")
 	await create_timer(0.8).timeout
 	await snap("refeicao")
-	farmer.position = village.land.SITES.home[0]-Vector2(0,40)
+	farmer.position = village.land.HOME_ENTRY
 	await create_timer(0.7).timeout
 	await snap("interior")
 	farmer.position = village.land.SITES.school[0] + Vector2(0,70)

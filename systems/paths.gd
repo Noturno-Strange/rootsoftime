@@ -4,13 +4,14 @@ const STEP := 12
 var grid := AStarGrid2D.new()
 
 func build(land: RefCounted) -> void:
-	grid.region = Rect2i(Vector2i.ZERO,Vector2i((land.WORLD_SIZE/STEP).ceil()))
+	grid.region = Rect2i(Vector2i.ZERO,Vector2i((Vector2(4100,2000)/STEP).ceil()))
 	grid.cell_size = Vector2.ONE*STEP
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for x in range(grid.region.size.x):
 		for y in range(grid.region.size.y):
-			if not land.BOUNDS.has_point(Vector2(x,y)*STEP): grid.set_point_solid(Vector2i(x,y))
+			var pt := Vector2(x,y)*STEP
+			if not land.BOUNDS.has_point(pt) and not land.HOME_FLOOR_RECT.has_point(pt): grid.set_point_solid(Vector2i(x,y))
 	for entry: Node in land.display.find_children("*","CollisionShape2D",true,false):
 		var shape := entry as CollisionShape2D
 		if not shape.shape is RectangleShape2D: continue

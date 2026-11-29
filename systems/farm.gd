@@ -427,6 +427,14 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 				state.family = "eating"
 				state.bell = state.time + 4
 				return "Refeição servida para as crianças."
+		"bed":
+			var day := int((390.0 + state.time * 2.0) / 1440.0)
+			var next_morning := float((day + 1) * 720)
+			if next_morning > state.time:
+				tick(next_morning - state.time)
+			state.effort.erase(id)
+			if state.family == "eating": state.family = "home"
+			return "Bom dia! Você descansou até o amanhecer."
 		"home":
 			if state.family == "home" or (state.family == "eating" and state.time >= state.bell):
 				state.escort = id
@@ -579,6 +587,7 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		"home": return "Chegar em casa" if state.family == "back" else "Chamar as crianças para a escola"
 		"school": return "Buscar as crianças" if state.family == "school" else "Chegar à escola"
 		"table": return "Servir a refeição"
+		"bed": return "Dormir até amanhecer (06:30)"
 		"orchard": return "Colher manga"
 		"tray":
 			if hand == "":

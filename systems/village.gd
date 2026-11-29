@@ -442,6 +442,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if Farm.HERB_SPOTS.has(key): kind = "herb"
 	if key in ["home","school","teacher","healer"] or Farm.NEIGHBORS.has(key): kind = "voice"
 	if key == "healer" and "restaurada" in text: kind = "heal"
+	if key == "bed": kind = "heal"
 	if Farm.CULTIVOS.has(key.get_slice("/",0)) or Farm.FRUIT_SPOTS.has(key) or text.begins_with("Colheita"): kind = "harvest"
 	if key in ["mill","grater","sieve","press","wash"]: kind = "mill"
 	feedback(id,key,text,kind)
@@ -618,7 +619,13 @@ func _physics_process(dt: float) -> void:
 			var avatar: Actor = actors[peer]
 			avatar.velocity = directions.get(peer,Vector2.ZERO)*(120 if farm.unwell(peer) and not farm.sore(peer) else 155)
 			avatar.move_and_slide()
-			avatar.position = avatar.position.clamp(Layout.BOUNDS.position,Layout.BOUNDS.end)
+			var was_in := land.inside_building("home", avatar.position)
+			if not was_in and absf(avatar.position.x - (Layout.SITES.home[0].x + float(land.doorways.home))) < 22.0 and avatar.position.y < Layout.SITES.home[0].y - 2.0 and avatar.position.y > Layout.SITES.home[0].y - 38.0:
+				avatar.position = Layout.HOME_ENTRY
+			elif was_in and avatar.position.y > 798.0 and absf(avatar.position.x - Layout.HOME_ROOM_ORIGIN.x) < 38.0:
+				avatar.position = Layout.HOME_PORCH
+			var clamp_box: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", avatar.position) else Layout.BOUNDS
+			avatar.position = avatar.position.clamp(clamp_box.position, clamp_box.end)
 			avatar.pose(avatar.get_real_velocity(),dt,farm.hands.get(peer,""))
 		if online or not (hud.cover.visible or hud.page.visible or hud.kit.visible):
 			farm.tick(dt)
@@ -650,15 +657,30 @@ func _physics_process(dt: float) -> void:
 	if foot_distance > 43:
 		foot_distance = 0
 		sound.play(self,viewer,"step",-14)
-	camera.position = viewer + Vector2(40,-155)
+	var in_home := land.inside_building("home", viewer)
+	var prev_in_home := camera.limit_left > 2000
+	if in_home:
+		camera.limit_left = 3050
+		camera.limit_top = 420
+		camera.limit_right = 4150
+		camera.limit_bottom = 1040
+		camera.position = viewer + Vector2(0,-100)
+	else:
+		camera.limit_left = 0
+		camera.limit_top = 0
+		camera.limit_right = int(Layout.WORLD_SIZE.x)
+		camera.limit_bottom = int(Layout.WORLD_SIZE.y)
+		camera.position = viewer + Vector2(40,-155)
+	if in_home != prev_in_home:
+		camera.reset_smoothing()
 	weather.position = camera.position-Vector2(0,200)
-	weather.emitting = weather.raining(farm.state.time)
+	weather.emitting = weather.raining(farm.state.time) and not in_home
 	land.update_fruits(farm)
 	land.update_fair(farm,dt,viewer,sound)
 	for kid in kids:
 		kid.eating = farm.state.family == "eating"
 	land.reveal_rooms(viewer,dt)
-	for kid in kids: kid.visible = (farm.state.family != "school" or land.interiors.school.visible) and (farm.state.family != "eating" or land.interiors.home.visible)
+	for kid in kids: kid.visible = (farm.state.family != "school" or land.interiors.school.visible) and (farm.state.family != "eating" or in_home)
 	target = land.nearest(viewer)
 	highlight.visible = target != "" and not hud.page.visible
 	if highlight.visible: highlight.position = land.anchors[target]
@@ -707,6 +729,8 @@ func update_escort(dt: float) -> void:
 			kid.pose(Vector2.ZERO,dt,"")
 			continue
 		if changed and phase == "back": kid.position = Layout.CHILD_SCHOOL+offset
+		if changed and phase == "home" and land.inside_building("home", kid.position):
+			kid.position = Layout.CHILD_HOME + offset
 		if phase == "home":
 			var turn := float(farm.state.time)/6.5 + i*0.42
 			goal = play_points[(int(turn)+i)%play_points.size()]
@@ -716,7 +740,7 @@ func update_escort(dt: float) -> void:
 			var entrance: Vector2 = land.anchors.school if phase == "out" else land.anchors.home
 			goal = entrance+offset if leader.distance_to(entrance) < 68 else leader+spacing
 		elif phase == "eating":
-			kid.position = goal
+			kid.position = land.anchors.table + Vector2((i%2)*36-18, (i/2)*20-8)
 		if changed or farm.state.time >= deadlines.get(i,0.0):
 			routes[i] = paths.route(kid.position,goal)
 			deadlines[i] = farm.state.time+0.5

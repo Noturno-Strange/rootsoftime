@@ -157,9 +157,15 @@ func run() -> void:
 	check_south()
 	check_rain_and_market()
 	check_progression()
+	var bed_farm := Farm.new()
+	bed_farm.state.effort[1] = Farm.HARVEST_LIMIT
+	bed_farm.state.plots[0].stage = 3
+	bed_farm.state.plots[0].ready = 10.0
+	check(not bed_farm.act(1,"bed").is_empty() and not bed_farm.unwell(1) and bed_farm.state.plots[0].stage == 4,"Dormir na cama avança para o amanhecer, restaura disposição e amadurece canteiros")
 	var farm: Farm = village.farm
 	for k: String in village.land.anchors:
-		var path: PackedVector2Array = village.paths.route(village.land.SPAWN,village.land.anchors[k])
+		var origin: Vector2 = village.land.HOME_ENTRY if k in village.land.HOME_INDOOR else village.land.SPAWN
+		var path: PackedVector2Array = village.paths.route(origin,village.land.anchors[k])
 		check(not path.is_empty() and path[-1].distance_to(village.land.anchors[k]) < 65,"Acesso: "+k)
 	check(not village.perform(1,"school"),"Distância validada")
 	for i in range(3):

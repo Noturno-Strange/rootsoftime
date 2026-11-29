@@ -1,20 +1,25 @@
 extends RefCounted
 
-const HOME_INDOOR := ["stove","table","tray","pan","mix"]
+const HOME_INDOOR := ["stove","table","tray","pan","mix","bed"]
+const HOME_ROOM_ORIGIN := Vector2(3600, 820)
+const HOME_ENTRY := Vector2(3600, 755)
+const HOME_PORCH := Vector2(353, 398)
+const HOME_FLOOR_RECT := Rect2(3280, 610, 640, 200)
 const SITES := {
 	"well":[Vector2(867,616),"well",115,34], "warehouse":[Vector2(1300,800),"warehouse",187,95],
-	"home":[Vector2(375,420),"home",380,185], "mill":[Vector2(765,330),"mill",205,104],
-	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(248,355),"stove",68,36],
-	"table":[Vector2(455,355),"table",60,34],
-	"tray":[Vector2(455,396),"shared_table",56,36], "storage":[Vector2(698,534),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
-	"wash":[Vector2(615,395),"wash",65,29], "grater":[Vector2(698,405),"grater",66,28],
-	"sieve":[Vector2(979,362),"sieve",58,25], "oven":[Vector2(138,495),"clay_oven",106,45],
-	"pan":[Vector2(248,396),"iron_griddle",64,34], "mix":[Vector2(335,355),"kneading_bench",54,26],
+	"home":[Vector2(365,375),"home",315,170], "mill":[Vector2(765,330),"mill",205,104],
+	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(3355,650),"stove",94,48],
+	"table":[Vector2(3665,665),"table",78,44],
+	"tray":[Vector2(3665,755),"shared_table",74,46], "storage":[Vector2(698,534),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
+	"wash":[Vector2(591,381),"wash",65,29], "grater":[Vector2(683,397),"grater",66,28],
+	"sieve":[Vector2(979,362),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
+	"pan":[Vector2(3355,745),"iron_griddle",88,46], "mix":[Vector2(3480,645),"kneading_bench",68,32],
+	"bed":[Vector2(3845,670),"bed",84,52],
 	"hen":[Vector2(1024,522),"hen",34,8], "cow":[Vector2(1130,787),"cow",73,38],
 	"orchard":[Vector2(1200,586),"mango",196,24]
 }
 const SPAWN := Vector2(457,674)
-const CHILD_HOME := Vector2(455,382)
+const CHILD_HOME := Vector2(353,395)
 const CHILD_SCHOOL := Vector2(1245,336)
 const WORLD_SIZE := Vector2(2560,2000)
 const BOUNDS := Rect2(90,175,2390,1756)
@@ -93,18 +98,44 @@ func building(key: String, d: Array) -> Node2D:
 	var inside := Node2D.new()
 	inside.position = center-Vector2(0,135)
 	display.add_child(inside)
-	var room: Sprite2D = art.sprite("house_room" if key == "home" else "school_room",width*0.72 if key == "home" else width*0.66)
-	room.position.y = 135
-	inside.add_child(room)
+	if key == "home":
+		var skybox := Polygon2D.new()
+		skybox.color = Color("#18130f")
+		skybox.z_index = -2
+		skybox.polygon = PackedVector2Array([Vector2(2800, 100), Vector2(4400, 100), Vector2(4400, 1300), Vector2(2800, 1300)])
+		soil_layer.add_child(skybox)
+		inside.position = HOME_ROOM_ORIGIN
+		inside.z_index = -1
+		var room: Sprite2D = art.sprite("house_room", 460)
+		inside.add_child(room)
+		var mat := Polygon2D.new()
+		mat.color = Color("#8f4b32")
+		mat.position = Vector2(0, -14)
+		mat.polygon = PackedVector2Array([Vector2(-32, -8), Vector2(32, -8), Vector2(32, 8), Vector2(-32, 8)])
+		inside.add_child(mat)
+		for piece: Array in [
+			[Vector2(3600, 604), 330.0, 14.0],
+			[Vector2(3272, 710), 8.0, 210.0],
+			[Vector2(3928, 710), 8.0, 210.0],
+			[Vector2(3420, 816), 144.0, 12.0],
+			[Vector2(3780, 816), 144.0, 12.0],
+			[Vector2(3600, 830), 42.0, 10.0]]:
+			var wall := Node2D.new()
+			wall.position = piece[0]
+			display.add_child(wall)
+			obstacle(wall, piece[1], piece[2])
+		inside.visible = true
+	else:
+		var room: Sprite2D = art.sprite("school_room", width*0.66)
+		room.position.y = 135
+		inside.add_child(room)
 	var extent := width/2-14
 	var door := -width*0.14 if key == "school" else -width*0.035
 	doorways[key] = door
 	var opening := 27.0
 	var left := door-opening+extent
 	var right := extent-door-opening
-	var back_y := -82.0 if key == "home" else -65.0
-	var side_depth := 82.0 if key == "home" else 66.0
-	var walls := [[Vector2(0,back_y),extent,14],[Vector2(-extent+5,0),5,side_depth],[Vector2(extent-5,0),5,side_depth],
+	var walls := [[Vector2(0,-65),extent,14 if key == "school" else 68],[Vector2(-extent+5,0),5,66],[Vector2(extent-5,0),5,66],
 		[Vector2(-extent+left/2,0),left/2,12],[Vector2(extent-right/2,0),right/2,12]]
 	for piece: Array in walls:
 		var wall := Node2D.new()
@@ -117,10 +148,11 @@ func building(key: String, d: Array) -> Node2D:
 	return front
 
 func inside_building(key: String, viewer: Vector2) -> bool:
+	if key == "home":
+		return HOME_FLOOR_RECT.has_point(viewer)
 	var relative: Vector2 = viewer - SITES[key][0]
 	var doorway := absf(relative.x-float(doorways[key])) < 27 and relative.y <= 10
-	var min_y := -86.0 if key == "home" else -67.0
-	return absf(relative.x) < float(SITES[key][3])-14 and relative.y >= min_y and (relative.y < -7 or doorway)
+	return absf(relative.x) < float(SITES[key][3])-14 and relative.y >= -67 and (relative.y < -7 or doorway)
 
 func reveal_rooms(viewer: Vector2, delta: float) -> void:
 	for hut in hut_exteriors:
@@ -136,12 +168,13 @@ func reveal_rooms(viewer: Vector2, delta: float) -> void:
 		var half_width := height * texture.get_width() / texture.get_height() * 0.5
 		var behind := relative.y <= 0 and relative.y >= -height and absf(relative.x) <= half_width+9
 		var roof: Node2D = roofs[key]
-		var opacity := 0.0 if inside else (0.4 if behind else 1.0)
+		var opacity := 0.0 if (inside and key == "school") else (0.4 if behind else 1.0)
 		roof.modulate.a = move_toward(roof.modulate.a,opacity,delta*5)
-		interiors[key].visible = inside
+		if key == "school": interiors[key].visible = inside
+		else: interiors[key].visible = inside
 	teacher.visible = interiors.school.visible
 	for key: String in HOME_INDOOR:
-		if visuals.has(key): visuals[key].visible = interiors.home.visible
+		if visuals.has(key): visuals[key].visible = true
 
 func build(root: Node2D, atlas: RefCounted) -> void:
 	art = atlas
