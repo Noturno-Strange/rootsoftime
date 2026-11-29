@@ -14,8 +14,10 @@ var kid_index := 0
 var eating := false
 var activity := ""
 var action_time := 0.0
+var action_duration := 0.68
 var held := ""
 var facing_key := ""
+var npc_sprite_key := ""
 
 func set_villager_style(style_idx: int) -> void:
 	var shifts := [0.22, 0.41, 0.62, 0.78, 0.33]
@@ -56,6 +58,17 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	if moving:
 		last_dir = motion.normalized()
 		step += delta * motion.length() * 0.055
+	if not npc_sprite_key.is_empty():
+		var npc_h := 90.0
+		if facing_key != npc_sprite_key:
+			art.paint(figure, npc_sprite_key, npc_h)
+			facing_key = npc_sprite_key
+		figure.flip_h = last_dir.x < -0.12
+		figure.position.y = -absf(sin(step)) * 2.4 if moving else 0.0
+		figure.rotation = sin(step) * 0.035 if moving else 0.0
+		tool_prop.visible = false
+		cargo.visible = false
+		return
 	var key := "child" if child else "farmer"
 	if child and moving: key = "lia"+str(int(step)%4)
 	if child and eating: key = "eat"+str(int(Time.get_ticks_msec()/280.0)%4)
@@ -68,12 +81,20 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	var act_frame := 0
 	if acting:
 		action_time = maxf(0,action_time-delta)
-		act_t = clampf((0.68-action_time)/0.68,0.0,1.0)
+		var total_dur := maxf(action_duration, 0.2)
+		act_t = clampf((total_dur-action_time)/total_dur,0.0,1.0)
 		act_frame = clampi(int(act_t*4.0),0,3)
-		if appearance == 0:
-			var sheet_act := "pick" if activity == "seed" else activity
+		if appearance == 0 and activity in ["hoe","pour","pick","harvest","seed","fertilize"]:
+			var sheet_act := "hoe" if activity == "hoe" else ("pour" if activity == "pour" else "pick")
 			key = sheet_act + str(act_frame)
-		height *= [1.0,0.88,0.78,0.95][act_frame] if activity in ["pick","seed"] else ([1.0,0.96,0.90,0.97][act_frame] if activity == "hoe" else 1.0)
+		if activity in ["pick","seed","harvest","fertilize"]:
+			height *= [1.0,0.88,0.78,0.95][act_frame]
+		elif activity == "hoe":
+			height *= [1.0,0.96,0.90,0.97][act_frame]
+		elif activity == "fish":
+			height *= [1.0,1.03,0.96,1.0][act_frame]
+		elif activity == "cook":
+			height *= [1.0,0.97,0.99,0.96][act_frame]
 	if child:
 		key = "kid%d%d" % [kid_index,int(step)%4 if moving else 1]
 		if eating and kid_index == 0: key = "eat"+str(int(Time.get_ticks_msec()/280.0)%4)
@@ -90,30 +111,50 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	figure.flip_h = last_dir.x < -0.12
 	var dir_sign := -1.0 if figure.flip_h else 1.0
 	figure.position.y = -absf(sin(step))*1.4 if moving else 0.0
-	if acting and appearance != 0:
-		var lean := sin(act_t * PI) * (0.11 if activity == "hoe" else (0.08 if activity == "pour" else 0.06))
+	if acting and (appearance != 0 or activity in ["fish","cook","fertilize"]):
+		var lean_amp := 0.12 if activity == "hoe" else (0.10 if activity == "fish" else (0.08 if activity in ["pour","fertilize"] else (0.05 if activity == "cook" else 0.07)))
+		var lean := sin(act_t * PI) * lean_amp
+		if activity == "fish": lean = lerpf(-0.12, 0.14, act_t)
+		elif activity == "cook": lean = sin(act_t * TAU * 1.5) * 0.05
 		figure.rotation = dir_sign * lean
 	else:
 		figure.rotation = 0.0
-	if acting and (appearance != 0 or activity == "seed"):
-		var prop_key: String = {"hoe":"hoe","seed":"seedling","pour":"can","pick":"basket"}.get(activity,"basket")
-		var prop_h := 28.0 if prop_key == "hoe" else (24.0 if prop_key == "can" else (18.0 if prop_key == "seedling" else 22.0))
+	var show_prop := acting and (appearance != 0 or activity in ["seed","fertilize","fish","cook","harvest"])
+	if show_prop:
+		var prop_key: String = {
+			"hoe":"hoe", "seed":"seedling", "pour":"can", "fertilize":"soil",
+			"harvest":"basket", "fish":"fishing_rod", "cook":"meal", "pick":"basket"
+		}.get(activity, "basket")
+		var prop_h := 36.0 if prop_key == "fishing_rod" else (28.0 if prop_key == "hoe" else (24.0 if prop_key == "can" else (18.0 if prop_key in ["seedling","soil"] else 22.0)))
 		art.paint(tool_prop, prop_key, prop_h)
 		tool_prop.flip_h = figure.flip_h
 		var swing := 0.0
 		var hand_off := Vector2(18.0 * dir_sign, -38.0)
-		if activity == "hoe":
-			swing = lerpf(-0.95, 0.72, sin(act_t * PI)) * dir_sign
-			hand_off = Vector2(19.0 * dir_sign, -44.0 + 12.0 * sin(act_t * PI))
-		elif activity == "pour":
-			swing = lerpf(0.05, 0.48, sin(act_t * PI)) * dir_sign
-			hand_off = Vector2(20.0 * dir_sign, -39.0 + 4.0 * sin(act_t * PI))
-		elif activity == "seed":
-			swing = lerpf(-0.3, 0.45, act_t) * dir_sign
-			hand_off = Vector2((16.0 + 8.0 * act_t) * dir_sign, -32.0 + 10.0 * sin(act_t * PI))
-		else:
-			swing = lerpf(-0.2, 0.25, sin(act_t * PI)) * dir_sign
-			hand_off = Vector2(16.0 * dir_sign, -30.0 + 8.0 * sin(act_t * PI))
+		match activity:
+			"hoe":
+				swing = lerpf(-0.95, 0.72, sin(act_t * PI)) * dir_sign
+				hand_off = Vector2(19.0 * dir_sign, -44.0 + 12.0 * sin(act_t * PI))
+			"pour":
+				swing = lerpf(0.05, 0.48, sin(act_t * PI)) * dir_sign
+				hand_off = Vector2(20.0 * dir_sign, -39.0 + 4.0 * sin(act_t * PI))
+			"seed":
+				swing = lerpf(-0.35, 0.55, act_t) * dir_sign
+				hand_off = Vector2((16.0 + 10.0 * act_t) * dir_sign, -34.0 + 12.0 * sin(act_t * PI))
+			"fertilize":
+				swing = lerpf(-0.4, 0.4, sin(act_t * TAU)) * dir_sign
+				hand_off = Vector2((18.0 + 6.0 * sin(act_t * PI)) * dir_sign, -33.0 + 10.0 * act_t)
+			"fish":
+				swing = lerpf(-0.85, 0.32, act_t) * dir_sign
+				hand_off = Vector2(24.0 * dir_sign, -46.0 + 6.0 * sin(act_t * PI))
+			"cook":
+				swing = sin(act_t * TAU * 2.0) * 0.28 * dir_sign
+				hand_off = Vector2((18.0 + 4.0 * cos(act_t * TAU * 2.0)) * dir_sign, -37.0 + 3.0 * sin(act_t * TAU * 2.0))
+			"harvest":
+				swing = lerpf(0.25, -0.35, sin(act_t * PI)) * dir_sign
+				hand_off = Vector2(17.0 * dir_sign, -26.0 - 10.0 * sin(act_t * PI))
+			_:
+				swing = lerpf(-0.2, 0.25, sin(act_t * PI)) * dir_sign
+				hand_off = Vector2(16.0 * dir_sign, -30.0 + 8.0 * sin(act_t * PI))
 		tool_prop.position = hand_off + Vector2(0, figure.position.y)
 		tool_prop.rotation = swing
 		tool_prop.visible = true

@@ -1,1913 +1,1948 @@
 {
- "home": [
-  "village",
-  2,
-  2,
-  368,
-  298
- ],
- "mill": [
-  "village",
-  386,
-  2,
-  328,
-  320
- ],
- "stove": [
-  "village",
-  770,
-  2,
-  369,
-  296
- ],
- "school": [
-  "village",
-  1154,
-  2,
-  377,
-  291
- ],
- "mango": [
-  "village",
-  2,
-  335,
-  370,
-  314
- ],
- "banana": [
-  "village",
-  386,
-  335,
-  347,
-  316
- ],
- "market": [
-  "village",
-  770,
-  335,
-  333,
-  300
- ],
- "table": [
-  "village",
-  1154,
-  335,
-  376,
-  275
- ],
- "farmer": [
-  "village",
-  2,
-  667,
-  153,
-  347
- ],
- "child": [
-  "village",
-  386,
-  667,
-  141,
-  337
- ],
- "corn": [
-  "village",
-  770,
-  667,
-  349,
-  339
- ],
- "basket": [
-  "village",
-  1154,
-  667,
-  287,
-  255
- ],
- "seedling": [
-  "harvest",
-  2,
-  2,
-  159,
-  137
- ],
- "young": [
-  "harvest",
-  386,
-  2,
-  228,
-  207
- ],
- "cassava": [
-  "harvest",
-  770,
-  2,
-  290,
-  217
- ],
- "bean": [
-  "harvest",
-  1154,
-  2,
-  299,
-  219
- ],
- "rice": [
-  "harvest",
-  2,
-  258,
-  281,
-  225
- ],
- "soil": [
-  "harvest",
-  386,
-  258,
-  314,
-  163
- ],
- "can": [
-  "harvest",
-  770,
-  258,
-  286,
-  209
- ],
- "hoe": [
-  "harvest",
-  1154,
-  258,
-  309,
-  217
- ],
- "flour": [
-  "harvest",
-  2,
-  514,
-  261,
-  197
- ],
- "angu": [
-  "harvest",
-  386,
-  514,
-  299,
-  180
- ],
- "ear": [
-  "harvest",
-  770,
-  514,
-  305,
-  213
- ],
- "meal": [
-  "harvest",
-  1154,
-  514,
-  283,
-  209
- ],
- "chest": [
-  "harvest",
-  2,
-  770,
-  296,
-  225
- ],
- "water": [
-  "harvest",
-  386,
-  770,
-  208,
-  238
- ],
- "roots": [
-  "harvest",
-  770,
-  770,
-  268,
-  196
- ],
- "bench": [
-  "harvest",
-  1154,
-  770,
-  324,
-  198
- ],
- "step0": [
-  "walk",
-  2,
-  2,
-  234,
-  409
- ],
- "step1": [
-  "walk",
-  446,
-  2,
-  144,
-  406
- ],
- "step2": [
-  "walk",
-  889,
-  2,
-  258,
-  408
- ],
- "step3": [
-  "walk",
-  1332,
-  2,
-  144,
-  408
- ],
- "back0": [
-  "walk",
-  2,
-  445,
-  203,
-  417
- ],
- "back1": [
-  "walk",
-  446,
-  445,
-  149,
-  410
- ],
- "back2": [
-  "walk",
-  889,
-  445,
-  209,
-  417
- ],
- "back3": [
-  "walk",
-  1332,
-  445,
-  159,
-  410
- ],
- "press": [
-  "craft",
-  2,
-  2,
-  268,
-  317
- ],
- "wash": [
-  "craft",
-  330,
-  2,
-  280,
-  263
- ],
- "grater": [
-  "craft",
-  658,
-  2,
-  299,
-  283
- ],
- "sieve": [
-  "craft",
-  986,
-  2,
-  279,
-  304
- ],
- "hen": [
-  "craft",
-  2,
-  344,
-  195,
-  237
- ],
- "eggs": [
-  "craft",
-  330,
-  344,
-  249,
-  202
- ],
- "cow": [
-  "craft",
-  658,
-  344,
-  315,
-  257
- ],
- "milk": [
-  "craft",
-  986,
-  344,
-  192,
-  255
- ],
- "bread": [
-  "craft",
-  2,
-  640,
-  302,
-  201
- ],
- "tamale": [
-  "craft",
-  330,
-  640,
-  301,
-  208
- ],
- "coffee": [
-  "craft",
-  658,
-  640,
-  279,
-  196
- ],
- "beiju": [
-  "craft",
-  986,
-  640,
-  302,
-  203
- ],
- "beanbud": [
-  "craft",
-  2,
-  882,
-  181,
-  251
- ],
- "rootbud": [
-  "craft",
-  330,
-  882,
-  275,
-  267
- ],
- "ricebud": [
-  "craft",
-  658,
-  882,
-  302,
-  264
- ],
- "board": [
-  "craft",
-  986,
-  882,
-  293,
-  258
- ],
- "hoe0": [
-  "work",
-  2,
-  2,
-  229,
-  313
- ],
- "hoe1": [
-  "work",
-  364,
-  2,
-  269,
-  293
- ],
- "hoe2": [
-  "work",
-  726,
-  2,
-  263,
-  267
- ],
- "hoe3": [
-  "work",
-  1088,
-  2,
-  251,
-  299
- ],
- "pour0": [
-  "work",
-  2,
-  349,
-  187,
-  318
- ],
- "pour1": [
-  "work",
-  364,
-  349,
-  205,
-  308
- ],
- "pour2": [
-  "work",
-  726,
-  349,
-  251,
-  300
- ],
- "pour3": [
-  "work",
-  1088,
-  349,
-  202,
-  317
- ],
- "pick0": [
-  "work",
-  2,
-  696,
-  161,
-  342
- ],
- "pick1": [
-  "work",
-  364,
-  696,
-  249,
-  278
- ],
- "pick2": [
-  "work",
-  726,
-  696,
-  245,
-  260
- ],
- "pick3": [
-  "work",
-  1088,
-  696,
-  138,
-  340
- ],
- "house_room": [
-  "house_room",
-  0,
-  0,
-  1369,
-  568
- ],
- "school_room": [
-  "rooms",
-  889,
-  2,
-  856,
-  551
- ],
- "lia0": [
-  "people",
-  2,
-  2,
-  192,
-  335
- ],
- "lia1": [
-  "people",
-  328,
-  2,
-  170,
-  337
- ],
- "lia2": [
-  "people",
-  655,
-  2,
-  194,
-  326
- ],
- "lia3": [
-  "people",
-  982,
-  2,
-  169,
-  327
- ],
- "eat0": [
-  "people",
-  2,
-  369,
-  191,
-  338
- ],
- "eat1": [
-  "people",
-  328,
-  369,
-  185,
-  338
- ],
- "eat2": [
-  "people",
-  655,
-  369,
-  180,
-  338
- ],
- "eat3": [
-  "people",
-  982,
-  369,
-  195,
-  338
- ],
- "woman0": [
-  "people",
-  2,
-  740,
-  253,
-  439
- ],
- "woman1": [
-  "people",
-  328,
-  740,
-  168,
-  436
- ],
- "woman2": [
-  "people",
-  655,
-  740,
-  270,
-  430
- ],
- "woman3": [
-  "people",
-  982,
-  740,
-  177,
-  434
- ],
- "kid00": [
-  "family",
-  62,
-  4,
-  150,
-  244
- ],
- "kid01": [
-  "family",
-  339,
-  4,
-  109,
-  241
- ],
- "kid02": [
-  "family",
-  591,
-  4,
-  105,
-  241
- ],
- "kid03": [
-  "family",
-  828,
-  4,
-  152,
-  243
- ],
- "kid10": [
-  "family",
-  53,
-  262,
-  157,
-  240
- ],
- "kid11": [
-  "family",
-  331,
-  263,
-  101,
-  236
- ],
- "kid12": [
-  "family",
-  582,
-  263,
-  116,
-  235
- ],
- "kid13": [
-  "family",
-  822,
-  264,
-  158,
-  237
- ],
- "kid20": [
-  "family",
-  61,
-  516,
-  147,
-  241
- ],
- "kid21": [
-  "family",
-  322,
-  516,
-  121,
-  239
- ],
- "kid22": [
-  "family",
-  580,
-  515,
-  117,
-  239
- ],
- "kid23": [
-  "family",
-  826,
-  515,
-  152,
-  241
- ],
- "kid30": [
-  "family",
-  54,
-  774,
-  155,
-  241
- ],
- "kid31": [
-  "family",
-  342,
-  775,
-  86,
-  237
- ],
- "kid32": [
-  "family",
-  578,
-  775,
-  122,
-  236
- ],
- "kid33": [
-  "family",
-  820,
-  776,
-  156,
-  237
- ],
- "load_m0": [
-  "family",
-  48,
-  1025,
-  163,
-  250
- ],
- "load_m1": [
-  "family",
-  339,
-  1025,
-  119,
-  246
- ],
- "load_m2": [
-  "family",
-  577,
-  1025,
-  139,
-  246
- ],
- "load_m3": [
-  "family",
-  818,
-  1027,
-  160,
-  246
- ],
- "load_f0": [
-  "family",
-  48,
-  1285,
-  159,
-  251
- ],
- "load_f1": [
-  "family",
-  334,
-  1285,
-  127,
-  246
- ],
- "load_f2": [
-  "family",
-  575,
-  1285,
-  144,
-  246
- ],
- "load_f3": [
-  "family",
-  820,
-  1286,
-  161,
-  246
- ],
- "food_00": [
-  "provisions",
-  3,
-  3,
-  116,
-  126
- ],
- "food_01": [
-  "provisions",
-  135,
-  3,
-  126,
-  112
- ],
- "food_02": [
-  "provisions",
-  267,
-  3,
-  126,
-  94
- ],
- "food_03": [
-  "provisions",
-  399,
-  3,
-  126,
-  85
- ],
- "food_04": [
-  "provisions",
-  531,
-  3,
-  126,
-  125
- ],
- "food_05": [
-  "provisions",
-  663,
-  3,
-  126,
-  105
- ],
- "food_06": [
-  "provisions",
-  3,
-  135,
-  55,
-  126
- ],
- "food_07": [
-  "provisions",
-  135,
-  135,
-  126,
-  79
- ],
- "food_08": [
-  "provisions",
-  267,
-  135,
-  126,
-  101
- ],
- "food_09": [
-  "provisions",
-  399,
-  135,
-  126,
-  86
- ],
- "food_10": [
-  "provisions",
-  531,
-  135,
-  126,
-  104
- ],
- "food_11": [
-  "provisions",
-  663,
-  135,
-  126,
-  84
- ],
- "food_12": [
-  "provisions",
-  3,
-  267,
-  126,
-  78
- ],
- "food_13": [
-  "provisions",
-  135,
-  267,
-  126,
-  93
- ],
- "food_14": [
-  "provisions",
-  267,
-  267,
-  126,
-  104
- ],
- "food_15": [
-  "provisions",
-  399,
-  267,
-  126,
-  96
- ],
- "food_16": [
-  "provisions",
-  531,
-  267,
-  109,
-  126
- ],
- "food_17": [
-  "provisions",
-  663,
-  267,
-  126,
-  79
- ],
- "food_18": [
-  "provisions",
-  3,
-  399,
-  126,
-  86
- ],
- "food_19": [
-  "provisions",
-  135,
-  399,
-  126,
-  90
- ],
- "food_20": [
-  "provisions",
-  267,
-  399,
-  126,
-  101
- ],
- "food_21": [
-  "provisions",
-  399,
-  399,
-  126,
-  98
- ],
- "food_22": [
-  "provisions",
-  531,
-  399,
-  88,
-  126
- ],
- "food_23": [
-  "provisions",
-  663,
-  399,
-  126,
-  79
- ],
- "food_24": [
-  "provisions",
-  3,
-  531,
-  126,
-  118
- ],
- "food_25": [
-  "provisions",
-  135,
-  531,
-  126,
-  102
- ],
- "food_26": [
-  "provisions",
-  267,
-  531,
-  126,
-  119
- ],
- "food_27": [
-  "provisions",
-  399,
-  531,
-  126,
-  89
- ],
- "food_28": [
-  "provisions",
-  531,
-  531,
-  126,
-  103
- ],
- "food_29": [
-  "provisions",
-  663,
-  531,
-  126,
-  120
- ],
- "davi0": [
-  "neighbors",
-  3,
-  3,
-  92,
-  232
- ],
- "davi1": [
-  "neighbors",
-  163,
-  3,
-  112,
-  232
- ],
- "davi2": [
-  "neighbors",
-  323,
-  3,
-  103,
-  232
- ],
- "davi3": [
-  "neighbors",
-  483,
-  3,
-  82,
-  232
- ],
- "davi_load0": [
-  "neighbors",
-  3,
-  243,
-  82,
-  232
- ],
- "davi_load1": [
-  "neighbors",
-  163,
-  243,
-  112,
-  232
- ],
- "davi_load2": [
-  "neighbors",
-  323,
-  243,
-  103,
-  232
- ],
- "davi_load3": [
-  "neighbors",
-  483,
-  243,
-  89,
-  232
- ],
- "rosa0": [
-  "neighbors",
-  3,
-  483,
-  91,
-  232
- ],
- "rosa1": [
-  "neighbors",
-  163,
-  483,
-  118,
-  232
- ],
- "rosa2": [
-  "neighbors",
-  323,
-  483,
-  101,
-  232
- ],
- "rosa3": [
-  "neighbors",
-  483,
-  483,
-  90,
-  232
- ],
- "rosa_load0": [
-  "neighbors",
-  3,
-  723,
-  76,
-  232
- ],
- "rosa_load1": [
-  "neighbors",
-  163,
-  723,
-  120,
-  232
- ],
- "rosa_load2": [
-  "neighbors",
-  323,
-  723,
-  102,
-  232
- ],
- "rosa_load3": [
-  "neighbors",
-  483,
-  723,
-  95,
-  232
- ],
- "well": [
-  "well_warehouse",
-  29,
-  0,
-  746,
-  861
- ],
- "warehouse": [
-  "well_warehouse",
-  775,
-  47,
-  999,
-  789
- ],
- "shared_table": [
-  "yard_kitchen",
-  4,
-  4,
-  876,
-  572
- ],
- "iron_griddle": [
-  "yard_kitchen",
-  1028,
-  4,
-  831,
-  657
- ],
- "clay_oven": [
-  "yard_kitchen",
-  4,
-  804,
-  724,
-  721
- ],
- "kneading_bench": [
-  "yard_kitchen",
-  1028,
-  804,
-  674,
-  609
- ],
- "geranium": [
-  "garden",
-  4,
-  4,
-  463,
-  500
- ],
- "rail": [
-  "garden",
-  516,
-  4,
-  504,
-  390
- ],
- "granite": [
-  "garden",
-  1028,
-  4,
-  504,
-  353
- ],
- "dry_bed": [
-  "earth",
-  4,
-  4,
-  328,
-  132
- ],
- "tilled_bed": [
-  "earth",
-  4,
-  144,
-  328,
-  132
- ],
- "wet_bed": [
-  "earth",
-  4,
-  284,
-  328,
-  132
- ],
- "teacher": [
-  "teacher",
-  0,
-  0,
-  181,
-  512
- ],
- "dry_bed1": [
-  "earth",
-  340,
-  4,
-  328,
-  132
- ],
- "tilled_bed1": [
-  "earth",
-  340,
-  144,
-  328,
-  132
- ],
- "wet_bed1": [
-  "earth",
-  340,
-  284,
-  328,
-  132
- ],
- "dry_bed2": [
-  "earth",
-  676,
-  4,
-  328,
-  132
- ],
- "tilled_bed2": [
-  "earth",
-  676,
-  144,
-  328,
-  132
- ],
- "wet_bed2": [
-  "earth",
-  676,
-  284,
-  328,
-  132
- ],
- "dry_bed3": [
-  "earth",
-  1012,
-  4,
-  328,
-  132
- ],
- "tilled_bed3": [
-  "earth",
-  1012,
-  144,
-  328,
-  132
- ],
- "wet_bed3": [
-  "earth",
-  1012,
-  284,
-  328,
-  132
- ],
- "clay_oven_contact": [
-  "contacts",
-  4,
-  4,
-  480,
-  100
- ],
- "iron_griddle_contact": [
-  "contacts",
-  492,
-  4,
-  480,
-  100
- ],
- "shared_table_contact": [
-  "contacts",
-  980,
-  4,
-  480,
-  100
- ],
- "kneading_bench_contact": [
-  "contacts",
-  1468,
-  4,
-  480,
-  100
- ],
- "stove_contact": [
-  "contacts",
-  4,
-  112,
-  480,
-  100
- ],
- "chest_contact": [
-  "contacts",
-  492,
-  112,
-  480,
-  100
- ],
- "well_contact": [
-  "contacts",
-  980,
-  112,
-  480,
-  100
- ],
- "wash_contact": [
-  "contacts",
-  1468,
-  112,
-  480,
-  100
- ],
- "grater_contact": [
-  "contacts",
-  4,
-  220,
-  480,
-  100
- ],
- "table_contact": [
-  "contacts",
-  492,
-  220,
-  480,
-  100
- ],
- "press_contact": [
-  "contacts",
-  980,
-  220,
-  480,
-  100
- ],
- "sieve_contact": [
-  "contacts",
-  1468,
-  220,
-  480,
-  100
- ],
- "market_contact": [
-  "contacts",
-  4,
-  328,
-  480,
-  100
- ],
- "warehouse_contact": [
-  "contacts",
-  492,
-  328,
-  480,
-  100
- ],
- "mill_contact": [
-  "contacts",
-  980,
-  328,
-  480,
-  100
- ],
- "geranium_contact": [
-  "contacts",
-  1468,
-  328,
-  480,
-  100
- ],
- "rail_contact": [
-  "contacts",
-  4,
-  436,
-  480,
-  100
- ],
- "granite_contact": [
-  "contacts",
-  492,
-  436,
-  480,
-  100
- ],
- "pequi_tree": [
-  "aldeia",
-  4,
-  4,
-  385,
-  396
- ],
- "lime_tree": [
-  "aldeia",
-  412,
-  4,
-  368,
-  392
- ],
- "acerola_tree": [
-  "aldeia",
-  820,
-  4,
-  343,
-  351
- ],
- "village_hut": [
-  "aldeia",
-  1228,
-  4,
-  396,
-  298
- ],
- "gardener": [
-  "aldeia",
-  4,
-  412,
-  165,
-  400
- ],
- "weaver": [
-  "aldeia",
-  412,
-  412,
-  195,
-  400
- ],
- "cook": [
-  "aldeia",
-  820,
-  412,
-  152,
-  400
- ],
- "healer": [
-  "aldeia",
-  1228,
-  412,
-  164,
-  400
- ],
- "pequi_fruit": [
-  "frutas",
-  4,
-  4,
-  400,
-  380
- ],
- "lime_fruit": [
-  "frutas",
-  412,
-  4,
-  400,
-  371
- ],
- "acerola_fruit": [
-  "frutas",
-  820,
-  4,
-  400,
-  393
- ],
- "pequi_rice": [
-  "frutas",
-  1228,
-  4,
-  400,
-  343
- ],
- "lime_drink": [
-  "frutas",
-  4,
-  412,
-  341,
-  400
- ],
- "acerola_jam": [
-  "frutas",
-  412,
-  412,
-  366,
-  400
- ],
- "food_booth": [
-  "feira",
-  4,
-  4,
-  387,
-  400
- ],
- "fruit_booth": [
-  "feira",
-  412,
-  4,
-  387,
-  400
- ],
- "grain_booth": [
-  "feira",
-  820,
-  4,
-  378,
-  400
- ],
- "dairy_booth": [
-  "feira",
-  1228,
-  4,
-  389,
-  400
- ],
- "farm_cat": [
-  "feira",
-  4,
-  412,
-  340,
-  296
- ],
- "farm_pig": [
-  "feira",
-  412,
-  412,
-  400,
-  246
- ],
- "farm_hen": [
-  "feira",
-  820,
-  412,
-  372,
-  287
- ],
- "coop": [
-  "feira",
-  1228,
-  412,
-  400,
-  347
- ],
- "pequi_tree_contact": [
-  "orchard_shade",
-  4,
-  4,
-  480,
-  100
- ],
- "lime_tree_contact": [
-  "orchard_shade",
-  492,
-  4,
-  480,
-  100
- ],
- "acerola_tree_contact": [
-  "orchard_shade",
-  980,
-  4,
-  480,
-  100
- ],
- "village_hut_contact": [
-  "orchard_shade",
-  1468,
-  4,
-  480,
-  100
- ],
- "gardener_contact": [
-  "orchard_shade",
-  4,
-  112,
-  480,
-  100
- ],
- "weaver_contact": [
-  "orchard_shade",
-  492,
-  112,
-  480,
-  100
- ],
- "cook_contact": [
-  "orchard_shade",
-  980,
-  112,
-  480,
-  100
- ],
- "healer_contact": [
-  "orchard_shade",
-  1468,
-  112,
-  480,
-  100
- ],
- "pequi_drop": [
-  "windfall",
-  4,
-  4,
-  152,
-  126
- ],
- "lime_drop": [
-  "windfall",
-  164,
-  4,
-  152,
-  139
- ],
- "acerola_drop": [
-  "windfall",
-  324,
-  4,
-  152,
-  113
- ],
- "market_portrait": [
-  "feirantes",
-  10,
-  4,
-  130,
-  113
- ],
- "fruit_stall_portrait": [
-  "feirantes",
-  162,
-  4,
-  125,
-  113
- ],
- "grain_stall_portrait": [
-  "feirantes",
-  310,
-  4,
-  130,
-  113
- ],
- "dairy_stall_portrait": [
-  "feirantes",
-  462,
-  4,
-  125,
-  113
- ],
- "market_seller": [
-  "feirantes",
-  10,
-  4,
-  130,
-  390
- ],
- "fruit_stall_seller": [
-  "feirantes",
-  162,
-  4,
-  125,
-  390
- ],
- "grain_stall_seller": [
-  "feirantes",
-  310,
-  4,
-  130,
-  390
- ],
- "dairy_stall_seller": [
-  "feirantes",
-  462,
-  4,
-  125,
-  390
- ],
- "vine": [
-  "cultivos",
-  3,
-  3,
-  356,
-  360
- ],
- "jabuti_tree": [
-  "cultivos",
-  369,
-  3,
-  285,
-  360
- ],
- "coffee_bush": [
-  "cultivos",
-  735,
-  3,
-  358,
-  360
- ],
- "grapes": [
-  "cultivos",
-  3,
-  369,
-  296,
-  360
- ],
- "jabuticabas": [
-  "cultivos",
-  369,
-  369,
-  360,
-  294
- ],
- "cherries": [
-  "cultivos",
-  735,
-  369,
-  331,
-  360
- ],
- "terra_dish_0": [
-  "pratos",
-  3,
-  3,
-  210,
-  209
- ],
- "terra_dish_1": [
-  "pratos",
-  219,
-  3,
-  210,
-  210
- ],
- "terra_dish_2": [
-  "pratos",
-  435,
-  3,
-  210,
-  209
- ],
- "terra_dish_3": [
-  "pratos",
-  651,
-  3,
-  210,
-  210
- ],
- "terra_dish_4": [
-  "pratos",
-  867,
-  3,
-  210,
-  209
- ],
- "terra_dish_5": [
-  "pratos",
-  3,
-  219,
-  210,
-  210
- ],
- "terra_dish_6": [
-  "pratos",
-  219,
-  219,
-  209,
-  210
- ],
- "terra_dish_7": [
-  "pratos",
-  435,
-  219,
-  210,
-  210
- ],
- "terra_dish_8": [
-  "pratos",
-  651,
-  219,
-  209,
-  210
- ],
- "terra_dish_9": [
-  "pratos",
-  867,
-  219,
-  210,
-  210
- ],
- "herb_cidreira": [
-  "herbs",
-  0,
-  0,
-  128,
-  128
- ],
- "herb_camomila": [
-  "herbs",
-  128,
-  0,
-  128,
-  128
- ],
- "herb_alecrim": [
-  "herbs",
-  256,
-  0,
-  128,
-  128
- ],
- "herb_cidreira_icon": [
-  "herbs",
-  0,
-  128,
-  128,
-  128
- ],
- "herb_camomila_icon": [
-  "herbs",
-  128,
-  128,
-  128,
-  128
- ],
- "herb_alecrim_icon": [
-  "herbs",
-  256,
-  128,
-  128,
-  128
- ],
- "bed": [
-  "bed",
-  0,
-  0,
-  360,
-  300
- ],
- "pond_pier": [
-  "pond_pier",
-  0,
-  0,
-  720,
-  387
- ],
- "farm_duck": [
-  "livestock_extra",
-  28,
-  10,
-  244,
-  280
- ],
- "farm_goat": [
-  "livestock_extra",
-  329,
-  10,
-  241,
-  280
- ],
- "farm_sheep": [
-  "livestock_extra",
-  614,
-  10,
-  272,
-  280
- ],
- "fishing_rod": [
-  "craft_extra",
-  16,
-  13,
-  224,
-  229
- ],
- "lambari": [
-  "craft_extra",
-  269,
-  60,
-  230,
-  135
- ],
- "tilapia": [
-  "craft_extra",
-  525,
-  46,
-  230,
-  164
- ],
- "traira": [
-  "craft_extra",
-  781,
-  67,
-  230,
-  121
- ],
- "pintado": [
-  "craft_extra",
-  13,
-  287,
-  230,
-  193
- ],
- "cheese_fresh": [
-  "craft_extra",
-  269,
-  278,
-  230,
-  211
- ],
- "cheese_grilled": [
-  "craft_extra",
-  525,
-  288,
-  230,
-  192
- ],
- "roasted_fish": [
-  "craft_extra",
-  781,
-  285,
-  230,
-  197
- ],
- "fish_stew": [
-  "craft_extra",
-  13,
-  538,
-  230,
-  204
- ],
- "canjica": [
-  "craft_extra",
-  275,
-  525,
-  217,
-  230
- ],
- "wool": [
-  "craft_extra",
-  525,
-  534,
-  229,
-  212
- ],
- "tonic": [
-  "craft_extra",
-  837,
-  525,
-  118,
-  230
- ],
- "ruined_dish": [
-  "craft_extra",
-  13,
-  799,
-  229,
-  194
- ],
- "home_diary": [
-  "craft_extra",
-  276,
-  776,
-  215,
-  240
- ],
- "wedding_ring": [
-  "craft_extra",
-  525,
-  796,
-  230,
-  200
- ],
- "festival_bunting": [
-  "craft_extra",
-  781,
-  799,
-  230,
-  194
- ],
- "compost_bin": [
-  "craft_extra",
-  22,
-  1037,
-  212,
-  230
- ]
+  "home": [
+    "village",
+    2,
+    2,
+    368,
+    298
+  ],
+  "mill": [
+    "village",
+    386,
+    2,
+    328,
+    320
+  ],
+  "stove": [
+    "village",
+    770,
+    2,
+    369,
+    296
+  ],
+  "school": [
+    "village",
+    1154,
+    2,
+    377,
+    291
+  ],
+  "mango": [
+    "village",
+    2,
+    335,
+    370,
+    314
+  ],
+  "banana": [
+    "village",
+    386,
+    335,
+    347,
+    316
+  ],
+  "market": [
+    "village",
+    770,
+    335,
+    333,
+    300
+  ],
+  "table": [
+    "village",
+    1154,
+    335,
+    376,
+    275
+  ],
+  "farmer": [
+    "village",
+    2,
+    667,
+    153,
+    347
+  ],
+  "child": [
+    "village",
+    386,
+    667,
+    141,
+    337
+  ],
+  "corn": [
+    "village",
+    770,
+    667,
+    349,
+    339
+  ],
+  "basket": [
+    "village",
+    1154,
+    667,
+    287,
+    255
+  ],
+  "seedling": [
+    "harvest",
+    2,
+    2,
+    159,
+    137
+  ],
+  "young": [
+    "harvest",
+    386,
+    2,
+    228,
+    207
+  ],
+  "cassava": [
+    "harvest",
+    770,
+    2,
+    290,
+    217
+  ],
+  "bean": [
+    "harvest",
+    1154,
+    2,
+    299,
+    219
+  ],
+  "rice": [
+    "harvest",
+    2,
+    258,
+    281,
+    225
+  ],
+  "soil": [
+    "harvest",
+    386,
+    258,
+    314,
+    163
+  ],
+  "can": [
+    "harvest",
+    770,
+    258,
+    286,
+    209
+  ],
+  "hoe": [
+    "harvest",
+    1154,
+    258,
+    309,
+    217
+  ],
+  "flour": [
+    "harvest",
+    2,
+    514,
+    261,
+    197
+  ],
+  "angu": [
+    "harvest",
+    386,
+    514,
+    299,
+    180
+  ],
+  "ear": [
+    "harvest",
+    770,
+    514,
+    305,
+    213
+  ],
+  "meal": [
+    "harvest",
+    1154,
+    514,
+    283,
+    209
+  ],
+  "chest": [
+    "harvest",
+    2,
+    770,
+    296,
+    225
+  ],
+  "water": [
+    "harvest",
+    386,
+    770,
+    208,
+    238
+  ],
+  "roots": [
+    "harvest",
+    770,
+    770,
+    268,
+    196
+  ],
+  "bench": [
+    "harvest",
+    1154,
+    770,
+    324,
+    198
+  ],
+  "step0": [
+    "walk",
+    2,
+    2,
+    234,
+    409
+  ],
+  "step1": [
+    "walk",
+    446,
+    2,
+    144,
+    406
+  ],
+  "step2": [
+    "walk",
+    889,
+    2,
+    258,
+    408
+  ],
+  "step3": [
+    "walk",
+    1332,
+    2,
+    144,
+    408
+  ],
+  "back0": [
+    "walk",
+    2,
+    445,
+    203,
+    417
+  ],
+  "back1": [
+    "walk",
+    446,
+    445,
+    149,
+    410
+  ],
+  "back2": [
+    "walk",
+    889,
+    445,
+    209,
+    417
+  ],
+  "back3": [
+    "walk",
+    1332,
+    445,
+    159,
+    410
+  ],
+  "press": [
+    "craft",
+    2,
+    2,
+    268,
+    317
+  ],
+  "wash": [
+    "craft",
+    330,
+    2,
+    280,
+    263
+  ],
+  "grater": [
+    "craft",
+    658,
+    2,
+    299,
+    283
+  ],
+  "sieve": [
+    "craft",
+    986,
+    2,
+    279,
+    304
+  ],
+  "hen": [
+    "craft",
+    2,
+    344,
+    195,
+    237
+  ],
+  "eggs": [
+    "craft",
+    330,
+    344,
+    249,
+    202
+  ],
+  "cow": [
+    "craft",
+    658,
+    344,
+    315,
+    257
+  ],
+  "milk": [
+    "craft",
+    986,
+    344,
+    192,
+    255
+  ],
+  "bread": [
+    "craft",
+    2,
+    640,
+    302,
+    201
+  ],
+  "tamale": [
+    "craft",
+    330,
+    640,
+    301,
+    208
+  ],
+  "coffee": [
+    "craft",
+    658,
+    640,
+    279,
+    196
+  ],
+  "beiju": [
+    "craft",
+    986,
+    640,
+    302,
+    203
+  ],
+  "beanbud": [
+    "craft",
+    2,
+    882,
+    181,
+    251
+  ],
+  "rootbud": [
+    "craft",
+    330,
+    882,
+    275,
+    267
+  ],
+  "ricebud": [
+    "craft",
+    658,
+    882,
+    302,
+    264
+  ],
+  "board": [
+    "craft",
+    986,
+    882,
+    293,
+    258
+  ],
+  "hoe0": [
+    "work",
+    2,
+    2,
+    229,
+    313
+  ],
+  "hoe1": [
+    "work",
+    364,
+    2,
+    269,
+    293
+  ],
+  "hoe2": [
+    "work",
+    726,
+    2,
+    263,
+    267
+  ],
+  "hoe3": [
+    "work",
+    1088,
+    2,
+    251,
+    299
+  ],
+  "pour0": [
+    "work",
+    2,
+    349,
+    187,
+    318
+  ],
+  "pour1": [
+    "work",
+    364,
+    349,
+    205,
+    308
+  ],
+  "pour2": [
+    "work",
+    726,
+    349,
+    251,
+    300
+  ],
+  "pour3": [
+    "work",
+    1088,
+    349,
+    202,
+    317
+  ],
+  "pick0": [
+    "work",
+    2,
+    696,
+    161,
+    342
+  ],
+  "pick1": [
+    "work",
+    364,
+    696,
+    249,
+    278
+  ],
+  "pick2": [
+    "work",
+    726,
+    696,
+    245,
+    260
+  ],
+  "pick3": [
+    "work",
+    1088,
+    696,
+    138,
+    340
+  ],
+  "house_room": [
+    "house_room",
+    0,
+    0,
+    1369,
+    568
+  ],
+  "school_room": [
+    "rooms",
+    889,
+    2,
+    856,
+    551
+  ],
+  "lia0": [
+    "people",
+    2,
+    2,
+    192,
+    335
+  ],
+  "lia1": [
+    "people",
+    328,
+    2,
+    170,
+    337
+  ],
+  "lia2": [
+    "people",
+    655,
+    2,
+    194,
+    326
+  ],
+  "lia3": [
+    "people",
+    982,
+    2,
+    169,
+    327
+  ],
+  "eat0": [
+    "people",
+    2,
+    369,
+    191,
+    338
+  ],
+  "eat1": [
+    "people",
+    328,
+    369,
+    185,
+    338
+  ],
+  "eat2": [
+    "people",
+    655,
+    369,
+    180,
+    338
+  ],
+  "eat3": [
+    "people",
+    982,
+    369,
+    195,
+    338
+  ],
+  "woman0": [
+    "people",
+    2,
+    740,
+    253,
+    439
+  ],
+  "woman1": [
+    "people",
+    328,
+    740,
+    168,
+    436
+  ],
+  "woman2": [
+    "people",
+    655,
+    740,
+    270,
+    430
+  ],
+  "woman3": [
+    "people",
+    982,
+    740,
+    177,
+    434
+  ],
+  "kid00": [
+    "family",
+    62,
+    4,
+    150,
+    244
+  ],
+  "kid01": [
+    "family",
+    339,
+    4,
+    109,
+    241
+  ],
+  "kid02": [
+    "family",
+    591,
+    4,
+    105,
+    241
+  ],
+  "kid03": [
+    "family",
+    828,
+    4,
+    152,
+    243
+  ],
+  "kid10": [
+    "family",
+    53,
+    262,
+    157,
+    240
+  ],
+  "kid11": [
+    "family",
+    331,
+    263,
+    101,
+    236
+  ],
+  "kid12": [
+    "family",
+    582,
+    263,
+    116,
+    235
+  ],
+  "kid13": [
+    "family",
+    822,
+    264,
+    158,
+    237
+  ],
+  "kid20": [
+    "family",
+    61,
+    516,
+    147,
+    241
+  ],
+  "kid21": [
+    "family",
+    322,
+    516,
+    121,
+    239
+  ],
+  "kid22": [
+    "family",
+    580,
+    515,
+    117,
+    239
+  ],
+  "kid23": [
+    "family",
+    826,
+    515,
+    152,
+    241
+  ],
+  "kid30": [
+    "family",
+    54,
+    774,
+    155,
+    241
+  ],
+  "kid31": [
+    "family",
+    342,
+    775,
+    86,
+    237
+  ],
+  "kid32": [
+    "family",
+    578,
+    775,
+    122,
+    236
+  ],
+  "kid33": [
+    "family",
+    820,
+    776,
+    156,
+    237
+  ],
+  "load_m0": [
+    "family",
+    48,
+    1025,
+    163,
+    250
+  ],
+  "load_m1": [
+    "family",
+    339,
+    1025,
+    119,
+    246
+  ],
+  "load_m2": [
+    "family",
+    577,
+    1025,
+    139,
+    246
+  ],
+  "load_m3": [
+    "family",
+    818,
+    1027,
+    160,
+    246
+  ],
+  "load_f0": [
+    "family",
+    48,
+    1285,
+    159,
+    251
+  ],
+  "load_f1": [
+    "family",
+    334,
+    1285,
+    127,
+    246
+  ],
+  "load_f2": [
+    "family",
+    575,
+    1285,
+    144,
+    246
+  ],
+  "load_f3": [
+    "family",
+    820,
+    1286,
+    161,
+    246
+  ],
+  "food_00": [
+    "provisions",
+    3,
+    3,
+    116,
+    126
+  ],
+  "food_01": [
+    "provisions",
+    135,
+    3,
+    126,
+    112
+  ],
+  "food_02": [
+    "provisions",
+    267,
+    3,
+    126,
+    94
+  ],
+  "food_03": [
+    "provisions",
+    399,
+    3,
+    126,
+    85
+  ],
+  "food_04": [
+    "provisions",
+    531,
+    3,
+    126,
+    125
+  ],
+  "food_05": [
+    "provisions",
+    663,
+    3,
+    126,
+    105
+  ],
+  "food_06": [
+    "provisions",
+    3,
+    135,
+    55,
+    126
+  ],
+  "food_07": [
+    "provisions",
+    135,
+    135,
+    126,
+    79
+  ],
+  "food_08": [
+    "provisions",
+    267,
+    135,
+    126,
+    101
+  ],
+  "food_09": [
+    "provisions",
+    399,
+    135,
+    126,
+    86
+  ],
+  "food_10": [
+    "provisions",
+    531,
+    135,
+    126,
+    104
+  ],
+  "food_11": [
+    "provisions",
+    663,
+    135,
+    126,
+    84
+  ],
+  "food_12": [
+    "provisions",
+    3,
+    267,
+    126,
+    78
+  ],
+  "food_13": [
+    "provisions",
+    135,
+    267,
+    126,
+    93
+  ],
+  "food_14": [
+    "provisions",
+    267,
+    267,
+    126,
+    104
+  ],
+  "food_15": [
+    "provisions",
+    399,
+    267,
+    126,
+    96
+  ],
+  "food_16": [
+    "provisions",
+    531,
+    267,
+    109,
+    126
+  ],
+  "food_17": [
+    "provisions",
+    663,
+    267,
+    126,
+    79
+  ],
+  "food_18": [
+    "provisions",
+    3,
+    399,
+    126,
+    86
+  ],
+  "food_19": [
+    "provisions",
+    135,
+    399,
+    126,
+    90
+  ],
+  "food_20": [
+    "provisions",
+    267,
+    399,
+    126,
+    101
+  ],
+  "food_21": [
+    "provisions",
+    399,
+    399,
+    126,
+    98
+  ],
+  "food_22": [
+    "provisions",
+    531,
+    399,
+    88,
+    126
+  ],
+  "food_23": [
+    "provisions",
+    663,
+    399,
+    126,
+    79
+  ],
+  "food_24": [
+    "provisions",
+    3,
+    531,
+    126,
+    118
+  ],
+  "food_25": [
+    "provisions",
+    135,
+    531,
+    126,
+    102
+  ],
+  "food_26": [
+    "provisions",
+    267,
+    531,
+    126,
+    119
+  ],
+  "food_27": [
+    "provisions",
+    399,
+    531,
+    126,
+    89
+  ],
+  "food_28": [
+    "provisions",
+    531,
+    531,
+    126,
+    103
+  ],
+  "food_29": [
+    "provisions",
+    663,
+    531,
+    126,
+    120
+  ],
+  "davi0": [
+    "neighbors",
+    3,
+    3,
+    92,
+    232
+  ],
+  "davi1": [
+    "neighbors",
+    163,
+    3,
+    112,
+    232
+  ],
+  "davi2": [
+    "neighbors",
+    323,
+    3,
+    103,
+    232
+  ],
+  "davi3": [
+    "neighbors",
+    483,
+    3,
+    82,
+    232
+  ],
+  "davi_load0": [
+    "neighbors",
+    3,
+    243,
+    82,
+    232
+  ],
+  "davi_load1": [
+    "neighbors",
+    163,
+    243,
+    112,
+    232
+  ],
+  "davi_load2": [
+    "neighbors",
+    323,
+    243,
+    103,
+    232
+  ],
+  "davi_load3": [
+    "neighbors",
+    483,
+    243,
+    89,
+    232
+  ],
+  "rosa0": [
+    "neighbors",
+    3,
+    483,
+    91,
+    232
+  ],
+  "rosa1": [
+    "neighbors",
+    163,
+    483,
+    118,
+    232
+  ],
+  "rosa2": [
+    "neighbors",
+    323,
+    483,
+    101,
+    232
+  ],
+  "rosa3": [
+    "neighbors",
+    483,
+    483,
+    90,
+    232
+  ],
+  "rosa_load0": [
+    "neighbors",
+    3,
+    723,
+    76,
+    232
+  ],
+  "rosa_load1": [
+    "neighbors",
+    163,
+    723,
+    120,
+    232
+  ],
+  "rosa_load2": [
+    "neighbors",
+    323,
+    723,
+    102,
+    232
+  ],
+  "rosa_load3": [
+    "neighbors",
+    483,
+    723,
+    95,
+    232
+  ],
+  "well": [
+    "well_warehouse",
+    29,
+    0,
+    746,
+    861
+  ],
+  "warehouse": [
+    "well_warehouse",
+    775,
+    47,
+    999,
+    789
+  ],
+  "shared_table": [
+    "yard_kitchen",
+    4,
+    4,
+    876,
+    572
+  ],
+  "iron_griddle": [
+    "yard_kitchen",
+    1028,
+    4,
+    831,
+    657
+  ],
+  "clay_oven": [
+    "yard_kitchen",
+    4,
+    804,
+    724,
+    721
+  ],
+  "kneading_bench": [
+    "yard_kitchen",
+    1028,
+    804,
+    674,
+    609
+  ],
+  "geranium": [
+    "garden",
+    4,
+    4,
+    463,
+    500
+  ],
+  "rail": [
+    "garden",
+    516,
+    4,
+    504,
+    390
+  ],
+  "granite": [
+    "garden",
+    1028,
+    4,
+    504,
+    353
+  ],
+  "dry_bed": [
+    "earth",
+    4,
+    4,
+    328,
+    132
+  ],
+  "tilled_bed": [
+    "earth",
+    4,
+    144,
+    328,
+    132
+  ],
+  "wet_bed": [
+    "earth",
+    4,
+    284,
+    328,
+    132
+  ],
+  "teacher": [
+    "teacher",
+    0,
+    0,
+    181,
+    512
+  ],
+  "dry_bed1": [
+    "earth",
+    340,
+    4,
+    328,
+    132
+  ],
+  "tilled_bed1": [
+    "earth",
+    340,
+    144,
+    328,
+    132
+  ],
+  "wet_bed1": [
+    "earth",
+    340,
+    284,
+    328,
+    132
+  ],
+  "dry_bed2": [
+    "earth",
+    676,
+    4,
+    328,
+    132
+  ],
+  "tilled_bed2": [
+    "earth",
+    676,
+    144,
+    328,
+    132
+  ],
+  "wet_bed2": [
+    "earth",
+    676,
+    284,
+    328,
+    132
+  ],
+  "dry_bed3": [
+    "earth",
+    1012,
+    4,
+    328,
+    132
+  ],
+  "tilled_bed3": [
+    "earth",
+    1012,
+    144,
+    328,
+    132
+  ],
+  "wet_bed3": [
+    "earth",
+    1012,
+    284,
+    328,
+    132
+  ],
+  "clay_oven_contact": [
+    "contacts",
+    4,
+    4,
+    480,
+    100
+  ],
+  "iron_griddle_contact": [
+    "contacts",
+    492,
+    4,
+    480,
+    100
+  ],
+  "shared_table_contact": [
+    "contacts",
+    980,
+    4,
+    480,
+    100
+  ],
+  "kneading_bench_contact": [
+    "contacts",
+    1468,
+    4,
+    480,
+    100
+  ],
+  "stove_contact": [
+    "contacts",
+    4,
+    112,
+    480,
+    100
+  ],
+  "chest_contact": [
+    "contacts",
+    492,
+    112,
+    480,
+    100
+  ],
+  "well_contact": [
+    "contacts",
+    980,
+    112,
+    480,
+    100
+  ],
+  "wash_contact": [
+    "contacts",
+    1468,
+    112,
+    480,
+    100
+  ],
+  "grater_contact": [
+    "contacts",
+    4,
+    220,
+    480,
+    100
+  ],
+  "table_contact": [
+    "contacts",
+    492,
+    220,
+    480,
+    100
+  ],
+  "press_contact": [
+    "contacts",
+    980,
+    220,
+    480,
+    100
+  ],
+  "sieve_contact": [
+    "contacts",
+    1468,
+    220,
+    480,
+    100
+  ],
+  "market_contact": [
+    "contacts",
+    4,
+    328,
+    480,
+    100
+  ],
+  "warehouse_contact": [
+    "contacts",
+    492,
+    328,
+    480,
+    100
+  ],
+  "mill_contact": [
+    "contacts",
+    980,
+    328,
+    480,
+    100
+  ],
+  "geranium_contact": [
+    "contacts",
+    1468,
+    328,
+    480,
+    100
+  ],
+  "rail_contact": [
+    "contacts",
+    4,
+    436,
+    480,
+    100
+  ],
+  "granite_contact": [
+    "contacts",
+    492,
+    436,
+    480,
+    100
+  ],
+  "pequi_tree": [
+    "aldeia",
+    4,
+    4,
+    385,
+    396
+  ],
+  "lime_tree": [
+    "aldeia",
+    412,
+    4,
+    368,
+    392
+  ],
+  "acerola_tree": [
+    "aldeia",
+    820,
+    4,
+    343,
+    351
+  ],
+  "village_hut": [
+    "aldeia",
+    1228,
+    4,
+    396,
+    298
+  ],
+  "gardener": [
+    "aldeia",
+    4,
+    412,
+    165,
+    400
+  ],
+  "weaver": [
+    "aldeia",
+    412,
+    412,
+    195,
+    400
+  ],
+  "cook": [
+    "aldeia",
+    820,
+    412,
+    152,
+    400
+  ],
+  "healer": [
+    "aldeia",
+    1228,
+    412,
+    164,
+    400
+  ],
+  "pequi_fruit": [
+    "frutas",
+    4,
+    4,
+    400,
+    380
+  ],
+  "lime_fruit": [
+    "frutas",
+    412,
+    4,
+    400,
+    371
+  ],
+  "acerola_fruit": [
+    "frutas",
+    820,
+    4,
+    400,
+    393
+  ],
+  "pequi_rice": [
+    "frutas",
+    1228,
+    4,
+    400,
+    343
+  ],
+  "lime_drink": [
+    "frutas",
+    4,
+    412,
+    341,
+    400
+  ],
+  "acerola_jam": [
+    "frutas",
+    412,
+    412,
+    366,
+    400
+  ],
+  "food_booth": [
+    "feira",
+    4,
+    4,
+    387,
+    400
+  ],
+  "fruit_booth": [
+    "feira",
+    412,
+    4,
+    387,
+    400
+  ],
+  "grain_booth": [
+    "feira",
+    820,
+    4,
+    378,
+    400
+  ],
+  "dairy_booth": [
+    "feira",
+    1228,
+    4,
+    389,
+    400
+  ],
+  "farm_cat": [
+    "feira",
+    4,
+    412,
+    340,
+    296
+  ],
+  "farm_pig": [
+    "feira",
+    412,
+    412,
+    400,
+    246
+  ],
+  "farm_hen": [
+    "feira",
+    820,
+    412,
+    372,
+    287
+  ],
+  "coop": [
+    "feira",
+    1228,
+    412,
+    400,
+    347
+  ],
+  "pequi_tree_contact": [
+    "orchard_shade",
+    4,
+    4,
+    480,
+    100
+  ],
+  "lime_tree_contact": [
+    "orchard_shade",
+    492,
+    4,
+    480,
+    100
+  ],
+  "acerola_tree_contact": [
+    "orchard_shade",
+    980,
+    4,
+    480,
+    100
+  ],
+  "village_hut_contact": [
+    "orchard_shade",
+    1468,
+    4,
+    480,
+    100
+  ],
+  "gardener_contact": [
+    "orchard_shade",
+    4,
+    112,
+    480,
+    100
+  ],
+  "weaver_contact": [
+    "orchard_shade",
+    492,
+    112,
+    480,
+    100
+  ],
+  "cook_contact": [
+    "orchard_shade",
+    980,
+    112,
+    480,
+    100
+  ],
+  "healer_contact": [
+    "orchard_shade",
+    1468,
+    112,
+    480,
+    100
+  ],
+  "pequi_drop": [
+    "windfall",
+    4,
+    4,
+    152,
+    126
+  ],
+  "lime_drop": [
+    "windfall",
+    164,
+    4,
+    152,
+    139
+  ],
+  "acerola_drop": [
+    "windfall",
+    324,
+    4,
+    152,
+    113
+  ],
+  "market_portrait": [
+    "feirantes",
+    10,
+    4,
+    130,
+    113
+  ],
+  "fruit_stall_portrait": [
+    "feirantes",
+    162,
+    4,
+    125,
+    113
+  ],
+  "grain_stall_portrait": [
+    "feirantes",
+    310,
+    4,
+    130,
+    113
+  ],
+  "dairy_stall_portrait": [
+    "feirantes",
+    462,
+    4,
+    125,
+    113
+  ],
+  "market_seller": [
+    "feirantes",
+    10,
+    4,
+    130,
+    390
+  ],
+  "fruit_stall_seller": [
+    "feirantes",
+    162,
+    4,
+    125,
+    390
+  ],
+  "grain_stall_seller": [
+    "feirantes",
+    310,
+    4,
+    130,
+    390
+  ],
+  "dairy_stall_seller": [
+    "feirantes",
+    462,
+    4,
+    125,
+    390
+  ],
+  "vine": [
+    "cultivos",
+    3,
+    3,
+    356,
+    360
+  ],
+  "jabuti_tree": [
+    "cultivos",
+    369,
+    3,
+    285,
+    360
+  ],
+  "coffee_bush": [
+    "cultivos",
+    735,
+    3,
+    358,
+    360
+  ],
+  "grapes": [
+    "cultivos",
+    3,
+    369,
+    296,
+    360
+  ],
+  "jabuticabas": [
+    "cultivos",
+    369,
+    369,
+    360,
+    294
+  ],
+  "cherries": [
+    "cultivos",
+    735,
+    369,
+    331,
+    360
+  ],
+  "terra_dish_0": [
+    "pratos",
+    3,
+    3,
+    210,
+    209
+  ],
+  "terra_dish_1": [
+    "pratos",
+    219,
+    3,
+    210,
+    210
+  ],
+  "terra_dish_2": [
+    "pratos",
+    435,
+    3,
+    210,
+    209
+  ],
+  "terra_dish_3": [
+    "pratos",
+    651,
+    3,
+    210,
+    210
+  ],
+  "terra_dish_4": [
+    "pratos",
+    867,
+    3,
+    210,
+    209
+  ],
+  "terra_dish_5": [
+    "pratos",
+    3,
+    219,
+    210,
+    210
+  ],
+  "terra_dish_6": [
+    "pratos",
+    219,
+    219,
+    209,
+    210
+  ],
+  "terra_dish_7": [
+    "pratos",
+    435,
+    219,
+    210,
+    210
+  ],
+  "terra_dish_8": [
+    "pratos",
+    651,
+    219,
+    209,
+    210
+  ],
+  "terra_dish_9": [
+    "pratos",
+    867,
+    219,
+    210,
+    210
+  ],
+  "herb_cidreira": [
+    "herbs",
+    0,
+    0,
+    128,
+    128
+  ],
+  "herb_camomila": [
+    "herbs",
+    128,
+    0,
+    128,
+    128
+  ],
+  "herb_alecrim": [
+    "herbs",
+    256,
+    0,
+    128,
+    128
+  ],
+  "herb_cidreira_icon": [
+    "herbs",
+    0,
+    128,
+    128,
+    128
+  ],
+  "herb_camomila_icon": [
+    "herbs",
+    128,
+    128,
+    128,
+    128
+  ],
+  "herb_alecrim_icon": [
+    "herbs",
+    256,
+    128,
+    128,
+    128
+  ],
+  "bed": [
+    "bed",
+    0,
+    0,
+    360,
+    300
+  ],
+  "pond_pier": [
+    "pond_pier",
+    0,
+    0,
+    720,
+    387
+  ],
+  "farm_duck": [
+    "livestock_extra",
+    28,
+    10,
+    244,
+    280
+  ],
+  "farm_goat": [
+    "livestock_extra",
+    329,
+    10,
+    241,
+    280
+  ],
+  "farm_sheep": [
+    "livestock_extra",
+    614,
+    10,
+    272,
+    280
+  ],
+  "fishing_rod": [
+    "craft_extra",
+    16,
+    13,
+    224,
+    229
+  ],
+  "lambari": [
+    "craft_extra",
+    269,
+    60,
+    230,
+    135
+  ],
+  "tilapia": [
+    "craft_extra",
+    525,
+    46,
+    230,
+    164
+  ],
+  "traira": [
+    "craft_extra",
+    781,
+    67,
+    230,
+    121
+  ],
+  "pintado": [
+    "craft_extra",
+    13,
+    287,
+    230,
+    193
+  ],
+  "cheese_fresh": [
+    "craft_extra",
+    269,
+    278,
+    230,
+    211
+  ],
+  "cheese_grilled": [
+    "craft_extra",
+    525,
+    288,
+    230,
+    192
+  ],
+  "roasted_fish": [
+    "craft_extra",
+    781,
+    285,
+    230,
+    197
+  ],
+  "fish_stew": [
+    "craft_extra",
+    13,
+    538,
+    230,
+    204
+  ],
+  "canjica": [
+    "craft_extra",
+    275,
+    525,
+    217,
+    230
+  ],
+  "wool": [
+    "craft_extra",
+    525,
+    534,
+    229,
+    212
+  ],
+  "tonic": [
+    "craft_extra",
+    837,
+    525,
+    118,
+    230
+  ],
+  "ruined_dish": [
+    "craft_extra",
+    13,
+    799,
+    229,
+    194
+  ],
+  "home_diary": [
+    "craft_extra",
+    276,
+    776,
+    215,
+    240
+  ],
+  "wedding_ring": [
+    "craft_extra",
+    525,
+    796,
+    230,
+    200
+  ],
+  "festival_bunting": [
+    "craft_extra",
+    781,
+    799,
+    230,
+    194
+  ],
+  "compost_bin": [
+    "craft_extra",
+    22,
+    1037,
+    212,
+    230
+  ],
+  "shopper0": [
+    "visitantes",
+    23,
+    47,
+    179,
+    513
+  ],
+  "shopper1": [
+    "visitantes",
+    209,
+    24,
+    184,
+    537
+  ],
+  "shopper2": [
+    "visitantes",
+    408,
+    42,
+    193,
+    519
+  ],
+  "shopper3": [
+    "visitantes",
+    614,
+    32,
+    216,
+    529
+  ],
+  "shopper4": [
+    "visitantes",
+    846,
+    38,
+    158,
+    523
+  ]
 }

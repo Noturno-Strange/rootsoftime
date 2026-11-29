@@ -59,6 +59,7 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s.get("land_tier") is int or s.land_tier < 0 or s.land_tier > 3: return false
 	if not s.get("herbs") is Dictionary or not s.get("special_hands") is Dictionary: return false
 	for spot: String in defaults.herbs:
+		if not s.herbs.has(spot): s.herbs[spot] = 0.0
 		if not s.herbs.get(spot) is float or not is_finite(s.herbs[spot]): return false
 	for animal: Variant in s.stock:
 		if not FarmScript.ALL_STOCK_PRICE.has(animal) or not s.stock[animal] is float or not is_finite(s.stock[animal]): return false
@@ -93,8 +94,17 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		if p.stage < 0 or p.stage > 4 or p.crop < 0 or p.crop > 3: return false
 	for k: Variant in s.jobs:
 		var j: Variant = s.jobs[k]
-		if k not in ["mill","stove","press","oven","pan","wash","grater","sieve","pier"] or not j is Dictionary or not j.get("product") is String or not j.get("ready") is float: return false
+		if k not in ["mill","stove","press","oven","pan","wash","grater","sieve","pier","compost"] or not j is Dictionary or not j.get("product") is String or not j.get("ready") is float: return false
 	return true
+
+static func has_save() -> bool:
+	return FileAccess.file_exists(PATH) or FileAccess.file_exists(PATH + ".bak")
+
+static func erase_save() -> void:
+	var dir := DirAccess.open("user://")
+	if not dir: return
+	for fname: String in ["vila.save", "vila.save.bak", "vila.save.tmp"]:
+		if dir.file_exists(fname): dir.remove(fname)
 
 static func recover(defaults: Dictionary) -> Dictionary:
 	for path: String in [PATH, PATH + ".bak"]:

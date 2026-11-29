@@ -1,21 +1,26 @@
 extends RefCounted
 
 const HOME_INDOOR := ["stove","table","tray","pan","mix","bed","diary"]
-const HOME_ROOM_ORIGIN := Vector2(3600, 820)
-const HOME_ENTRY := Vector2(3600, 778)
+const HOME_ROOM_ORIGIN := Vector2(4600, 820)
+const HOME_ENTRY := Vector2(4600, 778)
 const HOME_PORCH := Vector2(353, 398)
-const HOME_FLOOR_RECT := Rect2(3195, 612, 810, 188)
+const HOME_FLOOR_RECT := Rect2(4195, 612, 810, 188)
+const PLOT_BED_SIZE := Vector2(64.0, 28.0)
+const PLOT_STEP := Vector2(92.0, 84.0)
 const SITES := {
 	"well":[Vector2(867,616),"well",115,34], "warehouse":[Vector2(1300,800),"warehouse",187,95],
 	"home":[Vector2(365,375),"home",315,170], "mill":[Vector2(765,330),"mill",205,104],
-	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(3335,668),"stove",104,48],
-	"table":[Vector2(3742,756),"table",84,44],
-	"tray":[Vector2(3882,766),"shared_table",78,46], "storage":[Vector2(548,442),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
+	"school":[Vector2(1245,311),"school",289,181],
+	"stove":[Vector2(4428,662),"stove",100,44],
+	"pan":[Vector2(4316,744),"iron_griddle",76,34],
+	"mix":[Vector2(4448,744),"kneading_bench",74,30],
+	"table":[Vector2(4600,712),"table",82,42],
+	"tray":[Vector2(4886,756),"shared_table",74,40],
+	"bed":[Vector2(4844,686),"bed",108,52],
+	"diary":[Vector2(4740,654),"home_diary",48,16],
+	"storage":[Vector2(548,442),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
 	"wash":[Vector2(591,381),"wash",65,29], "grater":[Vector2(683,397),"grater",66,28],
 	"sieve":[Vector2(965,376),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
-	"pan":[Vector2(3290,742),"iron_griddle",78,38], "mix":[Vector2(3422,748),"kneading_bench",76,32],
-	"bed":[Vector2(3832,678),"bed",110,54],
-	"diary":[Vector2(3722,650),"home_diary",52,18],
 	"hen":[Vector2(1024,522),"hen",34,8], "cow":[Vector2(1130,787),"cow",73,38],
 	"orchard":[Vector2(1200,586),"mango",196,24],
 	"compost":[Vector2(358,568),"compost_bin",46,18],
@@ -25,8 +30,8 @@ const SITES := {
 const SPAWN := Vector2(457,674)
 const CHILD_HOME := Vector2(353,395)
 const CHILD_SCHOOL := Vector2(1245,336)
-const WORLD_SIZE := Vector2(2560,2000)
-const BOUNDS := Rect2(90,175,2390,1756)
+const WORLD_SIZE := Vector2(2880,2200)
+const BOUNDS := Rect2(90,175,2700,1950)
 const Farm = preload("res://systems/farm.gd")
 var dropped: Dictionary = {}
 var fruit_shadows: Dictionary = {}
@@ -56,6 +61,9 @@ var plants: Array[Sprite2D] = []
 var beds: Array[Sprite2D] = []
 var plot_bases: Array[Node2D] = []
 var plot_obstacles: Array[CollisionShape2D] = []
+var sector_grounds: Array[Polygon2D] = []
+var pier_line: Line2D
+var pier_bobber: Polygon2D
 var soil_layer := Node2D.new()
 var display: Node2D
 var art: RefCounted
@@ -105,33 +113,29 @@ func building(key: String, d: Array) -> Node2D:
 	inside.position = center-Vector2(0,135)
 	display.add_child(inside)
 	if key == "home":
+		var o := HOME_ROOM_ORIGIN
 		var skybox := Polygon2D.new()
 		skybox.color = Color("#18130f")
 		skybox.z_index = -2
-		skybox.polygon = PackedVector2Array([Vector2(2800, 100), Vector2(4400, 100), Vector2(4400, 1300), Vector2(2800, 1300)])
+		skybox.polygon = PackedVector2Array([o + Vector2(-800, -720), o + Vector2(800, -720), o + Vector2(800, 480), o + Vector2(-800, 480)])
 		soil_layer.add_child(skybox)
-		inside.position = HOME_ROOM_ORIGIN
+		inside.position = o
 		inside.z_index = -1
 		var room: Sprite2D = art.sprite("house_room", 400)
 		inside.add_child(room)
-		var mat := Polygon2D.new()
-		mat.color = Color("#8f4b32")
-		mat.position = Vector2(0, -14)
-		mat.polygon = PackedVector2Array([Vector2(-32, -8), Vector2(32, -8), Vector2(32, 8), Vector2(-32, 8)])
-		inside.add_child(mat)
 		for piece: Array in [
-			[Vector2(3600, 618), 310.0, 24.0],   # Rodapé da parede do fundo
-			[Vector2(3627, 636), 82.0, 18.0],    # Base do armário pintado
-			[Vector2(3395, 810), 175.0, 12.0],
-			[Vector2(3805, 810), 175.0, 12.0],
-			[Vector2(3600, 824), 42.0, 10.0]]:
+			[o + Vector2(0, -202), 310.0, 24.0],    # Rodapé da parede do fundo
+			[o + Vector2(27, -184), 82.0, 18.0],    # Base do armário pintado
+			[o + Vector2(-205, -10), 175.0, 12.0],
+			[o + Vector2(205, -10), 175.0, 12.0],
+			[o + Vector2(0, 4), 42.0, 10.0]]:
 			var wall := Node2D.new()
 			wall.position = piece[0]
 			display.add_child(wall)
 			obstacle(wall, piece[1], piece[2])
 		for side_poly: PackedVector2Array in [
-			PackedVector2Array([Vector2(3100, 580), Vector2(3304, 580), Vector2(3304, 612), Vector2(3192, 830), Vector2(3100, 830)]),
-			PackedVector2Array([Vector2(3893, 580), Vector2(4100, 580), Vector2(4100, 830), Vector2(4007, 830), Vector2(3893, 612)])]:
+			PackedVector2Array([o + Vector2(-500, -240), o + Vector2(-296, -240), o + Vector2(-296, -208), o + Vector2(-408, 10), o + Vector2(-500, 10)]),
+			PackedVector2Array([o + Vector2(293, -240), o + Vector2(500, -240), o + Vector2(500, 10), o + Vector2(407, 10), o + Vector2(293, -208)])]:
 			var sbody := StaticBody2D.new()
 			var scol := CollisionPolygon2D.new()
 			scol.polygon = side_poly
@@ -200,7 +204,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	clearing.texture = preload("res://assets/clearing.webp")
 	clearing.centered = false
 	clearing.position.x = 1408
-	clearing.scale = Vector2(1152,1024)/clearing.texture.get_size()
+	clearing.scale = Vector2(WORLD_SIZE.x - 1408.0, 1024.0)/clearing.texture.get_size()
 	var clear_mat := ShaderMaterial.new()
 	clear_mat.shader = preload("res://systems/terrain_blend.gdshader")
 	clear_mat.set_shader_parameter("fade_left", 0.115)
@@ -210,7 +214,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	south.texture = preload("res://assets/baixada.webp")
 	south.centered = false
 	south.position.y = 896
-	south.scale = Vector2(2560,1104)/south.texture.get_size()
+	south.scale = Vector2(WORLD_SIZE.x, WORLD_SIZE.y - 896.0)/south.texture.get_size()
 	var south_mat := ShaderMaterial.new()
 	south_mat.shader = preload("res://systems/terrain_blend.gdshader")
 	south_mat.set_shader_parameter("fade_top", 0.102)
@@ -232,6 +236,18 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	worked_ground.position = Vector2(390,598)
 	worked_ground.scale = Vector2.ONE*0.5
 	soil_layer.add_child(worked_ground)
+	# Solos preparados proporcionais para os 3 setores de expansão territorial (tiers 1, 2 e 3).
+	for tier_idx in range(1, 4):
+		var first_pos := compute_plot_position(4 + tier_idx * 4)
+		var last_pos := compute_plot_position(7 + tier_idx * 4)
+		var pad := Vector2(PLOT_BED_SIZE.x * 0.72, PLOT_BED_SIZE.y * 0.95)
+		var r := Rect2(first_pos - pad, (last_pos - first_pos) + pad * 2.0)
+		var patch := Polygon2D.new()
+		patch.color = Color("#7a5c3a", 0.34)
+		patch.polygon = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+		patch.visible = false
+		soil_layer.add_child(patch)
+		sector_grounds.append(patch)
 	display = Node2D.new()
 	display.y_sort_enabled = true
 	root.add_child(display)
@@ -241,11 +257,11 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		Rect2(960, 260, 440, 260),    # Trilha da escola
 		Rect2(940, 740, 560, 560),    # Estrada sul até a feira
 		Rect2(1040, 1140, 860, 230),  # Feira comunitária
-		Rect2(160, 1460, 2240, 190),  # Estrada leste-oeste da baixada
-		Rect2(300, 1270, 920, 270),   # Terra da família e expansão
+		Rect2(160, 1460, 2500, 190),  # Estrada leste-oeste da baixada
+		Rect2(300, 1270, 1040, 270),  # Terra da família e expansão proporcional
 		Rect2(300, 1680, 1620, 250),  # Vinhedo, jabuticabal e cafezal
-		Rect2(1460, 320, 1020, 520),  # Pomar e aldeia
-		Rect2(1940, 1080, 480, 340),  # Açude e píer de pesca
+		Rect2(1460, 320, 1220, 520),  # Pomar e aldeia ampliados
+		Rect2(1940, 1080, 620, 380),  # Açude e píer de pesca
 		Rect2(40, 760, 260, 180)      # Saída oeste
 	]
 	for key: String in SITES:
@@ -275,10 +291,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	fenceline(Vector2(423,783),3)
 	fenceline(Vector2(1088,363),2)
 	for i in range(Farm.PLOTS_TOTAL):
-		var pos := Vector2(460 + (i%4)*90,646 + floori(i/4.0)*83)
-		if i >= 8 and i < 12: pos = Vector2(420+(i-8)*90,1358)
-		elif i >= 12 and i < 16: pos = Vector2(870+(i-12)*82,1362)
-		elif i >= 16: pos = Vector2(870+(i-16)*82,1446)
+		var pos := compute_plot_position(i)
 		anchors["plot%d" % i] = pos
 		var base := Node2D.new()
 		base.position = pos
@@ -308,15 +321,15 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1942
 	# Mata norte e bordas laterais organizadas fora das estradas e sulcos arados.
-	for i in range(18):
+	for i in range(20):
 		var pos := Vector2(110+i*92+rng.randf_range(-16,16),rng.randf_range(148,208))
 		plant_tree("banana" if i%3==0 else "mango",pos,rng.randf_range(148,215),18)
 	for i in range(4):
 		plant_tree("mango" if i%2==0 else "banana",Vector2(74+rng.randf_range(-12,12),280+i*145),rng.randf_range(145,190),15)
-	for i in range(7):
-		plant_tree("mango" if i%2==0 else "banana",Vector2(2490+rng.randf_range(-14,14),280+i*125),rng.randf_range(140,195),15)
+	for i in range(8):
+		plant_tree("mango" if i%2==0 else "banana",Vector2(WORLD_SIZE.x - 90.0 + rng.randf_range(-14,14),280+i*140),rng.randf_range(140,195),15)
 	# Bosques apenas nas margens gramadas ao leste, longe de descampados e sulcos arados.
-	for pos in [Vector2(2040,940),Vector2(2180,1020),Vector2(2360,1090),Vector2(2310,1740),Vector2(2420,1830)]:
+	for pos in [Vector2(2040,940),Vector2(2180,1020),Vector2(2540,1090),Vector2(2510,1740),Vector2(2660,1880)]:
 		plant_tree("banana" if int(pos.x)%2==0 else "mango",pos,rng.randf_range(130,168),14)
 
 	build_orchard()
@@ -384,6 +397,16 @@ func build_fair() -> void:
 	display.add_child(pier_node)
 	visuals["pier"] = pier_node
 	anchors["pier"] = pier_node.position
+	pier_line = Line2D.new()
+	pier_line.width = 1.6
+	pier_line.default_color = Color("#e7e2d3", 0.85)
+	pier_line.visible = false
+	pier_node.add_child(pier_line)
+	pier_bobber = Polygon2D.new()
+	pier_bobber.polygon = PackedVector2Array([Vector2(-4,-4), Vector2(4,-4), Vector2(4,4), Vector2(-4,4)])
+	pier_bobber.color = Color("#d8432e")
+	pier_bobber.visible = false
+	pier_node.add_child(pier_bobber)
 	# Bandeirinhas de festival enquadrando a praça e a feira sem obstruir caminhos.
 	for fpos: Vector2 in [Vector2(495, 412), Vector2(915, 425), Vector2(1140, 1138), Vector2(1745, 1138)]:
 		var flag := place("festival_bunting", fpos, 64, 8)
@@ -414,12 +437,22 @@ func build_fair() -> void:
 		var actor := preload("res://systems/actor.gd").new()
 		display.add_child(actor)
 		actor.setup(art)
-		actor.appearance = i%4
-		actor.set_villager_style(i)
+		actor.npc_sprite_key = "shopper%d" % i
 		shoppers.append(actor)
 		last_purchase.append(-1)
 
 func update_fair(farm: RefCounted, dt: float, viewer: Vector2, sound: RefCounted) -> void:
+	if pier_line and pier_bobber:
+		var fishing: bool = farm.state.jobs.has("pier")
+		pier_line.visible = fishing
+		pier_bobber.visible = fishing
+		if fishing:
+			var biting: bool = farm.can_tend("pier")
+			var bob_y := (sin(farm.state.time * 24.0) * 5.0 + 4.0) if biting else (sin(farm.state.time * 3.2) * 2.2)
+			var bob_pos := Vector2(118, 22 + bob_y)
+			pier_bobber.position = bob_pos
+			pier_bobber.color = Color("#ffde59") if biting else Color("#d8432e")
+			pier_line.points = PackedVector2Array([Vector2(12, -38), Vector2(68, -14 + bob_y * 0.3), bob_pos])
 	var m_idx := 0
 	for key: String in merchants:
 		var seller: Node2D = merchants[key]
@@ -488,13 +521,19 @@ func build_orchard() -> void:
 		display.add_child(fruit)
 		dropped[key] = fruit
 		anchors[key] = spots[key]
-	var herb_spots := {"herb_cidreira":Vector2(2190,472),"herb_camomila":Vector2(2362,565),"herb_alecrim":Vector2(1940,632)}
+	var herb_spots := {
+		"herb_cidreira":Vector2(2190,472), "herb_camomila":Vector2(2362,565), "herb_alecrim":Vector2(1940,632),
+		"herb_cidreira_norte":Vector2(1015,290), "herb_camomila_escola":Vector2(1415,365), "herb_alecrim_oeste":Vector2(215,665),
+		"herb_cidreira_sul":Vector2(1015,1185), "herb_camomila_sul":Vector2(1870,1295), "herb_alecrim_acude":Vector2(2015,1190)
+	}
+	var herb_sprite_map := {"Erva-cidreira":"herb_cidreira", "Camomila":"herb_camomila", "Alecrim":"herb_alecrim"}
 	for key: String in herb_spots:
 		var shade: Sprite2D = art.ground_shadow(16,6)
 		shade.position = herb_spots[key] - Vector2(0,2)
 		soil_layer.add_child(shade)
 		herb_shadows[key] = shade
-		var herb: Sprite2D = art.sprite(key, 30)
+		var sprite_key: String = herb_sprite_map.get(Farm.HERB_SPOTS.get(key, "Erva-cidreira"), "herb_cidreira")
+		var herb: Sprite2D = art.sprite(sprite_key, 30)
 		herb.position = herb_spots[key]
 		display.add_child(herb)
 		herbs_visuals[key] = herb
@@ -539,8 +578,22 @@ func nearest(pos: Vector2) -> String:
 			target = key
 	return target
 
+static func compute_plot_position(index: int) -> Vector2:
+	# Grade métrica proporcional à escala humana (92 px) com corredores uniformes.
+	var col := index % 4
+	if index < 8:
+		var row := index / 4
+		return Vector2(458.0 + col * PLOT_STEP.x, 646.0 + row * PLOT_STEP.y)
+	if index < 12:
+		return Vector2(416.0 + col * PLOT_STEP.x, 1358.0)
+	if index < 16:
+		return Vector2(868.0 + col * PLOT_STEP.x, 1358.0)
+	return Vector2(868.0 + col * PLOT_STEP.x, 1358.0 + PLOT_STEP.y)
+
 func refresh(farm: RefCounted) -> void:
 	var tier := int(farm.state.land_tier)
+	for s_idx in range(sector_grounds.size()):
+		sector_grounds[s_idx].visible = tier >= (s_idx + 1)
 	deed_label.text = ["TERRA À VENDA", "TERRA · NV. 1", "LAVOURA · NV. 2", "HORTA COMPLETA"][clampi(tier, 0, 3)]
 	var binfo: Dictionary = farm.builder_target_info()
 	builder_label.text = "OBRAS CONCLUÍDAS" if binfo.is_empty() else "OBRAS · %d M" % int(binfo.cost)
@@ -559,14 +612,18 @@ func refresh(farm: RefCounted) -> void:
 		var surface: String = ["dry_bed","tilled_bed","tilled_bed","wet_bed","tilled_bed"][stage]
 		var variation := (i + i/4) % 4
 		beds[i].texture = art.textures[surface + (str(variation) if variation > 0 else "")]
+		beds[i].modulate = Color("#d8c2a6") if bool(p.get("fertilized", false)) else Color.WHITE
 		seed_groups[i].visible = stage == 2
 		if stage < 2: continue
 		var key: String = ["corn","cassava","rice","bean"][int(p.crop)]
 		var height := 51.0
-		if stage == 2: height = 12
-		if stage == 3: height = 29
+		if stage == 2:
+			height = 12.0
+		elif stage == 3:
+			var gstage: int = farm.plot_growth_stage(p)
+			height = [18.0, 29.0, 40.0][clampi(gstage - 1, 0, 2)]
 		if p.crop != 0 and stage < 4: key = ["seedling","rootbud","ricebud","beanbud"][int(p.crop)]
-		if p.crop == 0 and stage < 4: key = "young" if stage == 3 else "seedling"
+		if p.crop == 0 and stage < 4: key = "young" if (stage == 3 and farm.plot_growth_stage(p) >= 2) else "seedling"
 		art.paint(plants[i],key,height)
 
 func face_speaker(key: String, where: Vector2) -> void:

@@ -6,9 +6,12 @@ signal leave_requested
 signal settings_changed
 signal chat_requested(message: String)
 signal remap_requested
-signal storage_store_requested
 signal storage_take_requested(item_name: String)
 signal manual_save_requested
+signal new_game_requested
+signal continue_game_requested
+signal title_screen_requested
+signal seed_picked(plot_key: String, crop_idx: int)
 const Farm = preload("res://systems/farm.gd")
 const Weather = preload("res://systems/weather.gd")
 var farm_stats_label: Label
@@ -16,12 +19,12 @@ var social_label: Label
 var storage_page: PanelContainer
 var storage_grid: GridContainer
 var storage_empty_label: Label
-var storage_hand_icon := TextureRect.new()
-var storage_hand_label: Label
-var storage_store_btn: Button
 var storage_count_label: Label
-const TOOL_NAMES := ["Enxada","Sementes","Regador","Cesto"]
-const TOOL_ICONS := ["hoe","seedling","can","basket"]
+var seed_page: PanelContainer
+var seed_grid: GridContainer
+var seed_plot_key := ""
+const TOOL_NAMES := ["Enxada","Sementes","Regador","Cesto","Vara de pescar"]
+const TOOL_ICONS := ["hoe","seedling","can","basket","fishing_rod"]
 const SEED_ICONS := ["corn","cassava","rice","bean"]
 var wheel_panel := Control.new()
 var wheel_icons: Array[TextureRect] = []
@@ -31,18 +34,14 @@ var wheel_actor: Node2D
 var levels_in_use := [1,1,1,1]
 var tool_id := 0
 var seed_id := 0
-var kit := ColorRect.new()
-var preview_tool := 0
-var tool_card: Button
-var tool_usage: Label
 var dialogue: PanelContainer
 var portrait := TextureRect.new()
 var speaker: Label
 var speech: Label
-const SPEAKERS := {"market":"Dona Dica","fruit_stall":"Bento","grain_stall":"Luzia","dairy_stall":"Zeca","teacher":"Professora Célia","gardener":"Horticultora","weaver":"Artesão","cook":"Cozinheira","healer":"Pajé"}
+const SPEAKERS := {"market":"Dona Dica","fruit_stall":"Seu Chico","grain_stall":"Luzia","dairy_stall":"Zeca","teacher":"Professora Célia","gardener":"Horticultora","weaver":"Artesão","cook":"Cozinheira","healer":"Pajé"}
 var task_meter := ProgressBar.new()
 var task_detail: Label
-var kit_button: Button
+var continue_btn: Button
 var catalog: Array[String] = []
 var methods := {}
 const RECIPES_PER_PAGE := 8
@@ -194,19 +193,14 @@ func _ready() -> void:
 	task_meter.show_percentage = false
 	task_meter.add_theme_stylebox_override("fill",box(Color("#526a37"),Color("#a79348"),0))
 	orders.add_child(task_meter)
-	var tools := HBoxContainer.new()
-	base.add_child(tools)
+	var tools := panel(base)
 	tools.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	tools.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	tools.offset_right = -24
 	tools.offset_top = 20
-	kit_button = button(tools,"Enxada   [B]",open_tools)
-	kit_button.icon = art.textures[TOOL_ICONS[0]]
-	kit_button.add_theme_constant_override("icon_max_width",32)
-	kit_button.tooltip_text = "Roda para trocar · Ctrl + roda para zoom"
-	build_kit(theme)
-	tools.add_theme_constant_override("separation",8)
-	button(tools,"Caderno   Esc",toggle)
+	var journal_btn := button(tools,"Caderno · Esc",toggle)
+	style_notebook_node(tools)
+	journal_btn.tooltip_text = "Abrir caderno da vila (Esc)"
 	var pouch := panel(base,true)
 	pouch.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	pouch.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -433,19 +427,24 @@ func _ready() -> void:
 		levels[bus] = volume
 		volume.value_changed.connect(func(_v: float) -> void: settings_changed.emit())
 	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 6)
 	layout.add_child(actions)
 	key_button = button(audio,"Tecla de interação",func() -> void: remap_requested.emit())
-	button(actions,"Voltar à vila",toggle)
-	button(actions,"Salvar diário",func() -> void: manual_save_requested.emit())
-	button(actions,"Sair do jogo",exit_game)
+	button(actions,"Continuar",toggle)
+	button(actions,"Salvar",func() -> void: manual_save_requested.emit())
+	button(actions,"Novo jogo",func() -> void: new_game_requested.emit())
+	button(actions,"Tela inicial",func() -> void: title_screen_requested.emit())
+	button(actions,"Sair",exit_game)
 	style_notebook()
 	page.hide()
 	build_storage(binding)
+	build_seed_page(binding)
 	var update_hud_widgets := func() -> void:
-		var modal := page.visible or storage_page.visible
+		var modal := page.visible or storage_page.visible or seed_page.visible
 		for widget in [almanac,requests,tools,pouch,context]: widget.visible = not modal
 	page.visibility_changed.connect(update_hud_widgets)
 	storage_page.visibility_changed.connect(update_hud_widgets)
+	seed_page.visibility_changed.connect(update_hud_widgets)
 
 	add_child(cover)
 	cover.theme = theme
@@ -456,7 +455,7 @@ func _ready() -> void:
 	cover.add_child(scene)
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var enter: Button
-	var entries := ["Continuar","Personagem","Cooperativo","Opções","Sair"]
+	var entries := ["Continuar partida","Novo jogo","Cooperativo","Opções","Sair"]
 	for i in range(entries.size()):
 		var b := Button.new()
 		b.tooltip_text = entries[i]
@@ -474,23 +473,45 @@ func _ready() -> void:
 		focus.set_corner_radius_all(24)
 		for state in ["hover","pressed","focus"]: b.add_theme_stylebox_override(state,focus)
 		if i == 1:
-			b.text = "Personagem"
+			b.text = "Novo jogo"
 			b.add_theme_font_override("font",serif)
 			b.add_theme_font_size_override("font_size",26)
 			b.add_theme_color_override("font_color",INK)
 			b.add_theme_color_override("font_hover_color",INK)
 			b.add_theme_color_override("font_focus_color",INK)
 
-		if i == 0: enter = b
+		if i == 0:
+			enter = b
+			continue_btn = b
 		b.pressed.connect(func() -> void:
-			if i == 4:
-				exit_game()
+			if i == 0:
+				continue_game_requested.emit()
+				enter_village(-1)
+			elif i == 1:
+				new_game_requested.emit()
+				enter_village(-1)
+			elif i == 2:
+				enter_village(2)
+			elif i == 3:
+				sections.current_tab = 0
+				enter_village(3)
 			else:
-				sections.current_tab = 1 if i == 3 else 0
-				enter_village([-1,3,2,3][i]))
+				exit_game())
 	cover.visible = "--test" not in OS.get_cmdline_user_args()
 	base.visible = not cover.visible
 	if cover.visible: enter.grab_focus()
+
+func show_title_screen(has_saved: bool = true) -> void:
+	dialogue.hide()
+	page.hide()
+	storage_page.hide()
+	seed_page.hide()
+	wheel_panel.hide()
+	base.hide()
+	cover.show()
+	if continue_btn:
+		continue_btn.tooltip_text = "Continuar partida salva" if has_saved else "Iniciar partida na vila"
+		continue_btn.grab_focus()
 
 func section(title: String) -> VBoxContainer:
 	var column := VBoxContainer.new()
@@ -501,7 +522,7 @@ func section(title: String) -> VBoxContainer:
 
 func style_check(check: CheckButton) -> void:
 	for key in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:
-		check.add_theme_color_override(key,Color.WHITE)
+		check.add_theme_color_override(key,INK)
 
 func show_avatar(index: int) -> void:
 	avatar = clampi(index,0,NAMES.size()-1)
@@ -539,8 +560,7 @@ func status(message: String) -> void:
 func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 	var s: Dictionary = farm.state
 	levels_in_use = s.levels
-	kit_button.text = "%s · Nv. %d   [B]" % [TOOL_NAMES[tool_id],levels_in_use[tool_id]]
-	var minutes := int(390+s.time*2.0)
+	var minutes := Weather.minute_of_day(s.time)
 	var season := Weather.season_name(s.time)
 	var sday := Weather.season_day(s.time)
 	var fest := Weather.festival_name(s.time)
@@ -564,7 +584,7 @@ func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 	var passive: bool = farm.hint_is_passive(me,target,tool_id)
 	if not passive and not hint.text.is_empty(): hint.text = "["+key+"]  "+hint.text
 	var needed: int = farm.required_tool(target)
-	if not passive and needed >= 0 and needed != tool_id: hint.text = "[B] Equipar %s · %s" % [TOOL_NAMES[needed],farm.prompt(me,target,tool_id,seed_id)]
+	if not passive and needed >= 0 and needed != tool_id: hint.text = "[%d / Roda] Equipar %s · %s" % [needed + 1, TOOL_NAMES[needed], farm.prompt(me,target,tool_id,seed_id)]
 	hint.visible = not hint.text.is_empty()
 	task_detail.text = ""
 	task_meter.max_value = s.quota
@@ -580,14 +600,18 @@ func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 	elif target.begins_with("plot") and farm.plot_unlocked(target.trim_prefix("plot").to_int()):
 		var plot: Dictionary = s.plots[target.trim_prefix("plot").to_int()]
 		var stage := int(plot.stage)
-		task_detail.text = ["Preparar a terra","Plantar %s [Q: trocar]" % Farm.CROPS[seed_id],"Regar","Crescendo","Pronto para colher"][stage]
+		var gstage: int = farm.plot_growth_stage(plot)
+		var fert_tag := " · adubada" if bool(plot.get("fertilized", false)) else ""
+		task_detail.text = ["1. Preparar a terra (Enxada)", "2. Escolher semente e plantar", "3. Regar ou adubar%s" % fert_tag, "Crescimento · estágio %d/3%s" % [gstage, fert_tag], "4º estágio · Pronto para colher"][stage]
 		if stage == 3: task_detail.text += " · %d s" % maxi(0,ceili(float(plot.ready)-float(s.time)))
 	if target == "warehouse":
-		task_detail.text = ["Prepara até 1/2/4 canteiros na fileira","Planta até 1/2/4 canteiros na fileira","Capacidade 2/4/6 e rega até 4 canteiros","Colheita extra no depósito e menos esforço"][tool_id]
+		task_detail.text = ["Prepara até 1/2/4 canteiros na fileira","Planta até 1/2/4 canteiros na fileira","Capacidade 2/4/6 e rega até 4 canteiros","Colheita extra no depósito e menos esforço","Melhore a vara junto ao açude"][tool_id]
 	elif tool_id == 1 and task_detail.text == "":
-		task_detail.text = "Semente · %s [Q ou botão direito]" % Farm.CROPS[seed_id]
+		task_detail.text = "Semente · %s (interaja no canteiro para escolher)" % Farm.CROPS[seed_id]
 	elif tool_id == 2 and task_detail.text == "":
 		task_detail.text = "Água · %d/%d" % [s.water,farm.water_capacity()]
+	elif tool_id == 4 and task_detail.text == "":
+		task_detail.text = "Vara de pescar · Nv. %d" % int(s.get("rod_level", 1))
 	task_detail.visible = task_detail.text != ""
 	if Time.get_ticks_msec() > message_until: news.text = ""
 	note.text = "WASD ou setas · andar     Shift · correr\nRoda · ferramenta     Ctrl + roda · zoom"
@@ -633,65 +657,8 @@ func net_status(message: String, in_session: bool) -> void:
 	address.visible = not in_session
 	leave_button.visible = in_session
 
-func build_kit(theme: Theme) -> void:
-	add_child(kit)
-	kit.theme = theme
-	kit.color = Color(0.10,0.08,0.04,0.64)
-	kit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	kit.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var chest := panel(center)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation",12)
-	chest.add_child(column)
-	var heading := HBoxContainer.new()
-	column.add_child(heading)
-	var chest_icon := TextureRect.new()
-	chest_icon.texture = art.textures["chest"]
-	chest_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	chest_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	chest_icon.custom_minimum_size = Vector2(62,44)
-	heading.add_child(chest_icon)
-	label(heading,"Baú de ferramentas",30,INK,true)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_child(row)
-	button(row,"‹",func() -> void: browse_tool(-1)).tooltip_text = "Ferramenta anterior"
-	tool_card = button(row,"",func() -> void: equip_tool(preview_tool))
-	tool_card.custom_minimum_size = Vector2(270,130)
-	tool_card.add_theme_constant_override("icon_max_width",72)
-	button(row,"›",func() -> void: browse_tool(1)).tooltip_text = "Próxima ferramenta"
-	tool_usage = label(column,"",18)
-	tool_usage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label(column,"← → ou roda para folhear · Enter para equipar",16)
-	button(column,"Voltar à vila   [Esc]",close_tools)
-	kit.hide()
-
-func browse_tool(direction: int) -> void:
-	preview_tool = posmod(preview_tool+direction,TOOL_NAMES.size())
-	tool_card.icon = art.textures[TOOL_ICONS[preview_tool]]
-	tool_card.text = "%s\nNível %d" % [TOOL_NAMES[preview_tool],levels_in_use[preview_tool]]
-	tool_usage.text = ["Preparar a terra","Plantar sementes","Regar o canteiro","Recolher a colheita"][preview_tool]
-
-func open_tools() -> void:
-	dialogue.hide()
-	base.hide()
-	kit.show()
-	preview_tool = tool_id
-	browse_tool(0)
-	tool_card.grab_focus()
-
-func close_tools() -> void:
-	kit.hide()
-	base.show()
-	base.get_viewport().gui_release_focus()
-
 func equip_tool(index: int) -> void:
-	tool_id = index
-	if kit.visible: close_tools()
-	kit_button.icon = art.textures[TOOL_ICONS[index]]
-	kit_button.text = "%s · Nv. %d   [B]" % [TOOL_NAMES[index],levels_in_use[index]]
+	tool_id = posmod(index, TOOL_NAMES.size())
 
 func cycle_seed(direction: int) -> void:
 	seed_id = posmod(seed_id + direction, Farm.CROPS.size())
@@ -748,11 +715,67 @@ func _process(_delta: float) -> void:
 	if wheel_panel.visible: update_wheel_position()
 
 func update_wheel_position() -> void:
-	if not is_instance_valid(wheel_actor) or page.visible or kit.visible or dialogue.visible or cover.visible or storage_page.visible:
+	if not is_instance_valid(wheel_actor) or page.visible or dialogue.visible or cover.visible or storage_page.visible or seed_page.visible:
 		wheel_panel.hide()
 		return
 	var head := wheel_actor.get_global_transform_with_canvas() * Vector2(0,-94)
 	wheel_panel.position = head-Vector2(wheel_panel.size.x/2,wheel_panel.size.y+4)
+
+func build_seed_page(binding: StyleBoxTexture) -> void:
+	seed_page = panel(base)
+	seed_page.add_theme_stylebox_override("panel", binding)
+	seed_page.custom_minimum_size = Vector2(1140, 560)
+	seed_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	seed_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	seed_page.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var spread := HBoxContainer.new()
+	spread.add_theme_constant_override("separation", 72)
+	seed_page.add_child(spread)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 12)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	book_leaf(spread).add_child(left)
+	label(left, "Sementes da roça", 34, Color("#61351f"), true)
+	label(left, "Escolha a semente para plantar na terra preparada. Depois, regue ou aplique adubo natural e acompanhe os 3 estágios até a colheita no 4º estágio.", 17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button(left, "Voltar à vila   [Esc]", close_seeds)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	book_leaf(spread).add_child(right)
+	label(right, "Cultivos disponíveis", 24, Color("#61351f"), true)
+	seed_grid = GridContainer.new()
+	seed_grid.columns = 1
+	seed_grid.add_theme_constant_override("v_separation", 8)
+	right.add_child(seed_grid)
+	style_notebook_node(seed_page)
+	seed_page.hide()
+
+func open_seeds(farm: RefCounted, plot_key: String) -> void:
+	dialogue.hide()
+	seed_plot_key = plot_key
+	for child in seed_grid.get_children():
+		seed_grid.remove_child(child)
+		child.queue_free()
+	for i in range(Farm.CROPS.size()):
+		var crop_name: String = Farm.CROPS[i]
+		var season_ok: bool = farm.crop_season_ok(i)
+		var tag := "%s  ·  %d s%s" % [crop_name, int(Farm.GROW[i]), "" if season_ok else " (fora de estação)"]
+		var card := button(seed_grid, tag, func() -> void:
+			seed_id = i
+			var chosen_plot := seed_plot_key
+			close_seeds()
+			seed_picked.emit(chosen_plot, i))
+		card.custom_minimum_size = Vector2(280, 44)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.icon = art.textures.get(Farm.ICON.get(crop_name, SEED_ICONS[i]))
+		card.add_theme_constant_override("icon_max_width", 28)
+	style_notebook_node(seed_grid)
+	seed_page.show()
+
+func close_seeds() -> void:
+	seed_page.hide()
+	base.get_viewport().gui_release_focus()
 
 func build_storage(binding: StyleBoxTexture) -> void:
 	storage_page = panel(base)
@@ -769,16 +792,7 @@ func build_storage(binding: StyleBoxTexture) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	book_leaf(spread).add_child(left)
 	label(left, "Depósito da vila", 34, Color("#61351f"), true)
-	label(left, "Guarde itens da colheita ou retire exatamente o que precisa para cozinhar.", 17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var hand_row := HBoxContainer.new()
-	hand_row.add_theme_constant_override("separation", 12)
-	left.add_child(hand_row)
-	storage_hand_icon.custom_minimum_size = Vector2(48, 44)
-	storage_hand_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	storage_hand_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hand_row.add_child(storage_hand_icon)
-	storage_hand_label = label(hand_row, "", 20, INK, true)
-	storage_store_btn = button(left, "Guardar no depósito", func() -> void: storage_store_requested.emit())
+	label(left, "Escolha qual item deseja retirar para o cesto. Para guardar, basta interagir com o depósito segurando o item.", 17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	storage_count_label = label(left, "", 16)
 	button(left, "Voltar à vila   [Esc]", close_storage)
 	var right := VBoxContainer.new()
@@ -806,11 +820,9 @@ func close_storage() -> void:
 
 func refresh_storage(farm: RefCounted, me: int) -> void:
 	var item: String = farm.hands.get(me, "")
-	storage_hand_icon.texture = art.textures.get(Farm.ICON.get(item, "meal") if item != "" else "basket")
-	storage_hand_label.text = "Cesto: " + (item if item != "" else "vazio")
-	storage_store_btn.disabled = item.is_empty()
 	storage_count_label.text = "Total guardado: %d itens" % farm.state.storage.size()
 	for child in storage_grid.get_children():
+		storage_grid.remove_child(child)
 		child.queue_free()
 	var counts := {}
 	var order: Array[String] = []
@@ -821,7 +833,9 @@ func refresh_storage(farm: RefCounted, me: int) -> void:
 		counts[entry] = int(counts[entry]) + 1
 	storage_empty_label.visible = order.is_empty()
 	for entry: String in order:
-		var card := button(storage_grid, "%s  ×%d" % [entry, int(counts[entry])], func() -> void: storage_take_requested.emit(entry))
+		var card := button(storage_grid, "%s  ×%d" % [entry, int(counts[entry])], func() -> void:
+			storage_take_requested.emit(entry)
+			close_storage())
 		card.custom_minimum_size = Vector2(182, 38)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT

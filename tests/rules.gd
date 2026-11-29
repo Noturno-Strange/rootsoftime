@@ -18,7 +18,7 @@ func run() -> void:
 	root.add_child(village)
 	await physics_frame
 	var preview := Farm.new()
-	preview.state.time = 590
+	preview.state.time = 1475.0
 	preview.hands[1] = "Pequi"
 	village.hud.refresh(preview,1,"wash","E")
 	check("Madrugada" in village.hud.objective.text and not "[E]" in village.hud.hint.text,"Madrugada e tanque com ingrediente incompatível")
@@ -58,13 +58,27 @@ func run() -> void:
 		var merchant: CharacterBody2D = village.land.merchants[stall]
 		check(village.land.nearest(merchant.position) == stall,"Atendimento junto a "+str(merchant.name))
 		check(visitor.act(1,stall) == Farm.GREETINGS[stall] and visitor.state.coins == 0,"Conversa sem alterar saldo em "+stall)
-	village.hud.open_tools()
 	var equipped: int = village.hud.tool_id
-	village.hud.browse_tool(-1)
-	check(village.hud.preview_tool == posmod(equipped-1,4) and village.hud.tool_id == equipped,"Carrossel volta sem equipar")
-	village.hud.tool_card.pressed.emit()
-	check(not village.hud.kit.visible and village.hud.tool_id == posmod(equipped-1,4),"Equipar pelo carrossel fecha o baú")
+	village.hud.equip_tool(posmod(equipped-1,village.hud.TOOL_NAMES.size()))
+	check(village.hud.tool_id == posmod(equipped-1,village.hud.TOOL_NAMES.size()),"Troca direta de ferramenta sem carrossel superior")
 	village.hud.equip_tool(equipped)
+	# Depósito guarda diretamente sem abrir página quando o cesto está cheio, e abre página só para retirar.
+	var prev_pos: Vector2 = village.actors[1].position
+	village.actors[1].position = village.land.anchors.storage
+	village.target = "storage"
+	village.farm.hands[1] = "Milho"
+	village.use_target()
+	check(not village.hud.storage_page.visible and village.farm.hands.get(1,"") == "" and village.farm.state.storage.has("Milho"),"Depósito guarda diretamente na interação sem abrir página")
+	village.use_target()
+	check(village.hud.storage_page.visible,"Depósito abre página de itens apenas para retirar")
+	village.hud.close_storage()
+	village.farm.state.storage.clear()
+	village.last_actions.clear()
+	village.actors[1].position = prev_pos
+	village.return_to_title()
+	check(village.hud.cover.visible and not village.hud.base.visible,"Voltar à tela inicial exibe capa")
+	village.hud.enter_village(-1)
+	check(not village.hud.cover.visible and village.hud.base.visible,"Continuar partida retorna à vila")
 	for key: String in village.land.residents:
 		var face: Sprite2D = village.land.residents[key]
 		village.land.face_speaker(key,face.global_position-Vector2.RIGHT*30)
@@ -76,7 +90,7 @@ func run() -> void:
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	var initial_zoom: Vector2 = village.camera.zoom
 	village._input(wheel)
-	check(village.hud.tool_id == 3 and village.camera.zoom == initial_zoom,"Roda volta ao cesto")
+	check(village.hud.tool_id == 4 and village.camera.zoom == initial_zoom,"Roda volta à vara de pescar")
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	village._input(wheel)
 	check(village.hud.tool_id == 0,"Roda avança à enxada")
@@ -114,11 +128,22 @@ func run() -> void:
 	check(not village.perform(1,"stove") and village.land.nearest(player.position) != "stove", "Fogão interno inacessível do lado de fora")
 	player.position = village.land.anchors.stove
 	check(village.land.inside_building("home",player.position) and village.land.nearest(player.position) == "stove", "Fogão acessível dentro de casa")
-	check(player.test_move(Transform2D(0, Vector2(3600, 648)), Vector2(0, -32)), "Parede do fundo impede subir na decoração")
-	check(player.test_move(Transform2D(0, Vector2(3270, 700)), Vector2(-32, 0)), "Parede lateral esquerda bloqueia passagem")
-	check(player.test_move(Transform2D(0, Vector2(3940, 715)), Vector2(32, 0)), "Parede lateral direita bloqueia passagem")
+	var ho: Vector2 = village.land.HOME_ROOM_ORIGIN
+	check(player.test_move(Transform2D(0, ho + Vector2(0, -172)), Vector2(0, -32)), "Parede do fundo impede subir na decoração")
+	check(player.test_move(Transform2D(0, ho + Vector2(-330, -120)), Vector2(-32, 0)), "Parede lateral esquerda bloqueia passagem")
+	check(player.test_move(Transform2D(0, ho + Vector2(340, -105)), Vector2(32, 0)), "Parede lateral direita bloqueia passagem")
+	# Grade proporcional de expansão territorial (passo uniforme PLOT_STEP em todos os setores)
+	check(is_equal_approx((village.land.anchors.plot1 - village.land.anchors.plot0).x, village.land.PLOT_STEP.x) and is_equal_approx((village.land.anchors.plot13 - village.land.anchors.plot12).x, village.land.PLOT_STEP.x), "Expansão territorial usa passo métrico proporcional uniforme")
+	check(is_equal_approx((village.land.anchors.plot16 - village.land.anchors.plot12).y, village.land.PLOT_STEP.y), "Fileiras expandidas mantêm espaçamento vertical proporcional")
+	for s_i in range(village.land.shoppers.size()):
+		var sh = village.land.shoppers[s_i]
+		check(sh.npc_sprite_key == "shopper%d" % s_i and village.art.textures.has(sh.npc_sprite_key), "Visitante %d usa sprite exclusivo" % s_i)
+	village.hud.open_seeds(village.farm, "plot0")
+	check(village.hud.seed_page.visible and village.hud.seed_grid.get_child_count() == Farm.CROPS.size(), "Página de livro de sementes exibe cultivos")
+	village.hud.close_seeds()
 	player.appearance = 1
-	player.activity = "hoe"
+	player.activity = "fish"
+	player.action_duration = Farm.ACTION_DURATION["fish"]
 	player.action_time = 0.45
 	player.pose(Vector2.ZERO, 0.05, "")
 	check(player.tool_prop.visible, "Animação de ferramenta ativa para todos os personagens")
@@ -263,15 +288,15 @@ func make_product(farm: Farm, product: String) -> bool:
 			farm.state.rod_xp = maxi(5, int(farm.state.rod_xp))
 			while int(farm.state.rod_xp + int(farm.state.time)) % 10 < 5:
 				farm.tick(1.0)
-		if farm.act(1, "pier").is_empty(): return false
+		if farm.act(1, "pier", 4).is_empty(): return false
 		farm.tick(2.1)
 		if product == "Pintado":
 			farm.state.rod_xp = 6
 			while int(farm.state.rod_xp + int(farm.state.time)) % 10 < 6:
 				farm.tick(1.0)
-			farm.act(1, "pier")
+			farm.act(1, "pier", 4)
 		farm.tick(4.0)
-		return not farm.act(1, "pier").is_empty() and farm.hands.get(1, "") == product
+		return not farm.act(1, "pier", 4).is_empty() and farm.hands.get(1, "") == product
 	if product in Farm.CROPS:
 		var key := "plot%d" % Farm.CROPS.find(product)
 		if farm.state.water == 0: farm.act(1,"well",2)
@@ -320,7 +345,7 @@ func check_progression() -> void:
 			var quota := int(market.state.quota)
 			for unit in quota:
 				if market.unwell(1): market.act(1, "bed")
-				if market.state.time >= 14.0 * 720.0: market.state.time = 10.0
+				if market.state.time >= 14.0 * preload("res://systems/weather.gd").SECONDS_PER_DAY: market.state.time = 10.0
 				check(make_product(market,dish) and not market.act(1,"market").is_empty(),"Entregar "+dish)
 		check(market.state.feasts == 1,"Festa após ciclo de encomendas")
 		check(not market.act(1,"market").is_empty() and market.state.upgrade,"Restaurar banco com as vendas")
@@ -438,9 +463,16 @@ func check_south() -> void:
 func check_expanded_systems() -> void:
 	const Weather = preload("res://systems/weather.gd")
 	var f := Farm.new()
-	# Estações, clima e perda fora da estação (Inverno = dia 14 -> time = 14 * 720)
-	f.state.time = 14.0 * 720.0
+	# Estações, clima e perda fora da estação (Inverno = dia 14 -> time = 14 * SECONDS_PER_DAY)
+	f.state.time = 14.0 * Weather.SECONDS_PER_DAY
 	check(Weather.season_name(f.state.time) == "Inverno" and Weather.climate_kind(f.state.time) == "Frio", "Estação de Inverno e clima frio")
+	# Ervas distribuídas pelo mapa e troca por chá de cura com o pajé
+	check(Farm.HERB_SPOTS.size() >= 9, "Ervas medicinais distribuídas pelo mapa")
+	f.hands[1] = ""
+	check(not f.act(1, "herb_alecrim_oeste").is_empty() and f.hands[1] == "Alecrim", "Colheita de erva fora da aldeia")
+	check(not f.act(1, "healer").is_empty() and f.hands[1] == "Chá de alecrim", "Pajé troca erva medicinal por chá de cura")
+	f.state.effort[1] = Farm.HARVEST_LIMIT
+	check(not f.drink_tea(1).is_empty() and not f.unwell(1) and f.hands[1] == "", "Beber chá de cura restaura disposição")
 	f.state.plots[0].stage = 1
 	var out_msg := f.act(1, "plot0", 1, 0)
 	check("Fora da estação" in out_msg and f.state.plots[0].stage == 0, "Plantar milho fora da estação perde o cultivo")
@@ -451,26 +483,42 @@ func check_expanded_systems() -> void:
 	f.tick(35)
 	var before_day := Weather.day_index(f.state.time)
 	check("desmaiou" in f.act(1, "lime_drop") and Weather.day_index(f.state.time) > before_day, "Trabalhar além do limite causa desmaio até o amanhecer")
-	# Pesca e melhoria da vara
+	# Pesca com vara de pescar obrigatória (ferramenta 4) e melhoria da vara
 	f.state.time = 10.0
 	f.state.coins = 50
 	check(not f.act(1, "tackle").is_empty() and f.state.rod_level == 2, "Melhoria da vara de pescar")
 	f.hands[1] = ""
-	check(not f.act(1, "pier").is_empty(), "Lançar vara no açude")
+	check(f.required_tool("pier") == 4 and f.act(1, "pier", 0).is_empty(), "Pesca exige vara de pescar equipada")
+	check(not f.act(1, "pier", 4).is_empty(), "Lançar vara no açude")
 	f.tick(1.8)
 	f.state.rod_xp = 6
-	check("Fisgada" in f.act(1, "pier"), "Fisgada especial no açude")
+	check("Fisgada" in f.act(1, "pier", 4), "Fisgada especial no açude")
 	f.tick(3.0)
-	var caught := f.act(1, "pier")
+	var caught := f.act(1, "pier", 4)
 	check("Pintado" in caught and f.hands[1] == "Pintado", "Captura especial de Pintado")
-	# Desperdício em mistura incorreta e descarte na vila
+	# Compostagem natural de matéria orgânica vs descarte inadequado
+	f.hands[1] = "Milho"
+	check("Compostagem" in f.act(1, "compost"), "Matéria orgânica inicia compostagem natural")
+	f.tick(Farm.COMPOST_TIME + 0.5)
+	check(not f.act(1, "compost").is_empty() and f.hands[1] == "Adubo", "Compostagem produz adubo natural após decomposição")
+	# 3 estágios de crescimento + 4º estágio de colheita
+	f.hands[1] = ""
+	f.state.plots[0] = {"stage":3, "crop":0, "ready":f.state.time + float(Farm.GROW[0])}
+	check(f.plot_growth_stage(f.state.plots[0]) == 1, "Estágio 1 de crescimento")
+	f.tick(float(Farm.GROW[0]) * 0.45)
+	check(f.plot_growth_stage(f.state.plots[0]) == 2, "Estágio 2 de crescimento")
+	f.tick(float(Farm.GROW[0]) * 0.35)
+	check(f.plot_growth_stage(f.state.plots[0]) == 3, "Estágio 3 de crescimento")
+	f.tick(float(Farm.GROW[0]) * 0.30)
+	check(f.state.plots[0].stage == 4 and f.plot_growth_stage(f.state.plots[0]) == 4, "4º estágio pronto para colheita")
+	# Desperdício em mistura incorreta e descarte inadequado na vila
 	f.state.bowl = "Manga"
 	f.hands[1] = "Milho"
 	check("desandaram" in f.act(1, "mix") and f.hands[1] == "Mistura desandada", "Receita incorreta desperdiça ingredientes")
 	var rel_before := int(f.state.relations["cook"])
-	f.hands[1] = "Milho"
+	f.hands[1] = "Angu"
 	f.act(1, "compost")
-	check(int(f.state.relations["cook"]) < rel_before, "Descartar item na vila reduz amizade")
+	check(int(f.state.relations["cook"]) < rel_before, "Descartar prato pronto na vila reduz amizade")
 	# Relacionamentos, presente e casamento
 	f.hands[1] = "Angu"
 	check("Afeição" in f.act(1, "cook") and int(f.state.relations["cook"]) > rel_before, "Presentear morador eleva afeição")

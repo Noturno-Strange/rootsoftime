@@ -23,6 +23,11 @@ func _ready() -> void:
 const CYCLE := 240.0
 const RAIN_START := 181.0
 const DAYS_PER_SEASON := 7
+const DAY_START_MINUTE := 390
+const MINUTES_PER_SECOND := 0.8
+const SECONDS_PER_DAY := 1440.0 / MINUTES_PER_SECOND
+const SCHOOL_BELL_MINUTE := 420
+const SCHOOL_DISMISS_MINUTE := 720
 const SEASONS := ["Verão", "Outono", "Inverno", "Primavera"]
 const FESTIVALS := ["Feira Rural", "Festa da Colheita", "Festa Junina", "Festa das Flores"]
 
@@ -32,8 +37,14 @@ static func seconds_until_rain(time: float) -> float:
 static func raining(time: float) -> bool:
 	return seconds_until_rain(time) == 0.0
 
+static func total_minutes(time: float) -> int:
+	return int(DAY_START_MINUTE + time * MINUTES_PER_SECOND)
+
+static func minute_of_day(time: float) -> int:
+	return total_minutes(time) % 1440
+
 static func day_index(time: float) -> int:
-	return int(390.0 + time * 2.0) / 1440
+	return total_minutes(time) / 1440
 
 static func season_index(time: float) -> int:
 	return (day_index(time) / DAYS_PER_SEASON) % SEASONS.size()

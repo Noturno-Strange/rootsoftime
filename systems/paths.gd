@@ -4,7 +4,8 @@ const STEP := 12
 var grid := AStarGrid2D.new()
 
 func build(land: RefCounted) -> void:
-	grid.region = Rect2i(Vector2i.ZERO,Vector2i((Vector2(4100,2000)/STEP).ceil()))
+	var extent := Vector2(maxf(land.WORLD_SIZE.x, land.HOME_FLOOR_RECT.end.x + 120.0), maxf(land.WORLD_SIZE.y, land.HOME_FLOOR_RECT.end.y + 120.0))
+	grid.region = Rect2i(Vector2i.ZERO,Vector2i((extent/STEP).ceil()))
 	grid.cell_size = Vector2.ONE*STEP
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()

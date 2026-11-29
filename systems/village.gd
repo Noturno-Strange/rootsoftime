@@ -54,6 +54,8 @@ var bench: Node2D
 var settings := ConfigFile.new()
 var test_mode := false
 var ambience := preload("res://systems/ambience.gd").new()
+var last_morning_bell_day := -1
+var last_dismissal_bell_time := -1.0
 
 func _ready() -> void:
 	test_mode = "--test" in OS.get_cmdline_user_args()
@@ -131,11 +133,12 @@ func _ready() -> void:
 	hud.remap_requested.connect(func() -> void:
 		rebinding = true
 		hud.key_button.text = "Pressione uma tecla · Esc para cancelar")
-	hud.storage_store_requested.connect(func() -> void:
-		if connected: request_storage_action.rpc_id(1, "")
-		else:
-			perform(1, "storage", hud.tool_id, hud.seed_id)
-			hud.refresh_storage(farm, 1))
+	hud.new_game_requested.connect(start_new_game)
+	hud.continue_game_requested.connect(continue_game)
+	hud.title_screen_requested.connect(return_to_title)
+	hud.seed_picked.connect(func(plot_key: String, crop_idx: int) -> void:
+		if connected: request_action.rpc_id(1, plot_key, farm.prompt(multiplayer.get_unique_id(), plot_key, 1, crop_idx), 1, crop_idx)
+		else: perform(1, plot_key, 1, crop_idx))
 	hud.storage_take_requested.connect(func(item_name: String) -> void:
 		if connected: request_storage_action.rpc_id(1, item_name)
 		else:
@@ -308,55 +311,78 @@ func peer_out(id: int) -> void:
 		dirty = true
 		farm.participants = actors.size()
 
+func start_new_game() -> void:
+	if connected or online or joining:
+		leave_game()
+	if not test_mode:
+		Save.erase_save()
+	farm = Farm.new()
+	routes.clear()
+	deadlines.clear()
+	family_prev = ""
+	if actors.has(1):
+		actors[1].position = Layout.SPAWN
+		actors[1].appearance = hud.avatar
+	for i in range(kids.size()):
+		kids[i].position = play_points[i % play_points.size()]
+	camera.position = Layout.SPAWN
+	camera.reset_smoothing()
+	hud.equip_tool(0)
+	hud.page.hide()
+	hud.storage_page.hide()
+	hud.dialogue.hide()
+	land.refresh(farm)
+	hud.status("Novo jogo iniciado · bem-vindo à vila!")
+
+func continue_game() -> void:
+	if not test_mode and not connected and Save.has_save():
+		farm = Farm.new()
+		farm.state = Save.recover(farm.state)
+		land.refresh(farm)
+	hud.page.hide()
+
+func return_to_title() -> void:
+	if not connected and not joining and not test_mode:
+		Save.write(farm)
+	if connected or online or joining:
+		leave_game()
+	hud.show_title_screen(Save.has_save())
+
 func _input(event: InputEvent) -> void:
 	if not is_node_ready() or hud.cover.visible: return
 	if hud.dialogue.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode in [interact_key,KEY_F,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
 		hud.close_dialogue()
 		get_viewport().set_input_as_handled()
 		return
-	if hud.kit.visible and event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-		hud.browse_tool(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
-		get_viewport().set_input_as_handled()
-		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if hud.kit.visible:
-			if event.keycode in [KEY_ESCAPE,KEY_B]: hud.close_tools()
-			elif event.keycode in [KEY_LEFT,KEY_RIGHT]: hud.browse_tool(-1 if event.keycode == KEY_LEFT else 1)
-			elif event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]: hud.equip_tool(hud.preview_tool)
-			elif event.keycode >= KEY_1 and event.keycode <= KEY_4: hud.equip_tool(event.keycode-KEY_1)
-			else: return
-			get_viewport().set_input_as_handled()
-			return
 		if rebinding:
 			rebinding = false
-			if event.keycode not in [KEY_B,KEY_ESCAPE,KEY_SHIFT,KEY_W,KEY_A,KEY_S,KEY_D,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
+			if event.keycode not in [KEY_ESCAPE,KEY_SHIFT,KEY_W,KEY_A,KEY_S,KEY_D,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
 				interact_key = event.keycode
 				apply_settings()
 			hud.key_button.text = "Tecla de interação · " + OS.get_keycode_string(interact_key)
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_Q and not hud.page.visible and not hud.dialogue.visible:
+		elif event.keycode == KEY_Q and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible:
 			if hud.tool_id == 1 and actors.has(multiplayer.get_unique_id()):
 				hud.cycle_seed(1)
 				var me := actors[multiplayer.get_unique_id()] as Node2D
 				sound.play(self,me.position,"tool",-16)
 				spawn_float_text(me.position - Vector2(0,72), "Semente: " + Farm.CROPS[hud.seed_id], Color("#f6e49b"))
 				get_viewport().set_input_as_handled()
-		elif event.keycode >= KEY_1 and event.keycode <= KEY_4 and not hud.page.visible and not hud.dialogue.visible:
-			if actors.has(multiplayer.get_unique_id()):
-				var next_tool: int = int(event.keycode) - KEY_1
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_5 and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible:
+			var next_tool: int = int(event.keycode) - KEY_1
+			if next_tool < hud.TOOL_NAMES.size() and actors.has(multiplayer.get_unique_id()):
 				hud.cycle_tool(next_tool - hud.tool_id, actors[multiplayer.get_unique_id()])
 				sound.play(self,actors[multiplayer.get_unique_id()].position,"tool",-16)
 				get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_B and not hud.page.visible:
-			hud.open_tools()
-			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
 			if hud.storage_page.visible: hud.close_storage()
+			elif hud.seed_page.visible: hud.close_seeds()
 			else: hud.toggle()
 			get_viewport().set_input_as_handled()
-		elif not hud.page.visible and not hud.storage_page.visible and event.keycode in [interact_key,KEY_F]:
+		elif not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible and event.keycode in [interact_key,KEY_F]:
 			use_target()
-	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.kit.visible and not hud.storage_page.visible:
+	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible:
 		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 1 and actors.has(multiplayer.get_unique_id()):
 			hud.cycle_seed(1)
 			var me := actors[multiplayer.get_unique_id()] as Node2D
@@ -374,21 +400,38 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible: return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not hud.page.visible and not hud.kit.visible:
+	if hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible: return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not hud.page.visible:
 		var selected := land.nearest(get_global_mouse_position())
 		if selected != "" and selected == target: use_target()
 
 func use_target() -> void:
-	if joining or target.is_empty(): return
+	if joining: return
+	var me := multiplayer.get_unique_id()
+	if target.is_empty():
+		if farm.hands.get(me, "") in Farm.HEALING_TEAS and not connected:
+			var msg := farm.drink_tea(1)
+			if not msg.is_empty():
+				dirty = true
+				hud.status(msg)
+				if actors.has(1): sound.play(self, actors[1].position, "heal", -8)
+		return
 	if target == "storage":
-		var me := multiplayer.get_unique_id()
-		if farm.state.storage.is_empty() and farm.hands.get(me, "").is_empty():
+		if not farm.hands.get(me, "").is_empty():
+			if connected: request_action.rpc_id(1, "storage", farm.prompt(me, "storage", hud.tool_id, hud.seed_id), hud.tool_id, hud.seed_id)
+			else: perform(1, "storage", hud.tool_id, hud.seed_id)
+			return
+		if farm.state.storage.is_empty():
 			report_blocked("Depósito vazio")
 		else:
 			hud.open_storage(farm, me)
 		return
-	if connected: request_action.rpc_id(1,target,farm.prompt(multiplayer.get_unique_id(),target,hud.tool_id,hud.seed_id),hud.tool_id,hud.seed_id)
+	if target.begins_with("plot") and hud.tool_id == 1:
+		var p_idx := target.trim_prefix("plot").to_int()
+		if farm.plot_unlocked(p_idx) and int(farm.state.plots[p_idx].stage) == 1:
+			hud.open_seeds(farm, target)
+			return
+	if connected: request_action.rpc_id(1,target,farm.prompt(me,target,hud.tool_id,hud.seed_id),hud.tool_id,hud.seed_id)
 	else: perform(1,target,hud.tool_id,hud.seed_id)
 
 @rpc("any_peer","call_remote","reliable")
@@ -424,8 +467,9 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if not actors.has(id) or not land.anchors.has(key): return false
 	if key == "teacher" and not land.inside_building("school",actors[id].position): return false
 	if key in Layout.HOME_INDOOR and not land.inside_building("home",actors[id].position): return false
+	var applying_fertilizer: bool = key.begins_with("plot") and str(farm.hands.get(id, "")) == "Adubo"
 	var needed := farm.required_tool(key)
-	if needed >= 0 and tool != needed: return false
+	if not applying_fertilizer and needed >= 0 and tool != needed: return false
 	var reach := 38 if (Farm.FRUIT_SPOTS.has(key) or Farm.HERB_SPOTS.has(key)) else 68
 	if actors[id].position.distance_to(land.anchors[key]) > reach: return false
 	var recovery := 850 if farm.sore(id) and key.begins_with("plot") else 220
@@ -461,7 +505,8 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if Farm.HERB_SPOTS.has(key): kind = "herb"
 	if key in ["home","school","teacher","healer"] or Farm.NEIGHBORS.has(key):
 		kind = "festival" if "casar" in text else ("confirm" if "Afeição:" in text else "voice")
-	if key == "healer" and ("restaurada" in text or "Tônico" in text): kind = "heal"
+	if key == "healer" and ("restaurada" in text or "Tônico" in text or "Troquei" in text): kind = "heal"
+	if key == "table" and "tomou" in text: kind = "heal"
 	if key == "bed": kind = "heal"
 	if Farm.CULTIVOS.has(key.get_slice("/",0)) or Farm.FRUIT_SPOTS.has(key) or text.begins_with("Colheita"): kind = "harvest"
 	if key in ["mill","grater","sieve","press","wash"]: kind = "mill"
@@ -506,8 +551,20 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 	if multiplayer.get_unique_id() == id: hud.status(message)
 	if actors.has(id):
 		var worker: Actor = actors[id]
-		worker.activity = "pour" if kind == "water" else ("hoe" if kind in ["hoe","chop"] else ("seed" if kind == "seed" else "pick"))
-		worker.action_time = 0.68
+		var act_kind := "pick"
+		if key == "pier" or kind in ["fish","discover"]:
+			act_kind = "fish"
+			worker.last_dir = Vector2.RIGHT
+		elif kind == "water": act_kind = "pour"
+		elif kind in ["hoe","chop"]: act_kind = "hoe"
+		elif kind == "seed": act_kind = "seed"
+		elif "Adubo natural" in message or "Compostagem" in message: act_kind = "fertilize"
+		elif kind in ["harvest","herb"]: act_kind = "harvest"
+		elif kind in ["meal","sizzle","mill"]: act_kind = "cook"
+		worker.activity = act_kind
+		var dur: float = Farm.ACTION_DURATION.get(act_kind, 0.65)
+		worker.action_duration = dur
+		worker.action_time = dur
 	var spot: Vector2 = land.anchors[key]
 	sound.play(self,spot,kind,-8 if kind in ["unlock","heal","coin","sizzle","discover","festival","confirm"] else -10)
 	if land.visuals.has(key):
@@ -628,7 +685,7 @@ func show_chat(line: String) -> void:
 	if not hud.page.visible: hud.status(line)
 
 func local_direction() -> Vector2:
-	if hud.dialogue.visible or hud.cover.visible or hud.kit.visible or hud.page.visible or hud.storage_page.visible or not get_window().has_focus() and not test_mode: return Vector2.ZERO
+	if hud.dialogue.visible or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible or not get_window().has_focus() and not test_mode: return Vector2.ZERO
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
 	var up := Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
@@ -668,7 +725,7 @@ func _physics_process(dt: float) -> void:
 			var clamp_box: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", avatar.position) else Layout.BOUNDS
 			avatar.position = avatar.position.clamp(clamp_box.position, clamp_box.end)
 			avatar.pose(avatar.get_real_velocity(),dt,farm.hands.get(peer,""))
-		if online or not (hud.cover.visible or hud.page.visible or hud.kit.visible):
+		if online or not (hud.cover.visible or hud.page.visible):
 			farm.tick(dt)
 			update_escort(dt)
 		state_timer += dt
@@ -699,12 +756,12 @@ func _physics_process(dt: float) -> void:
 		foot_distance = 0
 		sound.play(self,viewer,"step",-14)
 	var in_home := land.inside_building("home", viewer)
-	var prev_in_home := camera.limit_left > 2000
+	var prev_in_home := camera.limit_left >= int(Layout.WORLD_SIZE.x)
 	if in_home:
-		camera.limit_left = 3050
-		camera.limit_top = 330
-		camera.limit_right = 4150
-		camera.limit_bottom = 1040
+		camera.limit_left = int(Layout.HOME_ROOM_ORIGIN.x) - 550
+		camera.limit_top = int(Layout.HOME_ROOM_ORIGIN.y) - 490
+		camera.limit_right = int(Layout.HOME_ROOM_ORIGIN.x) + 550
+		camera.limit_bottom = int(Layout.HOME_ROOM_ORIGIN.y) + 220
 		camera.position = viewer + Vector2(0,-100)
 	else:
 		camera.limit_left = 0
@@ -754,7 +811,17 @@ func _physics_process(dt: float) -> void:
 			var amp := 2.8 if tending_ready else 1.7
 			var base_h: float = float(Layout.SITES[key][2]) if Layout.SITES.has(key) else 64.0
 			s.position.y = -base_h * DISPLAY_HEIGHT[key] + (sin(farm.state.time*speed)*amp if farm.state.time < job.ready else 0.0)
-	var hour := fmod(390+farm.state.time*2,1440)/1440
+	var cur_min := Weather.minute_of_day(farm.state.time)
+	var cur_day := Weather.day_index(farm.state.time)
+	if farm.state.family == "home" and cur_min >= Weather.SCHOOL_BELL_MINUTE and cur_min < 600 and last_morning_bell_day != cur_day:
+		last_morning_bell_day = cur_day
+		sound.play(self, land.anchors.school, "bell", -6)
+		hud.status("Sino da escola (07:00)! Hora de levar as crianças à aula.")
+	if farm.state.family == "school" and farm.state.time >= farm.state.bell and last_dismissal_bell_time != farm.state.bell:
+		last_dismissal_bell_time = farm.state.bell
+		sound.play(self, land.anchors.school, "bell", -6)
+		hud.status("Sino da escola! A aula terminou — busque as crianças.")
+	var hour := float(cur_min) / 1440.0
 	var night := clampf((cos(hour*TAU)-0.05)*1.5,0,1)
 	var season_tint: Color = [Color.WHITE, Color("#fff3e2"), Color("#e8effa"), Color("#f9fff2")][season_idx]
 	tint.color = season_tint.lerp(Color("#7784a4"),night)
@@ -790,7 +857,8 @@ func update_escort(dt: float) -> void:
 			var entrance: Vector2 = land.anchors.school if phase == "out" else land.anchors.home
 			goal = entrance+offset if leader.distance_to(entrance) < 68 else leader+spacing
 		elif phase == "eating":
-			kid.position = land.anchors.table + Vector2((i%2)*36-18, (i/2)*20-8)
+			var seats := [Vector2(-52, -16), Vector2(52, -16), Vector2(-42, 16), Vector2(42, 16)]
+			kid.position = land.anchors.table + seats[i % seats.size()]
 		if changed or farm.state.time >= deadlines.get(i,0.0):
 			routes[i] = paths.route(kid.position,goal)
 			deadlines[i] = farm.state.time+0.5
@@ -829,6 +897,9 @@ func update_goal(id: int) -> void:
 	elif farm.state.family == "school" and farm.state.time >= farm.state.bell:
 		goal = "school"
 		caption = "Buscar na escola"
+	elif farm.state.family == "home" and Weather.minute_of_day(farm.state.time) >= Weather.SCHOOL_BELL_MINUTE and Weather.minute_of_day(farm.state.time) < 600:
+		goal = "home"
+		caption = "Sino da escola · levar as crianças"
 	if farm.unwell(id):
 		goal = "healer"
 		caption = ("Dor muscular" if farm.sore(id) else "Mal-estar") + " · procure o pajé a leste"
