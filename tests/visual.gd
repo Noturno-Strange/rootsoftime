@@ -47,7 +47,7 @@ func run() -> void:
 	for i in range(3):
 		await create_timer(0.3).timeout
 		if not village.perform(1,"plot0",i): fail("plot step %d" % i)
-	village.farm.tick(16)
+	village.farm.tick(62)
 	village.land.refresh(village.farm)
 	await create_timer(0.45).timeout
 	await snap("horta")

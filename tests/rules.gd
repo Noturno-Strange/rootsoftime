@@ -199,7 +199,7 @@ func run() -> void:
 	for i in range(3):
 		check(farm.act(1,"plot0") != "","Etapa de cultivo %d" % i)
 	check(farm.act(1,"plot0") == "","Colheita precoce")
-	farm.tick(15)
+	farm.tick(62)
 	check(farm.act(1,"plot0") != "" and farm.hands[1] == "Milho","Colheita")
 	farm.act(2,"plot0")
 	check(farm.hands.get(2,"") == "","Colheita exclusiva")
@@ -222,7 +222,7 @@ func run() -> void:
 	farm.act(1,"school")
 	check(farm.act(1,"home") != "" and farm.state.trips == 1,"Chegada em casa")
 	for i in range(3): farm.act(1,"plot1")
-	farm.tick(22)
+	farm.tick(86)
 	farm.act(1,"plot1")
 	for k: String in ["wash","grater","press","sieve","stove"]:
 		check(farm.act(1,k) != "","Iniciar "+k)
@@ -302,7 +302,7 @@ func make_product(farm: Farm, product: String) -> bool:
 		if farm.state.water == 0: farm.act(1,"well",2)
 		for step in 3:
 			if farm.required_tool(key) != step or farm.act(1,key).is_empty(): return false
-		farm.tick(25)
+		farm.tick(90)
 		return farm.required_tool(key) == 3 and not farm.act(1,key).is_empty() and farm.hands[1] == product
 	var sources := {"Leite":"cow","Ovos":"hen","Manga":"orchard"}
 	for spot: String in Farm.FRUIT_SPOTS:
@@ -365,7 +365,7 @@ func check_workshop() -> void:
 	check(farm.state.plots[2].stage == 2 and farm.act(1,"plot0").is_empty(),"Fileira plantada precisa de água")
 	check(not farm.act(2,"well",2).is_empty() and farm.state.water == 6,"Abastecimento no poço")
 	check(not farm.act(1,"plot0").is_empty() and farm.state.water == 5,"Consumo na rega")
-	farm.tick(25)
+	farm.tick(65)
 	farm.act(1,"plot0")
 	check(farm.state.storage.size() == 2,"Colheita extra no depósito")
 
@@ -378,8 +378,8 @@ func check_rain_and_market() -> void:
 	single_tick.state = farm.state.duplicate(true)
 	farm.tick(1)
 	check(farm.state.plots[0].stage == 3 and farm.state.water == 2, "Chuva irriga sem consumir água")
-	farm.tick(60)
-	single_tick.tick(61)
+	farm.tick(65)
+	single_tick.tick(66)
 	check(farm.state.plots == single_tick.state.plots and farm.state.plots[0].stage == 4, "Chuva e crescimento independem do tamanho do tick")
 	farm.state.quota = 2
 	for id in [1,2]:
@@ -511,20 +511,12 @@ func check_expanded_systems() -> void:
 	check(f.plot_growth_stage(f.state.plots[0]) == 3, "Estágio 3 de crescimento")
 	f.tick(float(Farm.GROW[0]) * 0.30)
 	check(f.state.plots[0].stage == 4 and f.plot_growth_stage(f.state.plots[0]) == 4, "4º estágio pronto para colheita")
-	# Desperdício em mistura incorreta e descarte inadequado na vila
+	# Desperdício em mistura incorreta e recusa de não-orgânico na composteira (sem sistema social)
 	f.state.bowl = "Manga"
 	f.hands[1] = "Milho"
 	check("desandaram" in f.act(1, "mix") and f.hands[1] == "Mistura desandada", "Receita incorreta desperdiça ingredientes")
-	var rel_before := int(f.state.relations["cook"])
 	f.hands[1] = "Angu"
-	f.act(1, "compost")
-	check(int(f.state.relations["cook"]) < rel_before, "Descartar prato pronto na vila reduz amizade")
-	# Relacionamentos, presente e casamento
-	f.hands[1] = "Angu"
-	check("Afeição" in f.act(1, "cook") and int(f.state.relations["cook"]) > rel_before, "Presentear morador eleva afeição")
-	f.state.relations["cook"] = 85
-	f.state.coins = 150
-	check("casar" in f.act(1, "cook") and f.state.married and f.state.extra_kids == 1, "Casamento e ampliação da família em alta afeição")
+	check(f.act(1, "compost").is_empty() and not f.state.has("relations"), "Composteira recusa não-orgânico e sistema social foi removido")
 	# Construções e pecuária ampliada
 	f.state.land = true
 	f.state.coins = 300

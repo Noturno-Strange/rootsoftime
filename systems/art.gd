@@ -2,12 +2,26 @@ extends RefCounted
 
 var textures: Dictionary = {}
 
+const PNG_SHEETS := {
+	"visitantes": preload("res://assets/visitantes.png"),
+	"home_furniture": preload("res://assets/home_furniture.png"),
+	"actions_rosa": preload("res://assets/actions_rosa.png"),
+	"actions_bento": preload("res://assets/actions_bento.png"),
+	"well_warehouse": preload("res://assets/well_warehouse.png"),
+	"herbs": preload("res://assets/herbs.png"),
+	"bed": preload("res://assets/bed.png"),
+	"pond_pier": preload("res://assets/pond_pier.png"),
+	"livestock_extra": preload("res://assets/livestock_extra.png"),
+	"craft_extra": preload("res://assets/craft_extra.png")
+}
+
 func _init() -> void:
 	var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/atlas.json"))
 	for key: String in defs:
 		var d: Array = defs[key]
 		var texture := AtlasTexture.new()
-		texture.atlas = preload("res://assets/visitantes.png") if d[0] == "visitantes" else (preload("res://assets/well_warehouse.png") if d[0] == "well_warehouse" else (preload("res://assets/herbs.png") if d[0] == "herbs" else (preload("res://assets/bed.png") if d[0] == "bed" else (preload("res://assets/pond_pier.png") if d[0] == "pond_pier" else (preload("res://assets/livestock_extra.png") if d[0] == "livestock_extra" else (preload("res://assets/craft_extra.png") if d[0] == "craft_extra" else load("res://assets/%s.webp" % d[0])))))))
+		var sheet: String = d[0]
+		texture.atlas = PNG_SHEETS[sheet] if PNG_SHEETS.has(sheet) else load("res://assets/%s.webp" % sheet)
 		texture.region = Rect2(d[1], d[2], d[3], d[4])
 		texture.filter_clip = true
 		textures[key] = texture

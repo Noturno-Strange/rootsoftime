@@ -43,11 +43,6 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		s.house_tier = 0
 		s.coop_tier = 0
 		s.commerce_tier = 0
-		s.relations = defaults.relations.duplicate()
-		s.gifted_day = {}
-		s.spouse = ""
-		s.married = false
-		s.extra_kids = 0
 		s.sold_log = {}
 		s.last_day = 0
 		s.hen_fed = true

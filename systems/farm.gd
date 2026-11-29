@@ -35,7 +35,6 @@ const NEIGHBORS := {
 	"weaver":"Eu cuido das cestarias. Leve um fruto por vez ou divida o transporte com a turma.",
 	"cook":"Aqui fazemos arroz com pequi. Junte arroz cru e pequi na bancada e leve a mistura ao fogão."
 }
-const MARRIAGEABLE := ["gardener", "weaver", "cook"]
 const NPC_NAMES := {
 	"market":"Dona Dica", "fruit_stall":"Seu Chico", "grain_stall":"Luzia",
 	"dairy_stall":"Zeca", "teacher":"Professora Célia", "healer":"Pajé",
@@ -81,7 +80,7 @@ func trigger_faint(id: int) -> String:
 	return "Exaustão! Você desmaiou na lida e acordou ao amanhecer."
 
 const CROPS := ["Milho", "Mandioca", "Arroz", "Feijão"]
-const GROW := [14, 20, 12, 16]
+const GROW := [60, 84, 54, 72]
 # Estações favoráveis por cultivo (0=Verão, 1=Outono, 2=Inverno, 3=Primavera).
 # Milho e Arroz não vingam no Inverno; Mandioca e Feijão são resistentes o ano todo.
 const CROP_SEASONS := [[0,1,3], [0,1,2,3], [0,1,3], [0,1,2,3]]
@@ -129,7 +128,6 @@ const ACTION_DURATION := {"hoe": 0.78, "seed": 0.55, "pour": 0.62, "fertilize": 
 const COMPOST_TIME := 8.0
 const UPGRADE_COST := [0,10,25]
 const ROD_COST := [0,12,28]
-const MARRIAGE_RING_COST := 30
 
 func water_capacity() -> int:
 	return 2 * int(state.levels[2])
@@ -299,10 +297,10 @@ func homestead_prompt(id: int, target: String) -> String:
 	if target == "homestead":
 		var tier := int(state.land_tier)
 		if tier >= LAND_PRICES.size(): return "Terra da família · expansão completa"
-		var label: String = ["Comprar Terra", "Ampliar Lavoura (+4 canteiros)", "Horta Grande (+4 canteiros)"][tier]
+		var label: String = ["Expandir Terra (+4 canteiros + culturas)", "Ampliar Lavoura (+4 canteiros)", "Horta Grande (+4 canteiros)"][tier]
 		return "%s · %d/%d moedas" % [label, state.coins, LAND_PRICES[tier]]
-	if not state.land: return "Compre a terra na placa"
-	if not animal_unlocked(target): return "Amplie o curral na placa de obras"
+	if not state.land: return "Expanda a terra no Caderno (aba Fazenda)"
+	if not animal_unlocked(target): return "Amplie o curral no Caderno (aba Fazenda)"
 	if not state.stock.has(target): return "Trazer %s · %d/%d moedas" % [STOCK_NAME[target],state.coins,ALL_STOCK_PRICE[target]]
 	var care := _animal_care(target)
 	if bool(care.get("sick", false)): return "%s adoentado · traga cultivo ou erva para cuidar" % str(STOCK_NAME[target]).capitalize()
@@ -321,12 +319,6 @@ var recipes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res:/
 var state: Dictionary
 var hands: Dictionary = {}
 
-func _default_relations() -> Dictionary:
-	var rel := {}
-	for k: String in NPC_NAMES:
-		rel[k] = 10
-	return rel
-
 func _default_herbs() -> Dictionary:
 	var h := {}
 	for k: String in HERB_SPOTS:
@@ -341,7 +333,6 @@ func _init() -> void:
 		"special_hands":{}, "effort":{}, "energy_max":HARVEST_LIMIT,
 		"levels":[1,1,1,1], "tool_xp":[0,0,0,0], "farm_xp":0, "rod_level":1, "rod_xp":0,
 		"house_tier":0, "coop_tier":0, "commerce_tier":0,
-		"relations":_default_relations(), "gifted_day":{}, "spouse":"", "married":false, "extra_kids":0,
 		"sold_log":{}, "last_day":0,
 		"water":2, "tray":[], "served_item":"", "time":0.0, "plots":[], "jobs":{},
 		"storage":[], "coins":0, "sales":0, "served":0, "book":[], "fruit":0.0,
@@ -417,14 +408,6 @@ func can_tend(target: String) -> bool:
 	var progress: float = 1.0 - (float(job.ready) - state.time) / duration
 	return progress >= 0.25 and progress <= 0.94
 
-func add_relation(npc_key: String, delta: int) -> int:
-	if not NPC_NAMES.has(npc_key): return 0
-	var rel: Dictionary = state.get("relations", _default_relations())
-	var next := clampi(int(rel.get(npc_key, 10)) + delta, 0, 100)
-	rel[npc_key] = next
-	state.relations = rel
-	return next
-
 func _record_sale(item: String) -> void:
 	var log_map: Dictionary = state.get("sold_log", {})
 	log_map[item] = int(log_map.get(item, 0)) + 1
@@ -491,11 +474,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			state.jobs["compost"] = {"product":"Adubo", "ready":state.time + COMPOST_TIME, "duration":COMPOST_TIME, "tended":false}
 			return "Compostagem iniciada · adubo natural em %d s." % int(COMPOST_TIME)
 		if hand != "":
-			hands[id] = ""
-			state.special_hands.erase(id)
-			for npc: String in NPC_NAMES:
-				add_relation(npc, -5)
-			return "Descarte inadequado na vila · amizade reduzida."
+			return ""
 		return ""
 	if target == "diary":
 		return "Diário da casa atualizado · progresso salvo."
@@ -536,7 +515,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		return "%s no cesto." % hands[id]
 	if OFFERS.has(target):
 		if hand.is_empty():
-			add_relation(target, 1)
 			return GREETINGS[target]
 		if not OFFERS[target].has(hand):
 			return ""
@@ -546,7 +524,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		state.coins += price
 		state.sales += 1
 		_record_sale(hand)
-		add_relation(target, 2)
 		hands[id] = ""
 		state.special_hands.erase(id)
 		return "%s vendido · +%d moedas" % [hand,price]
@@ -564,25 +541,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		state.herbs[target] = state.time + HERB_INTERVAL
 		return "%s colhida para o pajé." % hands[id]
 	if NEIGHBORS.has(target):
-		if hand == "Mistura desandada":
-			hands[id] = ""
-			state.special_hands.erase(id)
-			add_relation(target, -8)
-			return "%s · Que coisa estragada é essa? A amizade diminuiu." % NPC_NAMES[target]
-		if not hand.is_empty():
-			var pts := 14 if (hand in MEALS or bool(state.special_hands.get(id, false))) else 8
-			hands[id] = ""
-			state.special_hands.erase(id)
-			var total := add_relation(target, pts)
-			return "%s · Que presente generoso! Afeição: %d/10 ♥" % [NPC_NAMES[target], total / 10]
-		var rel_pts := int(state.get("relations", {}).get(target, 10))
-		if target in MARRIAGEABLE and not bool(state.get("married", false)) and rel_pts >= 80 and state.coins >= MARRIAGE_RING_COST:
-			state.coins -= MARRIAGE_RING_COST
-			state.married = true
-			state.spouse = target
-			state.extra_kids = int(state.get("extra_kids", 0)) + 1
-			return "%s · Aceito casar com você! Nossa família cresceu!" % NPC_NAMES[target]
-		add_relation(target, 2)
 		return NEIGHBORS[target]
 	if target == "healer":
 		if hand in HEALING_TEAS:
@@ -590,7 +548,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		if HERB_TEAS.has(hand):
 			var tea_name: String = HERB_TEAS[hand]
 			state.special_hands.erase(id)
-			add_relation("healer", 6)
 			if not state.book.has(tea_name): state.book.append(tea_name)
 			if unwell(id):
 				hands[id] = ""
@@ -604,7 +561,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return "Pajé · Tônico de raiz! Fôlego permanente aumentou para %d." % get_energy_max()
 		if unwell(id):
 			return "Pajé · Traga erva-cidreira, camomila ou alecrim da mata ao redor para eu preparar seu chá de cura."
-		add_relation("healer", 1)
 		return "Pajé · Colha ervas medicinais pelo mapa e traga aqui para trocar por chás de cura. Com %d moedas preparo o Tônico de Raiz." % TONIC_PRICE
 	if target.begins_with("plot"):
 		var index := target.trim_prefix("plot").to_int()
@@ -675,7 +631,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		return "Preparo iniciado."
 	match target:
 		"teacher":
-			add_relation("teacher", 2)
 			match str(state.family):
 				"school":
 					if state.time >= state.bell: return "Profª Célia · A aula terminou! Pode buscar a turma na porta."
@@ -766,7 +721,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 				state.coins += payout
 				state.sales += 1
 				_record_sale(hand)
-				add_relation("market", 2)
 				hands[id] = ""
 				state.special_hands.erase(id)
 				if hand == ORDERS[int(state.order)]:
@@ -786,7 +740,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 				state.upgrade = true
 				return "Banco da praça restaurado!"
 			if hand.is_empty():
-				add_relation("market", 1)
 				return GREETINGS.market
 		"table":
 			if hand in HEALING_TEAS:
@@ -837,7 +790,7 @@ func blend_key(first: String, second: String) -> String:
 func unavailable_reason(id: int, target: String, tool: int) -> String:
 	var hand: String = hands.get(id,"")
 	if CULTIVOS.has(target.get_slice("/",0)):
-		if not state.land: return "Compre a terra na placa"
+		if not state.land: return "Expanda a terra no Caderno (aba Fazenda)"
 		if hand != "": return "Esvazie o cesto para colher"
 		var remaining: float = state.safras.get(target,0.0) - state.time
 		if remaining > 0: return "Próxima colheita · %d s" % ceili(remaining)
@@ -952,7 +905,7 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 	if target == "compost":
 		if state.jobs.has("compost"): return "Retirar adubo natural da composteira"
 		var organic := hand == "Mistura desandada" or hand in CROPS or hand == "Manga" or hand in FRUIT_SPOTS.values() or hand in HERB_SPOTS.values() or hand in CULTIVOS.values()
-		return "Compostar %s em adubo natural" % hand.to_lower() if organic else "Descartar %s na vila (reduz amizade)" % hand.to_lower()
+		return "Compostar %s em adubo natural" % hand.to_lower() if organic else "A composteira aceita apenas matéria orgânica"
 	if target == "pier":
 		if state.jobs.has("pier"):
 			var job: Dictionary = state.jobs["pier"]
@@ -969,10 +922,6 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 	if HERB_SPOTS.has(target):
 		return "Colher %s (erva do pajé)" % str(HERB_SPOTS[target]).to_lower()
 	if NEIGHBORS.has(target):
-		if hand != "": return "Presentear %s com %s" % [NPC_NAMES[target], hand.to_lower()]
-		var rel_pts := int(state.get("relations", {}).get(target, 10))
-		if target in MARRIAGEABLE and not bool(state.get("married", false)) and rel_pts >= 80 and state.coins >= MARRIAGE_RING_COST:
-			return "Pedir %s em casamento (%d moedas)" % [NPC_NAMES[target], MARRIAGE_RING_COST]
 		return {"gardener":"Conversar com a horticultora","weaver":"Conversar com o artesão","cook":"Conversar com a cozinheira"}[target]
 	if target == "healer":
 		if hand in HEALING_TEAS:
@@ -984,7 +933,7 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		return "Pajé precisa de erva medicinal" if unwell(id) else "Conversar com o pajé"
 	if target.begins_with("plot"):
 		var index := target.trim_prefix("plot").to_int()
-		if not plot_unlocked(index): return "Terreno à venda · consulte a placa"
+		if not plot_unlocked(index): return "Expanda a terra no Caderno (aba Fazenda)"
 		var p: Dictionary = state.plots[index]
 		if hand == "Adubo" and (p.stage == 2 or p.stage == 3): return "Aplicar adubo natural"
 		if p.stage == 2 and Weather.seconds_until_rain(state.time) <= 15:

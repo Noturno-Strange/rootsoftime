@@ -1944,5 +1944,159 @@
     38,
     158,
     523
+  ],
+  "home_stove": [
+    "home_furniture",
+    37,
+    0,
+    309,
+    246
+  ],
+  "home_pan": [
+    "home_furniture",
+    419,
+    72,
+    235,
+    174
+  ],
+  "home_mix": [
+    "home_furniture",
+    710,
+    55,
+    284,
+    191
+  ],
+  "home_table": [
+    "home_furniture",
+    20,
+    303,
+    399,
+    214
+  ],
+  "home_tray": [
+    "home_furniture",
+    436,
+    353,
+    230,
+    153
+  ],
+  "home_bed": [
+    "home_furniture",
+    691,
+    338,
+    305,
+    179
+  ],
+  "rosa_hoe0": [
+    "actions_rosa",
+    71,
+    6,
+    162,
+    274
+  ],
+  "rosa_hoe1": [
+    "actions_rosa",
+    290,
+    46,
+    201,
+    229
+  ],
+  "rosa_hoe2": [
+    "actions_rosa",
+    549,
+    48,
+    184,
+    232
+  ],
+  "rosa_hoe3": [
+    "actions_rosa",
+    803,
+    23,
+    201,
+    252
+  ],
+  "rosa_fish0": [
+    "actions_rosa",
+    10,
+    309,
+    162,
+    258
+  ],
+  "rosa_fish1": [
+    "actions_rosa",
+    277,
+    312,
+    235,
+    252
+  ],
+  "rosa_fish2": [
+    "actions_rosa",
+    512,
+    313,
+    256,
+    254
+  ],
+  "rosa_fish3": [
+    "actions_rosa",
+    798,
+    309,
+    226,
+    257
+  ],
+  "bento_hoe0": [
+    "actions_bento",
+    60,
+    18,
+    185,
+    253
+  ],
+  "bento_hoe1": [
+    "actions_bento",
+    291,
+    24,
+    218,
+    240
+  ],
+  "bento_hoe2": [
+    "actions_bento",
+    542,
+    32,
+    224,
+    225
+  ],
+  "bento_hoe3": [
+    "actions_bento",
+    798,
+    24,
+    220,
+    242
+  ],
+  "bento_fish0": [
+    "actions_bento",
+    45,
+    293,
+    203,
+    279
+  ],
+  "bento_fish1": [
+    "actions_bento",
+    305,
+    308,
+    207,
+    264
+  ],
+  "bento_fish2": [
+    "actions_bento",
+    512,
+    294,
+    252,
+    278
+  ],
+  "bento_fish3": [
+    "actions_bento",
+    794,
+    303,
+    205,
+    269
   ]
 }

@@ -11,20 +11,19 @@ const SITES := {
 	"well":[Vector2(867,616),"well",115,34], "warehouse":[Vector2(1300,800),"warehouse",187,95],
 	"home":[Vector2(365,375),"home",315,170], "mill":[Vector2(765,330),"mill",205,104],
 	"school":[Vector2(1245,311),"school",289,181],
-	"stove":[Vector2(4428,662),"stove",100,44],
-	"pan":[Vector2(4316,744),"iron_griddle",76,34],
-	"mix":[Vector2(4448,744),"kneading_bench",74,30],
-	"table":[Vector2(4600,712),"table",82,42],
-	"tray":[Vector2(4886,756),"shared_table",74,40],
-	"bed":[Vector2(4844,686),"bed",108,52],
-	"diary":[Vector2(4740,654),"home_diary",48,16],
+	"stove":[Vector2(4380,658),"home_stove",96,44],
+	"pan":[Vector2(4295,742),"home_pan",68,34],
+	"mix":[Vector2(4445,742),"home_mix",68,30],
+	"table":[Vector2(4600,712),"home_table",80,44],
+	"tray":[Vector2(4878,752),"home_tray",68,38],
+	"bed":[Vector2(4846,686),"home_bed",88,54],
+	"diary":[Vector2(4726,656),"home_diary",46,16],
 	"storage":[Vector2(548,442),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
 	"wash":[Vector2(591,381),"wash",65,29], "grater":[Vector2(683,397),"grater",66,28],
 	"sieve":[Vector2(965,376),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
 	"hen":[Vector2(1024,522),"hen",34,8], "cow":[Vector2(1130,787),"cow",73,38],
 	"orchard":[Vector2(1200,586),"mango",196,24],
 	"compost":[Vector2(358,568),"compost_bin",46,18],
-	"builder":[Vector2(936,1278),"board",63,22],
 	"tackle":[Vector2(2044,1280),"fishing_rod",38,10]
 }
 const SPAWN := Vector2(457,674)
@@ -44,8 +43,6 @@ var shoppers: Array[Node2D] = []
 var last_purchase: Array[int] = []
 var animals: Dictionary = {}
 var animal_baskets: Dictionary = {}
-var deed_label := Label.new()
-var builder_label := Label.new()
 var festival_nodes: Array[Node2D] = []
 var teacher: Node2D
 var hut_exteriors: Array[Sprite2D] = []
@@ -203,27 +200,27 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	var clearing := Sprite2D.new()
 	clearing.texture = preload("res://assets/clearing.webp")
 	clearing.centered = false
-	clearing.position.x = 1408
-	clearing.scale = Vector2(WORLD_SIZE.x - 1408.0, 1024.0)/clearing.texture.get_size()
+	clearing.position.x = 1280
+	clearing.scale = Vector2(WORLD_SIZE.x - 1280.0, 1024.0)/clearing.texture.get_size()
 	var clear_mat := ShaderMaterial.new()
 	clear_mat.shader = preload("res://systems/terrain_blend.gdshader")
-	clear_mat.set_shader_parameter("fade_left", 0.115)
+	clear_mat.set_shader_parameter("fade_left", 0.14)
 	clearing.material = clear_mat
 	root.add_child(clearing)
 	var south := Sprite2D.new()
 	south.texture = preload("res://assets/baixada.webp")
 	south.centered = false
-	south.position.y = 896
-	south.scale = Vector2(WORLD_SIZE.x, WORLD_SIZE.y - 896.0)/south.texture.get_size()
+	south.position.y = 820
+	south.scale = Vector2(WORLD_SIZE.x, WORLD_SIZE.y - 820.0)/south.texture.get_size()
 	var south_mat := ShaderMaterial.new()
 	south_mat.shader = preload("res://systems/terrain_blend.gdshader")
-	south_mat.set_shader_parameter("fade_top", 0.102)
-	south_mat.set_shader_parameter("force_opaque_after_top", 0.113)
+	south_mat.set_shader_parameter("fade_top", 0.12)
+	south_mat.set_shader_parameter("force_opaque_after_top", 0.135)
 	south.material = south_mat
 	root.add_child(south)
 	var lane := Polygon2D.new()
 	lane.position = Vector2(980,330)
-	lane.polygon = PackedVector2Array([Vector2.ZERO,Vector2(740,0),Vector2(740,740),Vector2(0,740)])
+	lane.polygon = PackedVector2Array([Vector2.ZERO,Vector2(740,0),Vector2(740,910),Vector2(0,910)])
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://systems/lane.gdshader")
 	paint.set_shader_parameter("earth",ground.texture)
@@ -288,8 +285,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		["geranium",Vector2(1060,726),32,10],
 		["granite",Vector2(1318,564),48,19], ["geranium",Vector2(1380,804),38,12]]:
 		place(detail[0],detail[1],detail[2],detail[3])
-	fenceline(Vector2(423,783),3)
-	fenceline(Vector2(1088,363),2)
 	for i in range(Farm.PLOTS_TOTAL):
 		var pos := compute_plot_position(i)
 		anchors["plot%d" % i] = pos
@@ -335,13 +330,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	build_orchard()
 	build_fair()
 
-func fenceline(start: Vector2, spans: int) -> void:
-	var fence := preload("res://systems/fenceline.gd").new()
-	fence.position = start
-	fence.spans = spans
-	fence.seed_value = int(start.x)
-	display.add_child(fence)
-
 func build_fair() -> void:
 	for site: Array in [
 		["market","food_booth",Vector2(1150,1245),3,["angu","bread","beiju"]],
@@ -365,28 +353,13 @@ func build_fair() -> void:
 		merchants[key] = seller
 		visuals[key] = seller
 		anchors[key] = seller.position+Vector2(0,9)
-	visuals.homestead = place("board",Vector2(805,1314),63,22)
-	anchors.homestead = visuals.homestead.position+Vector2(0,18)
-	deed_label.position = Vector2(-27,-55)
-	deed_label.size = Vector2(54,30)
-	deed_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	deed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	deed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	deed_label.add_theme_font_size_override("font_size",8)
-	deed_label.add_theme_color_override("font_color",Color("#ffebbb"))
-	visuals.homestead.add_child(deed_label)
-	anchors.builder = visuals.builder.position + Vector2(0, 18)
-	builder_label.position = Vector2(-27,-55)
-	builder_label.size = Vector2(54,30)
-	builder_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	builder_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	builder_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	builder_label.add_theme_font_size_override("font_size",8)
-	builder_label.add_theme_color_override("font_color",Color("#ffebbb"))
-	visuals.builder.add_child(builder_label)
-	# Açude de pesca ao sudeste com píer acessível.
-	var pond: Sprite2D = art.sprite("pond_pier", 225)
+	# Açude de pesca ao sudeste integrado suavemente ao terreno sem recorte duro.
+	var pond: Sprite2D = art.sprite("pond_pier", 232)
 	pond.position = Vector2(2180, 1370)
+	var pond_mat := ShaderMaterial.new()
+	pond_mat.shader = preload("res://systems/terrain_blend.gdshader")
+	pond_mat.set_shader_parameter("radial_feather", 0.24)
+	pond.material = pond_mat
 	soil_layer.add_child(pond)
 	var pond_water := Node2D.new()
 	pond_water.position = Vector2(2265, 1285)
@@ -420,8 +393,6 @@ func build_fair() -> void:
 		animals[key] = place(key,site[1],site[2])
 		anchors[key] = site[1]+Vector2(0,12)
 		animal_baskets[key] = place("basket",site[1]+Vector2(-24,0),18)
-	fenceline(Vector2(335,1566),4)
-	fenceline(Vector2(642,1566),5)
 	# Bosques cultivados nas áreas gramadas fora da estrada central.
 	for row: Array in [["vinhedo","vine",Vector2(360,1740),85,32],["jabuticabal","jabuti_tree",Vector2(855,1745),144,13],["cafezal","coffee_bush",Vector2(1465,1752),86,16]]:
 		var origin: Vector2 = row[2]
@@ -497,8 +468,8 @@ func update_fair(farm: RefCounted, dt: float, viewer: Vector2, sound: RefCounted
 
 func build_orchard() -> void:
 	for site: Array in [
-		["pequi_tree",Vector2(1572,467),204,20], ["lime_tree",Vector2(1785,400),157,17],
-		["acerola_tree",Vector2(1822,668),134,14],
+		["pequi_tree",Vector2(1585,365),204,20], ["lime_tree",Vector2(1795,365),157,17],
+		["acerola_tree",Vector2(1830,665),134,14],
 		["village_hut",Vector2(2115,350),173,78], ["village_hut",Vector2(2382,419),187,86],
 		["village_hut",Vector2(2268,722),155,68]]:
 		place(site[0],site[1],site[2],site[3])
@@ -510,7 +481,7 @@ func build_orchard() -> void:
 		for child: Node in visuals[key].get_children():
 			if child is Sprite2D and child.texture == art.textures[key]: residents[key] = child
 		anchors[key] = site[1]+Vector2(0,14)
-	var spots := {"pequi_drop":Vector2(1614,489),"lime_drop":Vector2(1821,422),"acerola_drop":Vector2(1857,688)}
+	var spots := {"pequi_drop":Vector2(1615,395),"lime_drop":Vector2(1825,395),"acerola_drop":Vector2(1860,688)}
 	for key: String in spots:
 		var shade: Sprite2D = art.ground_shadow(18,7)
 		shade.position = spots[key]-Vector2(0,2)
@@ -594,9 +565,6 @@ func refresh(farm: RefCounted) -> void:
 	var tier := int(farm.state.land_tier)
 	for s_idx in range(sector_grounds.size()):
 		sector_grounds[s_idx].visible = tier >= (s_idx + 1)
-	deed_label.text = ["TERRA À VENDA", "TERRA · NV. 1", "LAVOURA · NV. 2", "HORTA COMPLETA"][clampi(tier, 0, 3)]
-	var binfo: Dictionary = farm.builder_target_info()
-	builder_label.text = "OBRAS CONCLUÍDAS" if binfo.is_empty() else "OBRAS · %d M" % int(binfo.cost)
 	var is_fest: bool = preload("res://systems/weather.gd").festival_name(farm.state.time) != ""
 	for fnode: Node2D in festival_nodes:
 		fnode.visible = is_fest

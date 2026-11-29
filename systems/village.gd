@@ -136,6 +136,12 @@ func _ready() -> void:
 	hud.new_game_requested.connect(start_new_game)
 	hud.continue_game_requested.connect(continue_game)
 	hud.title_screen_requested.connect(return_to_title)
+	hud.expand_land_requested.connect(func() -> void:
+		if connected: request_expansion.rpc_id(1, "homestead")
+		else: perform_expansion(1, "homestead"))
+	hud.expand_building_requested.connect(func() -> void:
+		if connected: request_expansion.rpc_id(1, "builder")
+		else: perform_expansion(1, "builder"))
 	hud.seed_picked.connect(func(plot_key: String, crop_idx: int) -> void:
 		if connected: request_action.rpc_id(1, plot_key, farm.prompt(multiplayer.get_unique_id(), plot_key, 1, crop_idx), 1, crop_idx)
 		else: perform(1, plot_key, 1, crop_idx))
@@ -433,6 +439,26 @@ func use_target() -> void:
 			return
 	if connected: request_action.rpc_id(1,target,farm.prompt(me,target,hud.tool_id,hud.seed_id),hud.tool_id,hud.seed_id)
 	else: perform(1,target,hud.tool_id,hud.seed_id)
+
+@rpc("any_peer","call_remote","reliable")
+func request_expansion(kind: String) -> void:
+	if not multiplayer.is_server(): return
+	if kind not in ["homestead", "builder"]: return
+	perform_expansion(multiplayer.get_remote_sender_id(), kind)
+
+func perform_expansion(id: int, kind: String) -> bool:
+	var text := farm.act(id, kind)
+	if text.is_empty():
+		var reason := farm.prompt(id, kind)
+		if id == multiplayer.get_unique_id(): report_blocked(reason)
+		elif online: report_blocked.rpc_id(id, reason)
+		return false
+	dirty = true
+	land.refresh(farm)
+	if id == multiplayer.get_unique_id():
+		hud.status(text)
+		if actors.has(id): sound.play(self, actors[id].position, "unlock", -8)
+	return true
 
 @rpc("any_peer","call_remote","reliable")
 func request_storage_action(item_name: String) -> void:

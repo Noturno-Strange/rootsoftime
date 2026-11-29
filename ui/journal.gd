@@ -12,10 +12,13 @@ signal new_game_requested
 signal continue_game_requested
 signal title_screen_requested
 signal seed_picked(plot_key: String, crop_idx: int)
+signal expand_land_requested
+signal expand_building_requested
 const Farm = preload("res://systems/farm.gd")
 const Weather = preload("res://systems/weather.gd")
 var farm_stats_label: Label
-var social_label: Label
+var expand_land_btn: Button
+var expand_build_btn: Button
 var storage_page: PanelContainer
 var storage_grid: GridContainer
 var storage_empty_label: Label
@@ -264,8 +267,8 @@ func _ready() -> void:
 	tabs.tab_changed.connect(func(i: int) -> void:
 		recipe_note.visible = i == 1
 		if i == 1: recipe_note.text = "Leve milho ao moinho. Retire o fubá e cozinhe no fogão."
-		var arts := ["home","angu","market","farmer","fishing_rod","wedding_ring"]
-		var captions := ["A vila","Angu","Feira comunitária","Personagem","Fazenda e Pesca","Relações e Calendário"]
+		var arts := ["home","angu","market","farmer","fishing_rod"]
+		var captions := ["A vila","Angu","Feira comunitária","Personagem","Fazenda e Expansão"]
 		spread_art.texture = art.textures[arts[clampi(i,0,arts.size()-1)]]
 		spread_caption.text = captions[clampi(i,0,captions.size()-1)]
 		if i == 1: show_recipe(current_recipe)
@@ -290,17 +293,13 @@ func _ready() -> void:
 	var farm_tab := VBoxContainer.new()
 	farm_tab.name = "Fazenda"
 	tabs.add_child(farm_tab)
-	var social_tab := VBoxContainer.new()
-	social_tab.name = "Social"
-	tabs.add_child(social_tab)
-	for tab in [village_tab,cookbook,session,options,farm_tab,social_tab]: tab.add_theme_constant_override("separation",8)
+	for tab in [village_tab,cookbook,session,options,farm_tab]: tab.add_theme_constant_override("separation",8)
 	tabs.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	label(farm_tab,"Estatísticas, animais e vendas",20,INK,true)
+	label(farm_tab,"Expansão territorial e lavoura",20,INK,true)
+	expand_land_btn = button(farm_tab,"Expandir terra",func() -> void: expand_land_requested.emit())
+	expand_build_btn = button(farm_tab,"Ampliar construções",func() -> void: expand_building_requested.emit())
 	farm_stats_label = label(farm_tab,"",15)
 	farm_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label(social_tab,"Amizade, família e calendário",20,INK,true)
-	social_label = label(social_tab,"",15)
-	social_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label(village_tab,"Do canteiro à mesa",22,INK,true)
 	label(village_tab,"Plante e regue o milho. Depois da colheita, moa os grãos. Leve o fubá ao fogão junto à casa para fazer angu.",18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label(village_tab,"Pelos caminhos da vila",20,Color("#744327"),true)
@@ -617,6 +616,23 @@ func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 	note.text = "WASD ou setas · andar     Shift · correr\nRoda · ferramenta     Ctrl + roda · zoom"
 	book.text = "Descobertas no caderno · %d\nRefeições · %d     Vendas · %d     Idas à escola · %d" % [s.book.size(),s.served,s.sales,s.trips]
 	book.tooltip_text = ", ".join(s.book)
+	if expand_land_btn:
+		var tier := int(s.land_tier)
+		if tier >= Farm.LAND_PRICES.size():
+			expand_land_btn.text = "Terra expandida ao máximo (20 canteiros)"
+			expand_land_btn.disabled = true
+		else:
+			var next_plots := 8 + (tier + 1) * 4
+			expand_land_btn.text = "Expandir terra → %d canteiros (%d moedas)" % [next_plots, Farm.LAND_PRICES[tier]]
+			expand_land_btn.disabled = int(s.coins) < Farm.LAND_PRICES[tier]
+	if expand_build_btn:
+		var binfo: Dictionary = farm.builder_target_info()
+		if binfo.is_empty():
+			expand_build_btn.text = "Todas as ampliações concluídas"
+			expand_build_btn.disabled = true
+		else:
+			expand_build_btn.text = "%s (%d moedas)" % [binfo.label, int(binfo.cost)]
+			expand_build_btn.disabled = int(s.coins) < int(binfo.cost)
 	if farm_stats_label:
 		var lines := PackedStringArray()
 		lines.append("Exp. agrícola: %d · Vara Nv. %d (XP %d)" % [int(s.get("farm_xp",0)), int(s.get("rod_level",1)), int(s.get("rod_xp",0))])
@@ -625,7 +641,7 @@ func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 		var care_map: Dictionary = s.get("animal_care", {})
 		for ak: String in s.stock:
 			var c: Dictionary = care_map.get(ak, {})
-			var st := "doente" if bool(c.get("sick", false)) else ("♥ %d" % int(c.get("affection", 1)))
+			var st := "doente" if bool(c.get("sick", false)) else "saudável"
 			anim_parts.append("%s (%s)" % [Farm.STOCK_NAME[ak], st])
 		lines.append("Animais: " + (", ".join(anim_parts) if not anim_parts.is_empty() else "nenhum adquirido"))
 		var sold_parts := PackedStringArray()
@@ -633,19 +649,8 @@ func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 		for sk: String in sold_map:
 			sold_parts.append("%s ×%d" % [sk, int(sold_map[sk])])
 		lines.append("Vendas: " + (", ".join(sold_parts) if not sold_parts.is_empty() else "nenhuma registrada"))
+		lines.append("Calendário · Dias de festival (Dia 5): Verão Feira Rural · Outono Colheita · Inverno Festa Junina · Primavera Flores")
 		farm_stats_label.text = "\n".join(lines)
-	if social_label:
-		var slines := PackedStringArray()
-		var rel: Dictionary = s.get("relations", {})
-		var rel_parts := PackedStringArray()
-		for npc: String in Farm.NPC_NAMES:
-			rel_parts.append("%s: %d♥" % [Farm.NPC_NAMES[npc], int(rel.get(npc, 10)) / 10])
-		slines.append(", ".join(rel_parts))
-		var spouse_str := ("Casado com %s (família ampliada)" % Farm.NPC_NAMES.get(str(s.get("spouse","")), "")) if bool(s.get("married", false)) else "Solteiro · entregue presentes aos moradores (8♥ para casar)"
-		slines.append(spouse_str)
-		slines.append("Calendário · Dias de festival (Dia 5): Verão Feira Rural · Outono Colheita · Inverno Festa Junina · Primavera Flores")
-		slines.append("Diário físico sobre a cômoda em casa permite salvar manualmente.")
-		social_label.text = "\n".join(slines)
 
 func net_status(message: String, in_session: bool) -> void:
 	pin.visible = not in_session
