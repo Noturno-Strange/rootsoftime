@@ -4,6 +4,7 @@ const FEMALE_RIM := [Vector2(12.28,-51.68), Vector2(4.30,-50.11), Vector2(6.73,-
 var art: RefCounted
 var figure: Sprite2D
 var cargo: Sprite2D
+var tool_prop: Sprite2D
 var basket_opening := Polygon2D.new()
 var step := 0.0
 var last_dir := Vector2.DOWN
@@ -45,6 +46,9 @@ func setup(atlas: RefCounted, little: bool = false) -> void:
 	basket_opening.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	add_child(basket_opening)
 	basket_opening.add_child(cargo)
+	tool_prop = atlas.sprite("hoe",28)
+	tool_prop.visible = false
+	add_child(tool_prop)
 
 func pose(motion: Vector2, delta: float, item: String) -> void:
 	var female := appearance == 1 or appearance == 3
@@ -59,26 +63,62 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		key = ("back" if last_dir.y < -0.35 else "step") + str(int(step)%4 if moving else 1)
 	var height := 66.0 if child else 92.0
 	if female: key = "woman"+str(int(step)%4 if moving else 1)
-	if action_time > 0 and not child:
+	var acting := action_time > 0 and not child
+	var act_t := 0.0
+	var act_frame := 0
+	if acting:
 		action_time = maxf(0,action_time-delta)
-		var frame := clampi(int((0.68-action_time)*4/0.68),0,3)
-		if not female: key = activity + str(frame)
-		height *= [1.0,0.87,0.74,0.94][frame] if activity == "pick" else 1.0
+		act_t = clampf((0.68-action_time)/0.68,0.0,1.0)
+		act_frame = clampi(int(act_t*4.0),0,3)
+		if appearance == 0:
+			var sheet_act := "pick" if activity == "seed" else activity
+			key = sheet_act + str(act_frame)
+		height *= [1.0,0.88,0.78,0.95][act_frame] if activity in ["pick","seed"] else ([1.0,0.96,0.90,0.97][act_frame] if activity == "hoe" else 1.0)
 	if child:
 		key = "kid%d%d" % [kid_index,int(step)%4 if moving else 1]
 		if eating and kid_index == 0: key = "eat"+str(int(Time.get_ticks_msec()/280.0)%4)
 		if eating and kid_index == 0: height = 51
-	elif item != "" and action_time <= 0:
+	elif item != "" and not acting:
 		key = ("load_f" if female else "load_m")+str(int(step)%4 if moving else 1)
 	if not child and appearance >= 2:
 		var prefix := "rosa" if appearance == 3 else "davi"
-		if item != "" and action_time <= 0: prefix += "_load"
+		if item != "" and not acting: prefix += "_load"
 		key = prefix + str(int(step)%4 if moving else 0)
 	if facing_key != key or not is_equal_approx(figure.scale.y * figure.texture.get_height(),height):
 		art.paint(figure,key,height)
 		facing_key = key
 	figure.flip_h = last_dir.x < -0.12
-	figure.position.y = -absf(sin(step))*1.4 if moving else 0
+	var dir_sign := -1.0 if figure.flip_h else 1.0
+	figure.position.y = -absf(sin(step))*1.4 if moving else 0.0
+	if acting and appearance != 0:
+		var lean := sin(act_t * PI) * (0.11 if activity == "hoe" else (0.08 if activity == "pour" else 0.06))
+		figure.rotation = dir_sign * lean
+	else:
+		figure.rotation = 0.0
+	if acting and (appearance != 0 or activity == "seed"):
+		var prop_key: String = {"hoe":"hoe","seed":"seedling","pour":"can","pick":"basket"}.get(activity,"basket")
+		var prop_h := 28.0 if prop_key == "hoe" else (24.0 if prop_key == "can" else (18.0 if prop_key == "seedling" else 22.0))
+		art.paint(tool_prop, prop_key, prop_h)
+		tool_prop.flip_h = figure.flip_h
+		var swing := 0.0
+		var hand_off := Vector2(18.0 * dir_sign, -38.0)
+		if activity == "hoe":
+			swing = lerpf(-0.95, 0.72, sin(act_t * PI)) * dir_sign
+			hand_off = Vector2(19.0 * dir_sign, -44.0 + 12.0 * sin(act_t * PI))
+		elif activity == "pour":
+			swing = lerpf(0.05, 0.48, sin(act_t * PI)) * dir_sign
+			hand_off = Vector2(20.0 * dir_sign, -39.0 + 4.0 * sin(act_t * PI))
+		elif activity == "seed":
+			swing = lerpf(-0.3, 0.45, act_t) * dir_sign
+			hand_off = Vector2((16.0 + 8.0 * act_t) * dir_sign, -32.0 + 10.0 * sin(act_t * PI))
+		else:
+			swing = lerpf(-0.2, 0.25, sin(act_t * PI)) * dir_sign
+			hand_off = Vector2(16.0 * dir_sign, -30.0 + 8.0 * sin(act_t * PI))
+		tool_prop.position = hand_off + Vector2(0, figure.position.y)
+		tool_prop.rotation = swing
+		tool_prop.visible = true
+	else:
+		tool_prop.visible = false
 	var compact := appearance >= 2
 	if held != item or compact != basket_opening.has_meta("compact"):
 		if compact: basket_opening.set_meta("compact",true)

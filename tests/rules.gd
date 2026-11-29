@@ -110,6 +110,19 @@ func run() -> void:
 	check(village.perform(1,"teacher") and village.hud.dialogue.visible and "Célia" in village.hud.speaker.text and village.hud.portrait.texture != null, "Conversa na escola")
 	player.position = Vector2(desk.x,school.y+14)
 	check(not village.perform(1,"teacher") and village.land.nearest(player.position) != "teacher", "Sem conversa através da parede")
+	player.position = village.land.SITES.home[0] + Vector2(0,40)
+	check(not village.perform(1,"stove") and village.land.nearest(player.position) != "stove", "Fogão interno inacessível do lado de fora")
+	player.position = village.land.anchors.stove
+	check(village.land.inside_building("home",player.position) and village.land.nearest(player.position) == "stove", "Fogão acessível dentro de casa")
+	player.appearance = 1
+	player.activity = "hoe"
+	player.action_time = 0.45
+	player.pose(Vector2.ZERO, 0.05, "")
+	check(player.tool_prop.visible, "Animação de ferramenta ativa para todos os personagens")
+	player.action_time = 0.0
+	player.pose(Vector2.ZERO, 0.05, "")
+	check(not player.tool_prop.visible, "Ferramenta oculta ao finalizar ação")
+	player.appearance = 0
 	var class_farm := Farm.new()
 	class_farm.state.family = "school"
 	class_farm.state.bell = 24

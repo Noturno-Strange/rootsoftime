@@ -1,19 +1,20 @@
 extends RefCounted
 
+const HOME_INDOOR := ["stove","table","tray","pan","mix"]
 const SITES := {
 	"well":[Vector2(867,616),"well",115,34], "warehouse":[Vector2(1300,800),"warehouse",187,95],
-	"home":[Vector2(365,375),"home",315,170], "mill":[Vector2(765,330),"mill",205,104],
-	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(555,462),"stove",100,54],
-	"table":[Vector2(377,529),"table",76,44],
-	"tray":[Vector2(559,562),"shared_table",76,51], "storage":[Vector2(698,534),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
-	"wash":[Vector2(591,381),"wash",65,29], "grater":[Vector2(683,397),"grater",66,28],
-	"sieve":[Vector2(979,362),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
-	"pan":[Vector2(253,570),"iron_griddle",103,54], "mix":[Vector2(165,627),"kneading_bench",65,31],
+	"home":[Vector2(375,420),"home",380,185], "mill":[Vector2(765,330),"mill",205,104],
+	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(248,355),"stove",68,36],
+	"table":[Vector2(455,355),"table",60,34],
+	"tray":[Vector2(455,396),"shared_table",56,36], "storage":[Vector2(698,534),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
+	"wash":[Vector2(615,395),"wash",65,29], "grater":[Vector2(698,405),"grater",66,28],
+	"sieve":[Vector2(979,362),"sieve",58,25], "oven":[Vector2(138,495),"clay_oven",106,45],
+	"pan":[Vector2(248,396),"iron_griddle",64,34], "mix":[Vector2(335,355),"kneading_bench",54,26],
 	"hen":[Vector2(1024,522),"hen",34,8], "cow":[Vector2(1130,787),"cow",73,38],
 	"orchard":[Vector2(1200,586),"mango",196,24]
 }
 const SPAWN := Vector2(457,674)
-const CHILD_HOME := Vector2(400,548)
+const CHILD_HOME := Vector2(455,382)
 const CHILD_SCHOOL := Vector2(1245,336)
 const WORLD_SIZE := Vector2(2560,2000)
 const BOUNDS := Rect2(90,175,2390,1756)
@@ -92,7 +93,7 @@ func building(key: String, d: Array) -> Node2D:
 	var inside := Node2D.new()
 	inside.position = center-Vector2(0,135)
 	display.add_child(inside)
-	var room: Sprite2D = art.sprite("house_room" if key == "home" else "school_room",width*0.66)
+	var room: Sprite2D = art.sprite("house_room" if key == "home" else "school_room",width*0.72 if key == "home" else width*0.66)
 	room.position.y = 135
 	inside.add_child(room)
 	var extent := width/2-14
@@ -101,7 +102,9 @@ func building(key: String, d: Array) -> Node2D:
 	var opening := 27.0
 	var left := door-opening+extent
 	var right := extent-door-opening
-	var walls := [[Vector2(0,-65),extent,14 if key == "school" else 68],[Vector2(-extent+5,0),5,66],[Vector2(extent-5,0),5,66],
+	var back_y := -82.0 if key == "home" else -65.0
+	var side_depth := 82.0 if key == "home" else 66.0
+	var walls := [[Vector2(0,back_y),extent,14],[Vector2(-extent+5,0),5,side_depth],[Vector2(extent-5,0),5,side_depth],
 		[Vector2(-extent+left/2,0),left/2,12],[Vector2(extent-right/2,0),right/2,12]]
 	for piece: Array in walls:
 		var wall := Node2D.new()
@@ -116,7 +119,8 @@ func building(key: String, d: Array) -> Node2D:
 func inside_building(key: String, viewer: Vector2) -> bool:
 	var relative: Vector2 = viewer - SITES[key][0]
 	var doorway := absf(relative.x-float(doorways[key])) < 27 and relative.y <= 10
-	return absf(relative.x) < float(SITES[key][3])-14 and relative.y >= -67 and (relative.y < -7 or doorway)
+	var min_y := -86.0 if key == "home" else -67.0
+	return absf(relative.x) < float(SITES[key][3])-14 and relative.y >= min_y and (relative.y < -7 or doorway)
 
 func reveal_rooms(viewer: Vector2, delta: float) -> void:
 	for hut in hut_exteriors:
@@ -136,6 +140,8 @@ func reveal_rooms(viewer: Vector2, delta: float) -> void:
 		roof.modulate.a = move_toward(roof.modulate.a,opacity,delta*5)
 		interiors[key].visible = inside
 	teacher.visible = interiors.school.visible
+	for key: String in HOME_INDOOR:
+		if visuals.has(key): visuals[key].visible = interiors.home.visible
 
 func build(root: Node2D, atlas: RefCounted) -> void:
 	art = atlas
@@ -214,7 +220,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	teacher.visible = false
 	anchors["teacher"] = teacher.position + Vector2(0,13)
 	for detail: Array in [
-		["geranium",Vector2(282,387),34,11], ["geranium",Vector2(1310,323),29,9],
+		["geranium",Vector2(185,442),34,11], ["geranium",Vector2(1310,323),29,9],
 		["granite",Vector2(796,707),39,15], ["granite",Vector2(144,805),57,22],
 		["geranium",Vector2(1060,726),32,10],
 		["granite",Vector2(1318,564),48,19], ["geranium",Vector2(1380,804),38,12]]:
@@ -446,6 +452,7 @@ func nearest(pos: Vector2) -> String:
 	var target := ""
 	for key: String in anchors:
 		if key == "teacher" and not inside_building("school",pos): continue
+		if key in HOME_INDOOR and not inside_building("home",pos): continue
 		var dist := pos.distance_to(anchors[key])
 		if (dropped.has(key) or herbs_visuals.has(key)) and dist > 38: continue
 		if dist < best:

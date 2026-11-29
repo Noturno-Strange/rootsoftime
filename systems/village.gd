@@ -410,6 +410,7 @@ func request_action(key: String, expected_action: String, tool: int, seed_type: 
 func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if not actors.has(id) or not land.anchors.has(key): return false
 	if key == "teacher" and not land.inside_building("school",actors[id].position): return false
+	if key in Layout.HOME_INDOOR and not land.inside_building("home",actors[id].position): return false
 	var needed := farm.required_tool(key)
 	if needed >= 0 and tool != needed: return false
 	var reach := 38 if (Farm.FRUIT_SPOTS.has(key) or Farm.HERB_SPOTS.has(key)) else 68
@@ -482,7 +483,7 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 	if multiplayer.get_unique_id() == id: hud.status(message)
 	if actors.has(id):
 		var worker: Actor = actors[id]
-		worker.activity = "pour" if kind == "water" else ("hoe" if kind == "hoe" else "pick")
+		worker.activity = "pour" if kind == "water" else ("hoe" if kind == "hoe" else ("seed" if kind == "seed" else "pick"))
 		worker.action_time = 0.68
 	var spot: Vector2 = land.anchors[key]
 	sound.play(self,spot,kind,-8 if kind in ["unlock","heal","coin","sizzle"] else -10)
@@ -657,7 +658,7 @@ func _physics_process(dt: float) -> void:
 	for kid in kids:
 		kid.eating = farm.state.family == "eating"
 	land.reveal_rooms(viewer,dt)
-	for kid in kids: kid.visible = farm.state.family != "school" or land.interiors.school.visible
+	for kid in kids: kid.visible = (farm.state.family != "school" or land.interiors.school.visible) and (farm.state.family != "eating" or land.interiors.home.visible)
 	target = land.nearest(viewer)
 	highlight.visible = target != "" and not hud.page.visible
 	if highlight.visible: highlight.position = land.anchors[target]
