@@ -1713,5 +1713,47 @@
     219,
     210,
     210
+  ],
+  "herb_cidreira": [
+    "herbs",
+    0,
+    0,
+    128,
+    128
+  ],
+  "herb_camomila": [
+    "herbs",
+    128,
+    0,
+    128,
+    128
+  ],
+  "herb_alecrim": [
+    "herbs",
+    256,
+    0,
+    128,
+    128
+  ],
+  "herb_cidreira_icon": [
+    "herbs",
+    0,
+    128,
+    128,
+    128
+  ],
+  "herb_camomila_icon": [
+    "herbs",
+    128,
+    128,
+    128,
+    128
+  ],
+  "herb_alecrim_icon": [
+    "herbs",
+    256,
+    128,
+    128,
+    128
   ]
 }

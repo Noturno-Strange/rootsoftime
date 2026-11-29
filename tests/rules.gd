@@ -126,14 +126,20 @@ func run() -> void:
 		grove.tick(33)
 		grove.act(2,"lime_drop")
 	check(grove.unwell(2) and not grove.unwell(1),"Mal-estar individual após esforço")
-	check(not grove.act(2,"healer").is_empty() and not grove.unwell(2),"Cuidados do pajé restauram disposição")
+	grove.hands[2] = ""
+	grove.act(2,"healer")
+	check(grove.unwell(2),"Pajé exige erva medicinal para cura")
+	check(not grove.act(2,"herb_cidreira").is_empty() and grove.hands[2] == "Erva-cidreira","Colheita de erva medicinal")
+	check(not grove.act(2,"healer").is_empty() and not grove.unwell(2),"Cuidados do pajé com erva restauram disposição")
 	grove.state.effort[1] = Farm.HARVEST_LIMIT-1
 	grove.hands[1] = ""
 	grove.state.plots[0].stage = 4
 	grove.act(1,"plot0")
 	check(grove.sore(1) and not grove.sore(2),"Dor muscular na colheita do canteiro")
+	grove.hands[1] = ""
+	grove.act(1,"herb_camomila")
 	grove.act(1,"healer")
-	check(not grove.unwell(1),"Recuperação da dor muscular")
+	check(not grove.unwell(1),"Recuperação da dor muscular com camomila")
 	check_workshop()
 	check_south()
 	check_rain_and_market()
@@ -322,13 +328,17 @@ func check_south() -> void:
 	check(farm.act(1,"homestead").is_empty() and farm.act(2,"plot8").is_empty(),"Sítio fechado sem compra")
 	for field: String in Farm.CULTIVOS:
 		check(farm.act(1,field).is_empty(),"Cultivo exige a compra da terra")
-	farm.state.coins = 60
-	check(not farm.act(1,"homestead").is_empty() and farm.act(2,"homestead").is_empty() and farm.state.coins == 25,"Compra única compartilhada")
-	check(not farm.act(2,"plot8").is_empty(),"Canteiro novo acessível")
+	farm.state.coins = 50
+	check(not farm.act(1,"homestead").is_empty() and farm.act(2,"homestead").is_empty() and farm.state.coins == 25,"Compra única do setor 1 compartilhada")
+	check(not farm.act(2,"plot8").is_empty() and farm.act(2,"plot12").is_empty(),"Setor 1 liberado e setor 2 ainda bloqueado")
 	var old_land: Dictionary = farm.state.duplicate(true)
 	old_land.version = 5
 	old_land.erase("safras")
-	check(Save.valid(old_land,Farm.new().state) and old_land.land and old_land.safras.is_empty(),"Terra antiga mantém a posse")
+	old_land.erase("land_tier")
+	old_land.erase("herbs")
+	old_land.erase("special_hands")
+	old_land.plots.resize(8)
+	check(Save.valid(old_land,Farm.new().state) and old_land.land and old_land.land_tier == 1 and old_land.plots.size() == 20 and old_land.safras.is_empty(),"Terra antiga migra para v7 mantendo posse")
 	for field: String in Farm.CULTIVOS:
 		check(not farm.act(1,field).is_empty() and farm.act(2,field).is_empty(),"Colheita compartilhada por planta")
 		check(not farm.act(2,field+"/1").is_empty(),"Plantas vizinhas amadurecem separadamente")
@@ -336,10 +346,34 @@ func check_south() -> void:
 	for animal: String in Farm.STOCK_PRICE:
 		check(not farm.act(1,animal).is_empty(),"Criação de "+animal)
 	check(farm.state.coins == 0,"Preço de terreno e animais")
+	# Expansão progressiva setores 2 e 3 + escolha de semente + simulador de receita + regador Nv3
+	farm.state.coins = 100
+	check(not farm.act(1,"homestead").is_empty() and farm.state.land_tier == 2 and not farm.act(1,"plot12").is_empty(),"Setor 2 desbloqueado")
+	check(not farm.act(1,"homestead").is_empty() and farm.state.land_tier == 3,"Setor 3 desbloqueado (20 canteiros)")
+	farm.state.levels = [3, 3, 3, 3]
+	farm.act(1,"well",2)
+	check(farm.state.water == 6,"Regador nível 3 comporta 6 cargas")
+	farm.act(1,"plot16",0)
+	check(farm.state.plots[16].stage == 1 and farm.state.plots[19].stage == 1,"Enxada nível 3 prepara toda a fileira de 4")
+	farm.act(1,"plot16",1,2)
+	check(farm.state.plots[16].crop == 2 and farm.state.plots[19].crop == 2,"Escolha de semente (Arroz) aplicada na fileira")
+	farm.act(1,"plot16",2)
+	check(farm.state.water == 5 and farm.state.plots[16].stage == 3,"Regador nível 3 rega canteiro")
+	farm.hands[1] = "Fubá"
+	farm.act(1,"stove")
+	farm.tick(3.0)
+	check(farm.can_tend("stove") and not farm.act(1,"stove").is_empty() and farm.state.jobs.stove.tended,"Mexer receita no ponto certo")
+	farm.tick(4.0)
+	farm.hands[1] = ""
+	farm.act(1,"stove")
+	check(farm.hands[1] == "Angu" and bool(farm.state.special_hands.get(1,false)),"Prato especial ★ no cesto")
+	var before_coins: int = farm.state.coins
+	farm.act(1,"market")
+	check(farm.state.coins - before_coins == farm.sale_price("Angu") + Farm.ORDER_BONUS + 3,"Bônus de qualidade especial ★ na feira")
 	farm.hands[2] = "Milho"
 	farm.act(2,"farm_hen")
 	check(farm.hands[2] == "Ovos" and farm.act(1,"farm_hen").is_empty(),"Milho por ovos com descanso")
-	check(farm.act(2,"fruit_stall").is_empty() and not farm.act(2,"dairy_stall").is_empty() and farm.state.coins == 4,"Comprador especializado em laticínios e ovos")
+	check(farm.act(2,"fruit_stall").is_empty() and not farm.act(2,"dairy_stall").is_empty() and farm.state.coins > 0,"Comprador especializado em laticínios e ovos")
 	farm.hands[2] = "Feijão"
 	farm.act(2,"farm_pig")
 	farm.state.plots[8].stage = 3

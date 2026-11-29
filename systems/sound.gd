@@ -1,27 +1,46 @@
 extends RefCounted
 var clips: Dictionary = {}
 
+const KEYS := ["wood","grain","water","meal","bird","coin","mill","step","unlock","care","voice","harvest","hoe","seed","sizzle","herb","heal","tool","blocked"]
+const FREQS := {"wood":165.0,"grain":430.0,"water":780.0,"meal":530.0,"bird":2100.0,"coin":1080.0,"mill":95.0,"step":72.0,"unlock":392.0,"care":440.0,"voice":235.0,"harvest":540.0,"hoe":128.0,"seed":620.0,"sizzle":880.0,"herb":660.0,"heal":330.0,"tool":740.0,"blocked":140.0}
+
 func _init() -> void:
-	for key: String in ["wood","grain","water","meal","bird","coin","mill","step","unlock","care","voice","harvest"]:
+	for key: String in KEYS:
 		var data := PackedByteArray()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = key.hash()
-		var duration := 0.36
-		data.resize(int(22050*duration)*2)
-		for i in range(int(22050*duration)):
-			var t := float(i)/22050.0
-			var f: float = {"wood":165,"grain":430,"water":780,"meal":530,"bird":2100,"coin":1080,"mill":95,"step":72,"unlock":392,"care":440,"voice":235,"harvest":540}[key]
-			var tone := sin(TAU*(f*t+sin(t*28)*0.65)) + sin(TAU*f*1.5*t)*0.3
-			var noise := rng.randf_range(-0.5,0.5) if key in ["water","grain"] else 0.0
-			if key == "coin": tone = sin(TAU*(950 if t<0.09 else 1430)*t)
-			if key == "step": tone = rng.randf_range(-0.6,0.6)*exp(-t*28)
-			if key == "mill": tone = rng.randf_range(-0.9,0.9)*(0.5+0.5*cos(t*51))
-			if key in ["unlock","care","harvest"]:
-				var ratio := [1.0,1.25,1.5][mini(2,int(t*10))] as float
-				tone = sin(TAU*f*ratio*t)*exp(-fmod(t,0.1)*12)+0.24*sin(TAU*f*2*t)
-			if key == "voice": tone = 0.6*sin(TAU*(f*t+0.2*sin(t*22)))*(1+sin(t*40))*0.5
-			var value := (tone+noise)*exp(-t*13)*minf(t*220,1)*0.36
-			data.encode_s16(i*2,clampi(roundi(value*23000),-32768,32767))
+		var duration := 0.16 if key in ["tool","step","blocked"] else (0.48 if key in ["unlock","heal"] else 0.36)
+		var samples := int(22050 * duration)
+		data.resize(samples * 2)
+		var f: float = FREQS[key]
+		for i in range(samples):
+			var t := float(i) / 22050.0
+			var tone := sin(TAU * (f * t + sin(t * 28.0) * 0.65)) + sin(TAU * f * 1.5 * t) * 0.3
+			var noise := rng.randf_range(-0.45, 0.45) if key in ["water","grain","seed"] else 0.0
+			if key == "coin":
+				tone = sin(TAU * (987.77 if t < 0.085 else 1480.0) * t) + 0.3 * sin(TAU * (1975.5 if t >= 0.085 else 1318.5) * t)
+			elif key == "step":
+				tone = rng.randf_range(-0.55, 0.55) * exp(-t * 36.0) + 0.25 * sin(TAU * 92.0 * t) * exp(-t * 28.0)
+			elif key == "mill":
+				tone = rng.randf_range(-0.8, 0.8) * (0.5 + 0.5 * cos(t * 51.0)) + 0.3 * sin(TAU * 85.0 * t)
+			elif key == "hoe":
+				tone = sin(TAU * (145.0 * exp(-t * 14.0)) * t) * 0.8 + rng.randf_range(-0.45, 0.45) * exp(-t * 24.0)
+			elif key == "seed":
+				tone = sin(TAU * (620.0 + 180.0 * sin(t * 45.0)) * t) * exp(-fmod(t, 0.07) * 18.0) * 0.6
+			elif key == "sizzle":
+				tone = rng.randf_range(-0.65, 0.65) * (0.6 + 0.4 * sin(t * 60.0)) + 0.35 * sin(TAU * 720.0 * t) * exp(-t * 10.0)
+			elif key == "tool":
+				tone = sin(TAU * (740.0 if t < 0.04 else 980.0) * t) * exp(-t * 28.0)
+			elif key == "blocked":
+				tone = (sin(TAU * 150.0 * t) + 0.5 * sin(TAU * 112.0 * t)) * exp(-t * 24.0)
+			elif key in ["unlock","care","harvest","herb","heal"]:
+				var ratio := [1.0, 1.25, 1.5, 2.0][mini(3, int(t * (9.0 if key in ["unlock","heal"] else 10.0)))] as float
+				tone = sin(TAU * f * ratio * t) * exp(-fmod(t, 0.11) * 10.0) + 0.28 * sin(TAU * f * 2.0 * t)
+			elif key == "voice":
+				tone = 0.6 * sin(TAU * (f * t + 0.2 * sin(t * 22.0))) * (1.0 + sin(t * 40.0)) * 0.5
+			var decay := 18.0 if key in ["tool","blocked","step"] else 10.5
+			var value := (tone + noise) * exp(-t * decay) * minf(t * 220.0, 1.0) * 0.36
+			data.encode_s16(i * 2, clampi(roundi(value * 23000.0), -32768, 32767))
 		var wav := AudioStreamWAV.new()
 		wav.format = AudioStreamWAV.FORMAT_16_BITS
 		wav.mix_rate = 22050
@@ -29,12 +48,13 @@ func _init() -> void:
 		clips[key] = wav
 
 func play(world: Node2D, pos: Vector2, key: String, volume: float) -> void:
+	if not clips.has(key): key = "wood"
 	var sound := AudioStreamPlayer2D.new()
 	sound.position = pos
 	sound.bus = "Ambiente" if key == "bird" else "Efeitos"
 	sound.stream = clips[key]
 	sound.volume_db = volume
-	sound.pitch_scale = randf_range(0.94,1.06)
+	sound.pitch_scale = randf_range(0.94, 1.06)
 	sound.max_distance = 650
 	world.add_child(sound)
 	sound.finished.connect(sound.queue_free)

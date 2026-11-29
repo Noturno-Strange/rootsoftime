@@ -311,6 +311,19 @@ func _input(event: InputEvent) -> void:
 				apply_settings()
 			hud.key_button.text = "Tecla de interação · " + OS.get_keycode_string(interact_key)
 			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_Q and not hud.page.visible and not hud.dialogue.visible:
+			if hud.tool_id == 1 and actors.has(multiplayer.get_unique_id()):
+				hud.cycle_seed(1)
+				var me := actors[multiplayer.get_unique_id()] as Node2D
+				sound.play(self,me.position,"tool",-16)
+				spawn_float_text(me.position - Vector2(0,72), "Semente: " + Farm.CROPS[hud.seed_id], Color("#f6e49b"))
+				get_viewport().set_input_as_handled()
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_4 and not hud.page.visible and not hud.dialogue.visible:
+			if actors.has(multiplayer.get_unique_id()):
+				var next_tool: int = int(event.keycode) - KEY_1
+				hud.cycle_tool(next_tool - hud.tool_id, actors[multiplayer.get_unique_id()])
+				sound.play(self,actors[multiplayer.get_unique_id()].position,"tool",-16)
+				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_B and not hud.page.visible:
 			hud.open_tools()
 			get_viewport().set_input_as_handled()
@@ -320,13 +333,20 @@ func _input(event: InputEvent) -> void:
 		elif not hud.page.visible and event.keycode in [interact_key,KEY_F]:
 			use_target()
 	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.kit.visible:
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 1 and actors.has(multiplayer.get_unique_id()):
+			hud.cycle_seed(1)
+			var me := actors[multiplayer.get_unique_id()] as Node2D
+			sound.play(self,me.position,"tool",-16)
+			spawn_float_text(me.position - Vector2(0,72), "Semente: " + Farm.CROPS[hud.seed_id], Color("#f6e49b"))
+			get_viewport().set_input_as_handled()
+		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 			if event.ctrl_pressed:
 				var z := clampf(camera.zoom.x-step*0.1,0.86,1.75)
 				camera.zoom = Vector2.ONE*z
 			elif not hud.dialogue.visible and actors.has(multiplayer.get_unique_id()):
 				hud.cycle_tool(step,actors[multiplayer.get_unique_id()])
+				sound.play(self,actors[multiplayer.get_unique_id()].position,"tool",-17)
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -337,22 +357,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func use_target() -> void:
 	if joining or target.is_empty(): return
-	if connected: request_action.rpc_id(1,target,farm.prompt(multiplayer.get_unique_id(),target,hud.tool_id),hud.tool_id)
-	else: perform(1,target,hud.tool_id)
+	if connected: request_action.rpc_id(1,target,farm.prompt(multiplayer.get_unique_id(),target,hud.tool_id,hud.seed_id),hud.tool_id,hud.seed_id)
+	else: perform(1,target,hud.tool_id,hud.seed_id)
 
 @rpc("any_peer","call_remote","reliable")
-func request_action(key: String, expected_action: String, tool: int) -> void:
+func request_action(key: String, expected_action: String, tool: int, seed_type: int = -1) -> void:
 	if not multiplayer.is_server() or not land.anchors.has(key): return
 	var id := multiplayer.get_remote_sender_id()
 	if tool < 0 or tool >= Farm.TOOL_NAMES.size(): return
-	if farm.prompt(id,key,tool) == expected_action: perform(id,key,tool)
+	if farm.prompt(id,key,tool,seed_type) == expected_action: perform(id,key,tool,seed_type)
 
-func perform(id: int, key: String, tool: int = 0) -> bool:
+func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if not actors.has(id) or not land.anchors.has(key): return false
 	if key == "teacher" and not land.inside_building("school",actors[id].position): return false
 	var needed := farm.required_tool(key)
 	if needed >= 0 and tool != needed: return false
-	var reach := 32 if Farm.FRUIT_SPOTS.has(key) else 68
+	var reach := 38 if (Farm.FRUIT_SPOTS.has(key) or Farm.HERB_SPOTS.has(key)) else 68
 	if actors[id].position.distance_to(land.anchors[key]) > reach: return false
 	var recovery := 850 if farm.sore(id) and key.begins_with("plot") else 220
 	if Time.get_ticks_msec() - int(last_actions.get(id,-1000)) < recovery: return false
@@ -361,23 +381,28 @@ func perform(id: int, key: String, tool: int = 0) -> bool:
 		if kids.any(func(k: Actor) -> bool: return k.position.distance_to(land.anchors[key]) > 105):
 			if id == 1: hud.status("Espere as crianças alcançarem a entrada.")
 			return false
-	var text := farm.act(id,key,tool)
+	var text := farm.act(id,key,tool,seed_type)
 	if text.is_empty():
-		var reason := farm.prompt(id,key,tool)
+		var reason := farm.prompt(id,key,tool,seed_type)
 		if id == multiplayer.get_unique_id(): report_blocked(reason)
 		elif online: report_blocked.rpc_id(id,reason)
 		return false
 	dirty = true
 	var kind := "grain" if key.begins_with("plot") else "wood"
+	if text == "Terra preparada.": kind = "hoe"
+	elif text.begins_with("Sementes de "): kind = "seed"
 	if key == "well" or text.begins_with("Canteiro regado"): kind = "water"
-	if key in ["table","market","stove"]: kind = "meal"
-	if key in ["market","warehouse"] or Farm.OFFERS.has(key): kind = "coin"
+	if key in ["table","market","stove","oven","pan"]: kind = "meal"
+	if text.begins_with("No ponto!"): kind = "sizzle"
+	if key in ["market"] or Farm.OFFERS.has(key): kind = "coin"
 	if Farm.GREETINGS.has(key) and text == Farm.GREETINGS[key]: kind = "voice"
-	if key == "homestead": kind = "unlock"
+	if key in ["homestead","warehouse"]: kind = "unlock"
 	if Farm.STOCK_PRICE.has(key): kind = "care"
+	if Farm.HERB_SPOTS.has(key): kind = "herb"
 	if key in ["home","school","teacher","healer"] or Farm.NEIGHBORS.has(key): kind = "voice"
+	if key == "healer" and "restaurada" in text: kind = "heal"
 	if Farm.CULTIVOS.has(key.get_slice("/",0)) or Farm.FRUIT_SPOTS.has(key) or text.begins_with("Colheita"): kind = "harvest"
-	if key in ["mill","grater","sieve"]: kind = "mill"
+	if key in ["mill","grater","sieve","press","wash"]: kind = "mill"
 	feedback(id,key,text,kind)
 	if online: feedback.rpc(id,key,text,kind)
 	land.refresh(farm)
@@ -387,7 +412,25 @@ func perform(id: int, key: String, tool: int = 0) -> bool:
 func report_blocked(reason: String) -> void:
 	hud.status(reason)
 	if actors.has(multiplayer.get_unique_id()):
-		sound.play(self,actors[multiplayer.get_unique_id()].position,"wood",-22)
+		sound.play(self,actors[multiplayer.get_unique_id()].position,"blocked",-16)
+
+func spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.position = pos - Vector2(60, 0)
+	lbl.custom_minimum_size.x = 120
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color("#2a1e12"))
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.z_index = 50
+	add_child(lbl)
+	var tw := lbl.create_tween().set_parallel(true)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 28, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.95).set_delay(0.25)
+	tw.chain().tween_callback(lbl.queue_free)
 
 @rpc("authority","call_remote","reliable")
 func feedback(id: int, key: String, message: String, kind: String) -> void:
@@ -399,33 +442,44 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 	if multiplayer.get_unique_id() == id: hud.status(message)
 	if actors.has(id):
 		var worker: Actor = actors[id]
-		worker.activity = "pour" if kind == "water" else ("hoe" if message == "Terra preparada." else "pick")
+		worker.activity = "pour" if kind == "water" else ("hoe" if kind == "hoe" else "pick")
 		worker.action_time = 0.68
 	var spot: Vector2 = land.anchors[key]
-	sound.play(self,spot,kind,-9)
+	sound.play(self,spot,kind,-8 if kind in ["unlock","heal","coin","sizzle"] else -10)
 	if land.visuals.has(key):
 		var prop: Node2D = land.visuals[key]
 		var bounce := prop.create_tween()
-		bounce.tween_property(prop,"scale",Vector2(1.035,0.965),0.09)
+		bounce.tween_property(prop,"scale",Vector2(1.04,0.96),0.09)
 		bounce.tween_property(prop,"scale",Vector2.ONE,0.2)
+	if multiplayer.get_unique_id() == id:
+		if kind == "coin" and "+" in message:
+			spawn_float_text(spot - Vector2(0,48), "+" + message.get_slice("+",1), Color("#ffe066"))
+		elif kind == "sizzle":
+			spawn_float_text(spot - Vector2(0,52), "No ponto! ★", Color("#ffdf73"))
+		elif kind == "unlock":
+			spawn_float_text(spot - Vector2(0,54), message.get_slice(" · ",0), Color("#ffef9e"))
+		elif kind == "heal":
+			spawn_float_text(spot - Vector2(0,54), "Disposição restaurada!", Color("#b4f09c"))
+		elif kind == "herb":
+			spawn_float_text(spot - Vector2(0,36), Farm.HERB_SPOTS[key], Color("#a8e688"))
 
 	var dust := CPUParticles2D.new()
 	dust.position = spot-Vector2(0,16)
 	dust.one_shot = true
-	dust.amount = 10
+	dust.amount = 11
 	dust.lifetime = 0.55
 	dust.explosiveness = 0.92
 	dust.direction = Vector2.UP
 	dust.spread = 65
 	dust.gravity = Vector2(0,155)
 	dust.initial_velocity_min = 34
-	dust.initial_velocity_max = 65
-	dust.scale_amount_min = 1.5
-	dust.scale_amount_max = 3.0
-	dust.color = {"coin":Color("#ffd34f"),"unlock":Color("#ffed94"),"harvest":Color("#a4ce66"),"care":Color("#ffbbaa"),"water":Color("#97cfdf"),"meal":Color("#fff0cb")}.get(kind,Color("#e7c276"))
-	if kind in ["unlock","coin","care","harvest"]:
-		dust.gravity = Vector2(0,-28)
-		dust.amount = 18 if kind == "unlock" else 9
+	dust.initial_velocity_max = 68
+	dust.scale_amount_min = 1.6
+	dust.scale_amount_max = 3.2
+	dust.color = {"coin":Color("#ffd34f"),"unlock":Color("#ffed94"),"harvest":Color("#a4ce66"),"herb":Color("#8be072"),"heal":Color("#b8f5a2"),"care":Color("#ffbbaa"),"water":Color("#7ecce8"),"hoe":Color("#9c6d43"),"seed":Color("#f0cc75"),"sizzle":Color("#ffbe4f"),"meal":Color("#fff0cb")}.get(kind,Color("#e7c276"))
+	if kind in ["unlock","coin","care","harvest","herb","heal","sizzle"]:
+		dust.gravity = Vector2(0,-30)
+		dust.amount = 18 if kind in ["unlock","heal"] else 10
 		dust.lifetime = 0.8
 	add_child(dust)
 	dust.finished.connect(dust.queue_free)
@@ -581,7 +635,12 @@ func _physics_process(dt: float) -> void:
 		if s.visible and key != "table":
 			var job: Dictionary = farm.state.jobs[key]
 			art.paint(s,Farm.ICON.get(job.product,"meal"),22)
-			s.position.y = -float(Layout.SITES[key][2]) * DISPLAY_HEIGHT[key] + (sin(farm.state.time*7)*1.7 if farm.state.time < job.ready else 0.0)
+			var tending_ready := farm.can_tend(key)
+			var is_tended := bool(job.get("tended",false))
+			s.modulate = Color("#ffe066") if tending_ready else (Color("#fff2b2") if is_tended else Color.WHITE)
+			var speed := 12.0 if tending_ready else 7.0
+			var amp := 2.8 if tending_ready else 1.7
+			s.position.y = -float(Layout.SITES[key][2]) * DISPLAY_HEIGHT[key] + (sin(farm.state.time*speed)*amp if farm.state.time < job.ready else 0.0)
 	var hour := fmod(390+farm.state.time*2,1440)/1440
 	var night := clampf((cos(hour*TAU)-0.05)*1.5,0,1)
 	tint.color = Color.WHITE.lerp(Color("#7784a4"),night)

@@ -25,10 +25,21 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if s.get("version") == 5:
 		s.safras = {}
 		s.version = 6
+	if s.get("version") == 6:
+		s.land_tier = 1 if s.get("land", false) else 0
+		s.herbs = defaults.herbs.duplicate()
+		s.special_hands = {}
+		if s.get("plots") is Array and s.plots.size() >= 8 and s.plots.size() < 20:
+			for i in range(s.plots.size(), 20): s.plots.append({"stage":0,"crop":i%4,"ready":0.0})
+		s.version = 7
 	if not s.get("safras") is Dictionary: return false
 	for key: Variant in s.safras:
 		if not key is String or not preload("res://systems/farm.gd").CULTIVOS.has(key.get_slice("/",0)) or not s.safras[key] is float or not is_finite(s.safras[key]): return false
-	if s.get("version") != 6 or not s.get("stock") is Dictionary: return false
+	if s.get("version") != 7 or not s.get("stock") is Dictionary: return false
+	if not s.get("land_tier") is int or s.land_tier < 0 or s.land_tier > 3: return false
+	if not s.get("herbs") is Dictionary or not s.get("special_hands") is Dictionary: return false
+	for spot: String in defaults.herbs:
+		if not s.herbs.get(spot) is float or not is_finite(s.herbs[spot]): return false
 	for animal: Variant in s.stock:
 		if not preload("res://systems/farm.gd").STOCK_PRICE.has(animal) or not s.stock[animal] is float or not is_finite(s.stock[animal]): return false
 	if not s.get("fallen") is Dictionary or not s.get("effort") is Dictionary: return false
@@ -39,7 +50,7 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s.get("levels") is Array or s.levels.size() != 4: return false
 	for level: Variant in s.levels:
 		if not level is int or level < 1 or level > 3: return false
-	if not s.get("water") is int or s.water < 0 or s.water > 2*s.levels[2]: return false
+	if not s.get("water") is int or s.water < 0 or s.water > 2 * int(s.levels[2]): return false
 	for k: String in defaults:
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
 	if s.order < 0 or s.order >= preload("res://systems/farm.gd").ORDERS.size(): return false

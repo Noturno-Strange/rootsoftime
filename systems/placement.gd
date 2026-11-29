@@ -20,6 +20,8 @@ const BOUNDS := Rect2(90,175,2390,1756)
 const Farm = preload("res://systems/farm.gd")
 var dropped: Dictionary = {}
 var fruit_shadows: Dictionary = {}
+var herbs_visuals: Dictionary = {}
+var herb_shadows: Dictionary = {}
 const BOOTHS := ["market","fruit_stall","grain_stall","dairy_stall"]
 var residents: Dictionary = {}
 var merchants: Dictionary = {}
@@ -31,6 +33,7 @@ var teacher: Node2D
 var hut_exteriors: Array[Sprite2D] = []
 var roofs: Dictionary = {}
 var scenery_reservations: Array[Rect2] = []
+var road_corridors: Array[Rect2] = []
 var doorways: Dictionary = {}
 var interiors: Dictionary = {}
 var anchors: Dictionary = {}
@@ -38,6 +41,8 @@ var visuals: Dictionary = {}
 var seed_groups: Array[Node2D] = []
 var plants: Array[Sprite2D] = []
 var beds: Array[Sprite2D] = []
+var plot_bases: Array[Node2D] = []
+var plot_obstacles: Array[CollisionShape2D] = []
 var soil_layer := Node2D.new()
 var display: Node2D
 var art: RefCounted
@@ -143,12 +148,21 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	clearing.centered = false
 	clearing.position.x = 1408
 	clearing.scale = Vector2(1152,1024)/clearing.texture.get_size()
+	var clear_mat := ShaderMaterial.new()
+	clear_mat.shader = preload("res://systems/terrain_blend.gdshader")
+	clear_mat.set_shader_parameter("fade_left", 0.115)
+	clearing.material = clear_mat
 	root.add_child(clearing)
 	var south := Sprite2D.new()
 	south.texture = preload("res://assets/baixada.webp")
 	south.centered = false
 	south.position.y = 896
 	south.scale = Vector2(2560,1104)/south.texture.get_size()
+	var south_mat := ShaderMaterial.new()
+	south_mat.shader = preload("res://systems/terrain_blend.gdshader")
+	south_mat.set_shader_parameter("fade_top", 0.102)
+	south_mat.set_shader_parameter("force_opaque_after_top", 0.113)
+	south.material = south_mat
 	root.add_child(south)
 	var lane := Polygon2D.new()
 	lane.position = Vector2(980,330)
@@ -168,6 +182,18 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	display = Node2D.new()
 	display.y_sort_enabled = true
 	root.add_child(display)
+	# Reservas de estradas, praça central, feira e áreas de trabalho para evitar árvores no caminho.
+	road_corridors = [
+		Rect2(140, 290, 960, 620),    # Praça central, cozinha, horta e moinho
+		Rect2(960, 260, 440, 260),    # Trilha da escola
+		Rect2(940, 740, 560, 560),    # Estrada sul até a feira
+		Rect2(1040, 1140, 860, 230),  # Feira comunitária
+		Rect2(160, 1460, 2240, 190),  # Estrada leste-oeste da baixada
+		Rect2(300, 1270, 920, 270),   # Terra da família e expansão
+		Rect2(300, 1680, 1620, 250),  # Vinhedo, jabuticabal e cafezal
+		Rect2(1460, 320, 1020, 520),  # Pomar e aldeia
+		Rect2(40, 760, 260, 180)      # Saída oeste
+	]
 	for key: String in SITES:
 		var d: Array = SITES[key]
 		if key in ["home","school"]:
@@ -188,24 +214,28 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	anchors["teacher"] = teacher.position + Vector2(0,13)
 	for detail: Array in [
 		["geranium",Vector2(282,387),34,11], ["geranium",Vector2(1310,323),29,9],
-		
 		["granite",Vector2(796,707),39,15], ["granite",Vector2(144,805),57,22],
 		["geranium",Vector2(1060,726),32,10],
 		["granite",Vector2(1318,564),48,19], ["geranium",Vector2(1380,804),38,12]]:
 		place(detail[0],detail[1],detail[2],detail[3])
 	fenceline(Vector2(423,783),3)
 	fenceline(Vector2(1088,363),2)
-	for i in range(12):
+	for i in range(Farm.PLOTS_TOTAL):
 		var pos := Vector2(460 + (i%4)*90,646 + floori(i/4.0)*83)
-		if i >= 8: pos = Vector2(420+(i-8)*90,1358)
+		if i >= 8 and i < 12: pos = Vector2(420+(i-8)*90,1358)
+		elif i >= 12 and i < 16: pos = Vector2(870+(i-12)*82,1362)
+		elif i >= 16: pos = Vector2(870+(i-16)*82,1446)
 		anchors["plot%d" % i] = pos
 		var base := Node2D.new()
 		base.position = pos
 		display.add_child(base)
+		plot_bases.append(base)
 		var bed: Sprite2D = art.sprite("dry_bed",36)
 		bed.position = pos + Vector2(0,5)
 		soil_layer.add_child(bed)
 		obstacle(base,32,24)
+		var col_shape := base.get_child(base.get_child_count()-1).get_child(0) as CollisionShape2D
+		plot_obstacles.append(col_shape)
 		var seeds := Node2D.new()
 		seeds.name = "Seeds"
 		base.add_child(seeds)
@@ -223,14 +253,16 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		plants.append(plant)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1942
+	# Mata norte e bordas laterais organizadas fora das estradas.
 	for i in range(18):
-		var pos := Vector2(i*94+rng.randf_range(-22,22),rng.randf_range(142,206))
-		plant_tree("banana" if i%3==0 else "mango",pos,rng.randf_range(145,225),18)
-	for side in [70,2510]:
-		for i in range(6):
-			plant_tree("mango" if i%2==0 else "banana",Vector2(side+rng.randf_range(-20,20),330+i*120),rng.randf_range(138,199),15)
-	for pos in [Vector2(230,455),Vector2(1113,370),Vector2(1090,833),Vector2(278,809)]:
-		plant_tree("banana",pos,113,12)
+		var pos := Vector2(110+i*92+rng.randf_range(-16,16),rng.randf_range(148,208))
+		plant_tree("banana" if i%3==0 else "mango",pos,rng.randf_range(148,215),18)
+	for side in [74,2490]:
+		for i in range(7):
+			plant_tree("mango" if i%2==0 else "banana",Vector2(side+rng.randf_range(-14,14),280+i*125),rng.randf_range(140,195),15)
+	# Bosques em clareiras seguras fora das vias principais.
+	for pos in [Vector2(185,995),Vector2(290,1045),Vector2(1985,955),Vector2(2140,1035),Vector2(2360,1115),Vector2(190,1760),Vector2(2280,1760),Vector2(2415,1840)]:
+		plant_tree("banana" if int(pos.x)%2==0 else "mango",pos,rng.randf_range(125,165),14)
 
 	build_orchard()
 	build_fair()
@@ -296,10 +328,17 @@ func build_fair() -> void:
 		display.add_child(actor)
 		actor.setup(art)
 		actor.appearance = i%4
+		actor.set_villager_style(i)
 		shoppers.append(actor)
 		last_purchase.append(-1)
 
 func update_fair(farm: RefCounted, dt: float, viewer: Vector2, sound: RefCounted) -> void:
+	var m_idx := 0
+	for key: String in merchants:
+		var seller: Node2D = merchants[key]
+		var figure := seller.get_node("Figure") as Sprite2D
+		figure.position.y = sin(farm.state.time * 2.2 + m_idx * 1.4) * 1.1
+		m_idx += 1
 	for key: String in animals:
 		var animal: Node2D = animals[key]
 		animal.visible = farm.state.stock.has(key)
@@ -358,6 +397,17 @@ func build_orchard() -> void:
 		display.add_child(fruit)
 		dropped[key] = fruit
 		anchors[key] = spots[key]
+	var herb_spots := {"herb_cidreira":Vector2(2180,520),"herb_camomila":Vector2(2285,585),"herb_alecrim":Vector2(2040,620)}
+	for key: String in herb_spots:
+		var shade: Sprite2D = art.ground_shadow(24,9)
+		shade.position = herb_spots[key] - Vector2(0,2)
+		soil_layer.add_child(shade)
+		herb_shadows[key] = shade
+		var herb: Sprite2D = art.sprite(key, 32)
+		herb.position = herb_spots[key]
+		display.add_child(herb)
+		herbs_visuals[key] = herb
+		anchors[key] = herb_spots[key]
 	for i in 10:
 		plant_tree("mango" if i%2 else "banana",Vector2(1515+i*99,142+13*sin(i)),147+8*(i%4),15)
 
@@ -369,14 +419,20 @@ func update_fruits(farm: RefCounted) -> void:
 		fruit_shadows[key].visible = fruit.visible
 		var t := clampf(remaining/0.45,0.0,1.0)
 		fruit.position = anchors[key] - Vector2(21*t,62*t*(2.0-t))
-
+	for key: String in herbs_visuals:
+		var ready: bool = farm.state.time >= float(farm.state.herbs.get(key, 0.0))
+		herbs_visuals[key].visible = ready
+		herb_shadows[key].visible = ready
 
 func plant_tree(key: String, pos: Vector2, height: float, trunk: float) -> void:
 	var tex: Texture2D = art.textures[key]
 	var size := tex.get_size()*height/tex.get_height()
 	var canopy := Rect2(pos-Vector2(size.x/2,size.y),size)
+	var foot := Rect2(pos-Vector2(trunk*1.6,trunk*1.4),Vector2(trunk*3.2,trunk*2.2))
 	for reserved in scenery_reservations:
 		if canopy.intersects(reserved): return
+	for corridor in road_corridors:
+		if foot.intersects(corridor): return
 	place(key,pos,height,trunk)
 
 func nearest(pos: Vector2) -> String:
@@ -385,15 +441,21 @@ func nearest(pos: Vector2) -> String:
 	for key: String in anchors:
 		if key == "teacher" and not inside_building("school",pos): continue
 		var dist := pos.distance_to(anchors[key])
-		if dropped.has(key) and dist > 32: continue
+		if (dropped.has(key) or herbs_visuals.has(key)) and dist > 38: continue
 		if dist < best:
 			best = dist
 			target = key
 	return target
 
 func refresh(farm: RefCounted) -> void:
-	deed_label.text = "NOSSA TERRA" if farm.state.land else "TERRA À VENDA"
+	var tier := int(farm.state.land_tier)
+	deed_label.text = ["TERRA À VENDA", "TERRA · NV. 1", "LAVOURA · NV. 2", "HORTA COMPLETA"][clampi(tier, 0, 3)]
 	for i in range(plants.size()):
+		var unlocked: bool = farm.plot_unlocked(i)
+		plot_bases[i].visible = unlocked
+		beds[i].visible = unlocked
+		plot_obstacles[i].disabled = not unlocked
+		if not unlocked: continue
 		var p: Dictionary = farm.state.plots[i]
 		var stage := int(p.stage)
 		plants[i].visible = stage >= 2

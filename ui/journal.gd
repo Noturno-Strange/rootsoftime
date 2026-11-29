@@ -9,12 +9,15 @@ signal remap_requested
 const Farm = preload("res://systems/farm.gd")
 const TOOL_NAMES := ["Enxada","Sementes","Regador","Cesto"]
 const TOOL_ICONS := ["hoe","seedling","can","basket"]
-var wheel_panel := Panel.new()
+const SEED_ICONS := ["corn","cassava","rice","bean"]
+var wheel_panel := Control.new()
 var wheel_icons: Array[TextureRect] = []
+var wheel_shadows: Array[TextureRect] = []
 var wheel_motion: Tween
 var wheel_actor: Node2D
 var levels_in_use := [1,1,1,1]
 var tool_id := 0
+var seed_id := 0
 var kit := ColorRect.new()
 var preview_tool := 0
 var tool_card: Button
@@ -516,13 +519,14 @@ func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 	order_icon.texture = art.textures[Farm.ICON[farm.ORDERS[int(s.order)]]]
 	order_label.text = "%s   %d/%d" % [farm.ORDERS[int(s.order)],s.delivered,s.quota]
 	var item: String = farm.hands.get(me,"")
+	var is_special := bool(s.get("special_hands",{}).get(me,false))
 	carry_icon.texture = art.textures.get(farm.ICON.get(item,"meal") if item != "" else "basket")
-	carry.text = "Cesto  ·  " + (item if item != "" else "vazio")
-	hint.text = farm.prompt(me,target,tool_id) if target != "" else ""
+	carry.text = "Cesto  ·  " + ((item + " ★" if is_special else item) if item != "" else "vazio")
+	hint.text = farm.prompt(me,target,tool_id,seed_id) if target != "" else ""
 	var passive: bool = farm.hint_is_passive(me,target,tool_id)
 	if not passive and not hint.text.is_empty(): hint.text = "["+key+"]  "+hint.text
 	var needed: int = farm.required_tool(target)
-	if not passive and needed >= 0 and needed != tool_id: hint.text = "[B] Equipar %s · %s" % [TOOL_NAMES[needed],farm.prompt(me,target,tool_id)]
+	if not passive and needed >= 0 and needed != tool_id: hint.text = "[B] Equipar %s · %s" % [TOOL_NAMES[needed],farm.prompt(me,target,tool_id,seed_id)]
 	hint.visible = not hint.text.is_empty()
 	task_detail.text = ""
 	task_meter.max_value = s.quota
@@ -530,14 +534,20 @@ func refresh(farm: RefCounted, me: int, target: String, key: String) -> void:
 	if s.jobs.has(target):
 		var job: Dictionary = s.jobs[target]
 		var left := maxi(0,ceili(float(job.ready)-float(s.time)))
-		task_detail.text = "%s · %d s" % [job.product,left] if left > 0 else "%s pronto para retirar" % job.product
-	elif target.begins_with("plot") and (s.land or target.trim_prefix("plot").to_int() < 8):
+		if farm.can_tend(target):
+			task_detail.text = "%s · mexa agora para qualidade Especial ★ (%d s)" % [job.product, left]
+		else:
+			var star := " ★" if bool(job.get("tended",false)) else ""
+			task_detail.text = ("%s%s · %d s" % [job.product,star,left]) if left > 0 else ("%s%s pronto para retirar" % [job.product,star])
+	elif target.begins_with("plot") and farm.plot_unlocked(target.trim_prefix("plot").to_int()):
 		var plot: Dictionary = s.plots[target.trim_prefix("plot").to_int()]
 		var stage := int(plot.stage)
-		task_detail.text = ["Preparar a terra","Plantar as sementes","Regar","Crescendo","Pronto para colher"][stage]
+		task_detail.text = ["Preparar a terra","Plantar %s [Q: trocar]" % Farm.CROPS[seed_id],"Regar","Crescendo","Pronto para colher"][stage]
 		if stage == 3: task_detail.text += " · %d s" % maxi(0,ceili(float(plot.ready)-float(s.time)))
 	if target == "warehouse":
-		task_detail.text = ["Prepara mais canteiros na fileira","Planta em mais canteiros na fileira","Aumenta a capacidade de água","Envia a colheita extra ao depósito"][tool_id]
+		task_detail.text = ["Prepara até 1/2/4 canteiros na fileira","Planta até 1/2/4 canteiros na fileira","Capacidade 2/4/8 e rega até 4 canteiros","Colheita extra no depósito e menos esforço"][tool_id]
+	elif tool_id == 1 and task_detail.text == "":
+		task_detail.text = "Semente · %s [Q ou botão direito]" % Farm.CROPS[seed_id]
 	elif tool_id == 2 and task_detail.text == "":
 		task_detail.text = "Água · %d/%d" % [s.water,farm.water_capacity()]
 	task_detail.visible = task_detail.text != ""
@@ -616,19 +626,30 @@ func equip_tool(index: int) -> void:
 	kit_button.icon = art.textures[TOOL_ICONS[index]]
 	kit_button.text = "%s · Nv. %d   [B]" % [TOOL_NAMES[index],levels_in_use[index]]
 
+func cycle_seed(direction: int) -> void:
+	seed_id = posmod(seed_id + direction, Farm.CROPS.size())
+
 func build_wheel_feedback() -> void:
 	base.add_child(wheel_panel)
-	wheel_panel.size = Vector2(108,38)
+	wheel_panel.size = Vector2(148,54)
 	wheel_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wheel_panel.clip_contents = true
-	wheel_panel.add_theme_stylebox_override("panel",box(Color("#344433"),Color("#b99562"),0))
 	for i in 3:
+		var shadow := TextureRect.new()
+		shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		shadow.size = Vector2.ONE * (46 if i == 1 else 30)
+		shadow.modulate = Color(0.05,0.04,0.02,0.72 if i == 1 else 0.45)
+		wheel_panel.add_child(shadow)
+		wheel_shadows.append(shadow)
 		var icon := TextureRect.new()
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.size = Vector2.ONE * (32 if i == 1 else 20)
-		icon.modulate.a = 1.0 if i == 1 else 0.65
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon.size = Vector2.ONE * (46 if i == 1 else 30)
+		icon.modulate = Color.WHITE if i == 1 else Color(1,1,1,0.82)
 		wheel_panel.add_child(icon)
 		wheel_icons.append(icon)
 	wheel_panel.hide()
@@ -642,11 +663,16 @@ func cycle_tool(direction: int, actor: Node2D) -> void:
 	update_wheel_position()
 	wheel_motion = create_tween().set_parallel(true)
 	for i in wheel_icons.size():
+		var tex: Texture2D = art.textures[TOOL_ICONS[posmod(tool_id+i-1,TOOL_NAMES.size())]]
 		var icon := wheel_icons[i]
-		icon.texture = art.textures[TOOL_ICONS[posmod(tool_id+i-1,TOOL_NAMES.size())]]
-		var slot := Vector2(54+(i-1)*34,19)-icon.size/2
-		icon.position = slot+Vector2(direction*14,0)
+		var shadow := wheel_shadows[i]
+		icon.texture = tex
+		shadow.texture = tex
+		var slot := Vector2(74+(i-1)*44,27)-icon.size/2
+		icon.position = slot+Vector2(direction*16,0)
+		shadow.position = icon.position+Vector2(2,2.5)
 		wheel_motion.tween_property(icon,"position",slot,0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		wheel_motion.tween_property(shadow,"position",slot+Vector2(2,2.5),0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	wheel_motion.chain().tween_interval(0.75)
 	wheel_motion.chain().tween_property(wheel_panel,"modulate:a",0.0,0.18)
 	wheel_motion.chain().tween_callback(wheel_panel.hide)
@@ -658,8 +684,8 @@ func update_wheel_position() -> void:
 	if not is_instance_valid(wheel_actor) or page.visible or kit.visible or dialogue.visible or cover.visible:
 		wheel_panel.hide()
 		return
-	var head := wheel_actor.get_global_transform_with_canvas() * Vector2(0,-92)
-	wheel_panel.position = head-Vector2(wheel_panel.size.x/2,wheel_panel.size.y+5)
+	var head := wheel_actor.get_global_transform_with_canvas() * Vector2(0,-94)
+	wheel_panel.position = head-Vector2(wheel_panel.size.x/2,wheel_panel.size.y+4)
 
 func show_recipe(index: int) -> void:
 	current_recipe = clampi(index,0,recipe_index.size()-1)

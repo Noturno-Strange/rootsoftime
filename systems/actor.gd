@@ -16,6 +16,16 @@ var action_time := 0.0
 var held := ""
 var facing_key := ""
 
+func set_villager_style(style_idx: int) -> void:
+	var shifts := [0.22, 0.41, 0.62, 0.78, 0.33]
+	var tints := [Color("#d9e6ff"), Color("#ffe0c8"), Color("#e2f0cb"), Color("#f2d8eb"), Color("#fff0c2")]
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://systems/villager_tint.gdshader")
+	mat.set_shader_parameter("hue_shift", shifts[posmod(style_idx, shifts.size())])
+	var c: Color = tints[posmod(style_idx, tints.size())]
+	mat.set_shader_parameter("tint_a", Vector3(c.r, c.g, c.b))
+	figure.material = mat
+
 func setup(atlas: RefCounted, little: bool = false) -> void:
 	art = atlas
 	child = little
