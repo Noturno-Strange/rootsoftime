@@ -1,0 +1,245 @@
+extends RefCounted
+
+const Survival = preload("res://systems/survival.gd")
+
+const SPAWNS := [
+	{"id": "snake_1", "species": "Jararaca", "sprite": "jararaca", "height": 34.0, "home": Vector2(1280, 620), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
+	{"id": "snake_2", "species": "Jararaca", "sprite": "jararaca", "height": 34.0, "home": Vector2(880, 1460), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
+	{"id": "centipede_1", "species": "Lacraia", "sprite": "lacraia", "height": 28.0, "home": Vector2(1560, 960), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
+	{"id": "centipede_2", "species": "Lacraia", "sprite": "lacraia", "height": 28.0, "home": Vector2(1980, 1520), "radius": 105.0, "speed": 80.0, "hostile": true, "hp": 1},
+	{"id": "jaguar_1", "species": "Onça-pintada", "sprite": "onca", "height": 64.0, "home": Vector2(1520, 1680), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
+	{"id": "prey_1", "species": "Cutia", "sprite": "farm_pig", "height": 30.0, "home": Vector2(980, 920), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
+	{"id": "prey_2", "species": "Ave-da-mata", "sprite": "farm_duck", "height": 28.0, "home": Vector2(1740, 1080), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
+	{"id": "prey_3", "species": "Paca", "sprite": "farm_pig", "height": 32.0, "home": Vector2(620, 1280), "radius": 145.0, "speed": 98.0, "hostile": false, "hp": 1}
+]
+
+const RESPAWN_TIME := 38.0
+const SAFE_ZONES := [
+	[Vector2(450, 520), 210.0],  # Clareira imediata da casa
+	[Vector2(2220, 520), 290.0]  # Aldeia indígena protegida
+]
+
+var entities: Array[Dictionary] = []
+var nodes: Dictionary = {}
+var alert_badges: Dictionary = {}
+
+func build(display: Node2D, art: RefCounted) -> void:
+	entities.clear()
+	nodes.clear()
+	alert_badges.clear()
+	for cfg: Dictionary in SPAWNS:
+		var ent := cfg.duplicate(true)
+		ent["pos"] = cfg.home
+		ent["vel"] = Vector2.ZERO
+		ent["hp_cur"] = int(cfg.hp)
+		ent["respawn_at"] = 0.0
+		ent["cooldown"] = 0.0
+		ent["alert"] = false
+		entities.append(ent)
+
+		var holder := Node2D.new()
+		holder.position = cfg.home
+		display.add_child(holder)
+		holder.add_child(art.ground_shadow(float(cfg.height) * 0.95, maxf(8.0, float(cfg.height) * 0.28)))
+		var spr: Sprite2D = art.sprite(cfg.sprite, float(cfg.height))
+		spr.name = "Sprite"
+		if not bool(cfg.hostile) and cfg.sprite == "farm_pig":
+			spr.modulate = Color("#b87c4c") # Tom castanho-dourado de cutia/paca amazônica
+		holder.add_child(spr)
+
+		var badge := Label.new()
+		badge.text = "!"
+		badge.position = Vector2(-6, -float(cfg.height) - 24.0)
+		badge.add_theme_font_size_override("font_size", 18)
+		badge.add_theme_color_override("font_color", Color("#ff5b45"))
+		badge.add_theme_color_override("font_outline_color", Color("#24120b"))
+		badge.add_theme_constant_override("outline_size", 4)
+		badge.visible = false
+		holder.add_child(badge)
+
+		nodes[cfg.id] = holder
+		alert_badges[cfg.id] = badge
+
+func _in_safe_zone(pt: Vector2, survival: RefCounted, anchors: Dictionary) -> bool:
+	for sz: Array in SAFE_ZONES:
+		if pt.distance_to(sz[0]) < float(sz[1]):
+			return true
+	if survival.near_any_lit_fire(pt, anchors, 185.0):
+		return true
+	return false
+
+func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictionary, indoor_check: Callable) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var now: float = float(survival.state.time)
+	var is_night := preload("res://systems/weather.gd").is_night(now)
+	var detect_mult := 0.75 if survival.life_stage() == 3 else 1.0
+
+	for ent: Dictionary in entities:
+		var id_str: String = ent.id
+		if float(ent.respawn_at) > now:
+			ent.alert = false
+			continue
+		if int(ent.hp_cur) <= 0:
+			ent.hp_cur = int(ent.hp)
+			ent.pos = ent.home
+		ent.cooldown = maxf(0.0, float(ent.cooldown) - dt)
+
+		var pos: Vector2 = ent.pos
+		var home: Vector2 = ent.home
+		var nearest_peer := -1
+		var nearest_dist := 99999.0
+		var nearest_pos := Vector2.ZERO
+		for pid: int in actors:
+			var ppos: Vector2 = actors[pid].position
+			if indoor_check.call("home", ppos): continue
+			var d := pos.distance_to(ppos)
+			if d < nearest_dist:
+				nearest_dist = d
+				nearest_peer = pid
+				nearest_pos = ppos
+
+		var target_vel := Vector2.ZERO
+		var alert_now := false
+
+		if bool(ent.hostile):
+			var aggro_range := (235.0 if ent.species == "Onça-pintada" else 125.0) * (1.22 if is_night else 1.0) * detect_mult
+			if _in_safe_zone(pos, survival, anchors):
+				# Repelled by lit campfire or village/shelter perimeter
+				target_vel = (home - pos).normalized() * float(ent.speed) * 1.25
+			elif nearest_peer != -1 and nearest_dist < aggro_range and not _in_safe_zone(nearest_pos, survival, anchors):
+				alert_now = true
+				var chase_dir := (nearest_pos - pos).normalized()
+				if pos.distance_to(home) < float(ent.radius) * 1.65:
+					target_vel = chase_dir * float(ent.speed)
+				else:
+					target_vel = (home - pos).normalized() * float(ent.speed) * 0.8
+				var bite_reach := 38.0 if ent.species == "Onça-pintada" else 30.0
+				if nearest_dist <= bite_reach and float(ent.cooldown) <= 0.0:
+					ent.cooldown = 3.2
+					var msg: String = survival.apply_hazard_hit(nearest_peer, str(ent.species))
+					events.append({"kind": "bite", "peer": nearest_peer, "species": ent.species, "pos": pos, "message": msg})
+			else:
+				var phase := now * 0.65 + float(id_str.hash() % 17)
+				var patrol := home + Vector2(cos(phase), sin(phase * 0.8)) * (float(ent.radius) * 0.45)
+				if pos.distance_to(patrol) > 8.0:
+					target_vel = (patrol - pos).normalized() * float(ent.speed) * 0.42
+		else:
+			# Prey flees when player gets close
+			var spook_range := 135.0 * detect_mult
+			if nearest_peer != -1 and nearest_dist < spook_range:
+				var flee := (pos - nearest_pos).normalized()
+				var candidate := pos + flee * float(ent.speed) * dt
+				if candidate.distance_to(home) < float(ent.radius) * 1.8:
+					target_vel = flee * float(ent.speed)
+				else:
+					target_vel = (home - pos).normalized() * float(ent.speed) * 0.6
+			else:
+				var pphase := now * 0.55 + float(id_str.hash() % 13)
+				var wander := home + Vector2(sin(pphase), cos(pphase * 0.9)) * (float(ent.radius) * 0.4)
+				if pos.distance_to(wander) > 6.0:
+					target_vel = (wander - pos).normalized() * float(ent.speed) * 0.35
+
+		ent.vel = target_vel
+		ent.pos = (pos + target_vel * dt).clamp(Vector2(110, 210), Vector2(2760, 2060))
+		if not ent.alert and alert_now:
+			events.append({"kind": "alert", "species": ent.species, "pos": ent.pos})
+		ent.alert = alert_now
+
+	sync_visuals(now)
+	return events
+
+func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: RefCounted) -> Dictionary:
+	var dir := aim_dir.normalized() if aim_dir.length() > 0.05 else Vector2.RIGHT
+	var max_range := 230.0 + float(survival.hunt_level() - 1) * 45.0
+	var power := 1 + (1 if survival.life_stage() >= 1 else 0) + (1 if survival.hunt_level() >= 3 else 0)
+	var best_idx := -1
+	var best_dist := max_range
+	var now := float(survival.state.time)
+
+	for i in range(entities.size()):
+		var ent: Dictionary = entities[i]
+		if float(ent.respawn_at) > now: continue
+		var to_ent: Vector2 = Vector2(ent.pos) - origin
+		var d := to_ent.length()
+		if d > best_dist or d < 8.0: continue
+		var align := dir.dot(to_ent / d)
+		if align < 0.55 and d > 52.0: continue
+		best_dist = d
+		best_idx = i
+
+	survival.spend_stamina(shooter_id, 6.0)
+	if best_idx < 0:
+		return {"hit": false, "end": origin + dir * max_range, "message": "Flecha disparada na mata."}
+
+	var target_ent: Dictionary = entities[best_idx]
+	var hit_pos: Vector2 = target_ent.pos
+	# Children cannot defeat adult jaguars head-on; shot scares it briefly
+	if target_ent.species == "Onça-pintada" and survival.life_stage() == 0:
+		target_ent.pos = Vector2(target_ent.pos) + dir * 48.0
+		target_ent.cooldown = 2.0
+		survival.discover("Onça-pintada")
+		return {
+			"hit": true,
+			"end": hit_pos,
+			"message": "A onça é forte demais para uma criança! Ela recuou — corra para a fogueira!"
+		}
+
+	target_ent.hp_cur = int(target_ent.hp_cur) - power
+	if int(target_ent.hp_cur) > 0:
+		target_ent.pos = Vector2(target_ent.pos) + dir * 28.0
+		return {"hit": true, "end": hit_pos, "message": "%s atingida! Mais um disparo firme!" % target_ent.species}
+
+	target_ent.respawn_at = now + RESPAWN_TIME
+	target_ent.alert = false
+	survival.state.hunt_xp = int(survival.state.get("hunt_xp", 0)) + (3 if bool(target_ent.hostile) else 2)
+	survival.discover(str(target_ent.species))
+	var gained := ""
+	if not bool(target_ent.hostile):
+		if survival.hands.get(shooter_id, "") == "":
+			survival.hands[shooter_id] = "Carne de caça"
+			if survival.hunt_level() >= 2: survival.state.special_hands[shooter_id] = true
+			else: survival.state.special_hands.erase(shooter_id)
+			gained = " · Carne de caça no cesto!"
+		else:
+			survival.state.storage.append("Carne de caça")
+			gained = " · Carne de caça enviada ao cesto-baú!"
+	sync_visuals(now)
+	return {
+		"hit": true,
+		"end": hit_pos,
+		"killed": true,
+		"message": ("Perigo afastado (%s)!" if bool(target_ent.hostile) else "Caça bem-sucedida (%s)!" ) % target_ent.species + gained
+	}
+
+func serialize_net() -> Array:
+	var out := []
+	for ent: Dictionary in entities:
+		out.append([ent.pos, ent.vel, float(ent.respawn_at), bool(ent.alert)])
+	return out
+
+func apply_net(snapshot: Array, now: float) -> void:
+	for i in range(mini(entities.size(), snapshot.size())):
+		var row: Array = snapshot[i]
+		entities[i].pos = row[0]
+		entities[i].vel = row[1]
+		entities[i].respawn_at = row[2]
+		entities[i].alert = row[3]
+	sync_visuals(now)
+
+func sync_visuals(now: float) -> void:
+	for ent: Dictionary in entities:
+		var holder: Node2D = nodes.get(ent.id)
+		if not holder: continue
+		var alive := float(ent.respawn_at) <= now
+		holder.visible = alive
+		if not alive: continue
+		holder.position = ent.pos
+		var spr := holder.get_node("Sprite") as Sprite2D
+		var vel: Vector2 = ent.vel
+		if absf(vel.x) > 3.0:
+			spr.flip_h = vel.x > 0.0 if ent.sprite == "onca" else vel.x < 0.0
+		var moving := vel.length() > 6.0
+		spr.position.y = -absf(sin(now * 9.0)) * 2.2 if moving else 0.0
+		var badge: Label = alert_badges.get(ent.id)
+		if badge:
+			badge.visible = bool(ent.alert)

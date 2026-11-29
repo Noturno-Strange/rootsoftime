@@ -1,194 +1,50 @@
 {
-  "mill": {
-    "Milho": [
-      "Fubá",
-      4
-    ],
-    "Café torrado": [
-      "Pó de café",
-      3
-    ]
-  },
-  "press": {
-    "Massa ralada": [
-      "Massa prensada",
-      4
-    ],
-    "Limão": [
-      "Sumo de limão",
-      3
-    ],
-    "Acerola": [
-      "Suco de acerola",
-      3
-    ],
-    "Uva": [
-      "Suco de uva",
-      3
-    ],
-    "Jabuticaba": [
-      "Suco de jabuticaba",
-      4
-    ],
-    "Leite": [
-      "Queijo fresco",
-      4
-    ]
-  },
-  "stove": {
-    "Fubá": [
-      "Angu",
-      6
-    ],
-    "Milho": [
-      "Milho cozido",
-      5
-    ],
-    "Mandioca": [
-      "Mandioca cozida",
-      6
-    ],
-    "Feijão": [
-      "Feijão de panela",
-      6
-    ],
-    "Arroz": [
-      "Arroz branco",
-      5
-    ],
-    "Manga": [
-      "Doce de manga",
-      5
-    ],
-    "Massa peneirada": [
-      "Farinha de mandioca",
-      6
-    ],
-    "Leite com manga": [
-      "Creme de manga",
-      6
-    ],
-    "Arroz e feijão": [
-      "Baião da vila",
-      6
-    ],
-    "Arroz cru com pequi": [
-      "Arroz com pequi",
-      7
-    ],
-    "Suco de acerola": [
-      "Geleia de acerola",
-      7
-    ],
-    "Leite com acerola": [
-      "Creme de acerola",
-      6
-    ],
-    "Uva": [
-      "Compota de uva",
-      6
-    ],
-    "Suco de uva": [
-      "Geleia de uva",
-      7
-    ],
-    "Jabuticaba": [
-      "Calda de jabuticaba",
-      5
-    ],
-    "Suco de jabuticaba": [
-      "Geleia de jabuticaba",
-      7
-    ],
-    "Pó de café": [
-      "Café coado",
-      4
-    ],
-    "Arroz com leite cru": [
-      "Arroz de leite",
-      6
-    ],
-    "Mistura de café e fubá": [
-      "Creme de café",
-      6
-    ],
-    "Milho com leite cru": [
-      "Canjica",
-      6
-    ],
-    "Traíra": [
-      "Peixada da vila",
-      6
-    ],
-    "Pintado": [
-      "Peixada da vila",
-      6
-    ]
+  "campfire": {
+    "Tambaqui": ["Peixe moqueado", 4],
+    "Tucunaré": ["Peixe moqueado", 4],
+    "Pirarucu": ["Peixe moqueado", 5],
+    "Piranha": ["Peixe moqueado", 3],
+    "Carne de caça": ["Caça moqueada", 5],
+    "Mandioca": ["Macaxeira assada", 4],
+    "Castanha-do-pará": ["Castanha torrada", 3],
+    "Copaíba": ["Bálsamo de copaíba", 3],
+    "Andiroba": ["Chá antiveneno", 3],
+    "Jambu": ["Chá antiveneno", 3],
+    "Capim-santo": ["Infusão calmante", 3]
   },
   "wash": {
-    "Mandioca": [
-      "Mandioca lavada",
-      2
-    ]
+    "Mandioca": ["Mandioca lavada", 2]
   },
   "grater": {
-    "Mandioca lavada": [
-      "Massa ralada",
-      3
-    ],
-    "Milho": [
-      "Massa de milho",
-      3
-    ]
+    "Mandioca lavada": ["Massa de mandioca", 3],
+    "Guaraná": ["Pó de guaraná", 3]
+  },
+  "press": {
+    "Massa de mandioca": ["Massa prensada", 4],
+    "Açaí": ["Polpa de açaí", 3],
+    "Cupuaçu": ["Polpa de cupuaçu", 3]
   },
   "sieve": {
-    "Massa prensada": [
-      "Massa peneirada",
-      3
-    ]
-  },
-  "oven": {
-    "Massa de broa": [
-      "Broa de milho",
-      7
-    ],
-    "Massa de milho": [
-      "Pamonha",
-      6
-    ]
+    "Massa prensada": ["Goma peneirada", 3]
   },
   "pan": {
-    "Ovos": [
-      "Ovos mexidos",
-      4
-    ],
-    "Leite": [
-      "Leite quente",
-      4
-    ],
-    "Massa peneirada": [
-      "Beiju",
-      4
-    ],
-    "Café em coco": [
-      "Café torrado",
-      5
-    ],
-    "Leite com infusão de café": [
-      "Café com leite",
-      3
-    ],
-    "Queijo fresco": [
-      "Queijo assado",
-      4
-    ],
-    "Lambari": [
-      "Peixe assado",
-      4
-    ],
-    "Tilápia": [
-      "Peixe assado",
-      5
-    ]
+    "Goma peneirada": ["Beiju de folha", 4],
+    "Castanha-do-pará": ["Castanha torrada", 3],
+    "Tambaqui": ["Peixe moqueado", 3],
+    "Tucunaré": ["Peixe moqueado", 3]
+  },
+  "stove": {
+    "Goma peneirada": ["Farinha d'água", 5],
+    "Massa de mandioca": ["Tucupi fervido", 5],
+    "Base de tacacá": ["Tacacá", 6],
+    "Peixe temperado": ["Caldeirada de tambaqui", 6],
+    "Polpa de cupuaçu": ["Creme de cupuaçu", 5],
+    "Pó de guaraná": ["Elixir de guaraná", 4],
+    "Ervas de cura": ["Antídoto da floresta", 5]
+  },
+  "oven": {
+    "Carne de caça": ["Caça moqueada", 5],
+    "Pirarucu": ["Pirarucu na brasa", 6],
+    "Mandioca": ["Macaxeira assada", 4]
   }
 }

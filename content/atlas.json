@@ -2350,5 +2350,159 @@
     1135,
     80,
     262
+  ],
+  "campfire_lit": [
+    "amazon_props",
+    34,
+    41,
+    307,
+    219
+  ],
+  "campfire_unlit": [
+    "amazon_props",
+    390,
+    65,
+    307,
+    195
+  ],
+  "firewood": [
+    "amazon_props",
+    746,
+    41,
+    251,
+    199
+  ],
+  "breu_resin": [
+    "amazon_props",
+    754,
+    293,
+    239,
+    153
+  ],
+  "jararaca": [
+    "amazon_props",
+    29,
+    406,
+    313,
+    266
+  ],
+  "lacraia": [
+    "amazon_props",
+    424,
+    379,
+    227,
+    310
+  ],
+  "shelter_bundle": [
+    "amazon_props",
+    750,
+    502,
+    244,
+    218
+  ],
+  "onca": [
+    "amazon_props",
+    393,
+    734,
+    349,
+    270
+  ],
+  "hunting_bow": [
+    "amazon_props",
+    726,
+    727,
+    274,
+    263
+  ],
+  "acai_bunch": [
+    "amazon_foods",
+    30,
+    37,
+    280,
+    281
+  ],
+  "cupuacu_fruit": [
+    "amazon_foods",
+    368,
+    44,
+    296,
+    257
+  ],
+  "castanha_pod": [
+    "amazon_foods",
+    708,
+    54,
+    288,
+    245
+  ],
+  "tacaca_bowl": [
+    "amazon_foods",
+    37,
+    389,
+    277,
+    256
+  ],
+  "acai_bowl": [
+    "amazon_foods",
+    366,
+    401,
+    300,
+    246
+  ],
+  "guarana_fruit": [
+    "amazon_foods",
+    709,
+    401,
+    281,
+    220
+  ],
+  "caldeirada_bowl": [
+    "amazon_foods",
+    36,
+    716,
+    293,
+    258
+  ],
+  "moquem_fish": [
+    "amazon_foods",
+    350,
+    701,
+    399,
+    287
+  ],
+  "antidote_pot": [
+    "amazon_foods",
+    761,
+    732,
+    218,
+    251
+  ],
+  "cabin_ruin": [
+    "amazon_shelter",
+    51,
+    32,
+    464,
+    374
+  ],
+  "cabin_restored": [
+    "amazon_shelter",
+    558,
+    32,
+    418,
+    387
+  ],
+  "acai_tree": [
+    "amazon_shelter",
+    90,
+    452,
+    363,
+    534
+  ],
+  "castanha_tree": [
+    "amazon_shelter",
+    508,
+    456,
+    489,
+    537
   ]
 }

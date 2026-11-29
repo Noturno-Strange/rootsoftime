@@ -1,15 +1,15 @@
 extends RefCounted
 var clips: Dictionary = {}
 
-const KEYS := ["wood","grain","water","meal","bird","coin","mill","step","unlock","care","voice","harvest","hoe","seed","sizzle","herb","heal","tool","blocked","fish","confirm","fail","discover","chop","animal","faint","festival","bell"]
-const FREQS := {"wood":165.0,"grain":430.0,"water":780.0,"meal":530.0,"bird":2100.0,"coin":1080.0,"mill":95.0,"step":72.0,"unlock":392.0,"care":440.0,"voice":235.0,"harvest":540.0,"hoe":128.0,"seed":620.0,"sizzle":880.0,"herb":660.0,"heal":330.0,"tool":740.0,"blocked":140.0,"fish":490.0,"confirm":523.25,"fail":165.0,"discover":587.33,"chop":145.0,"animal":310.0,"faint":220.0,"festival":523.25,"bell":698.46}
+const KEYS := ["wood","grain","water","meal","bird","coin","mill","step","unlock","care","voice","harvest","hoe","seed","sizzle","herb","heal","tool","blocked","fish","confirm","fail","discover","chop","animal","faint","festival","bell","fire","hiss","bow","hurt"]
+const FREQS := {"wood":165.0,"grain":430.0,"water":780.0,"meal":530.0,"bird":2100.0,"coin":1080.0,"mill":95.0,"step":72.0,"unlock":392.0,"care":440.0,"voice":235.0,"harvest":540.0,"hoe":128.0,"seed":620.0,"sizzle":880.0,"herb":660.0,"heal":330.0,"tool":740.0,"blocked":140.0,"fish":490.0,"confirm":523.25,"fail":165.0,"discover":587.33,"chop":145.0,"animal":310.0,"faint":220.0,"festival":523.25,"bell":698.46,"fire":280.0,"hiss":1650.0,"bow":360.0,"hurt":190.0}
 
 func _init() -> void:
 	for key: String in KEYS:
 		var data := PackedByteArray()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = key.hash()
-		var duration := 0.16 if key in ["tool","step","blocked","chop"] else (0.95 if key == "bell" else (0.55 if key in ["unlock","heal","discover","festival","faint"] else 0.36))
+		var duration := 0.16 if key in ["tool","step","blocked","chop","bow"] else (0.95 if key == "bell" else (0.55 if key in ["unlock","heal","discover","festival","faint"] else 0.36))
 		var samples := int(22050 * duration)
 		data.resize(samples * 2)
 		var f: float = FREQS[key]
@@ -20,6 +20,14 @@ func _init() -> void:
 			if key == "bell":
 				var strike := fmod(t, 0.42)
 				tone = (sin(TAU * f * strike) + 0.52 * sin(TAU * f * 2.01 * strike) + 0.25 * sin(TAU * f * 2.98 * strike)) * exp(-strike * 5.2)
+			elif key == "fire":
+				tone = rng.randf_range(-0.85, 0.85) * exp(-fmod(t, 0.06) * 24.0) + 0.35 * sin(TAU * 185.0 * t)
+			elif key == "hiss":
+				tone = rng.randf_range(-0.9, 0.9) * (0.6 + 0.4 * sin(t * 48.0)) + 0.25 * sin(TAU * 1950.0 * t)
+			elif key == "bow":
+				tone = sin(TAU * (480.0 * exp(-t * 9.0)) * t) * 0.85 + rng.randf_range(-0.35, 0.35) * exp(-t * 26.0)
+			elif key == "hurt":
+				tone = sin(TAU * maxf(110.0, 290.0 - t * 420.0) * t) + rng.randf_range(-0.3, 0.3) * exp(-t * 18.0)
 			elif key == "coin":
 				tone = sin(TAU * (987.77 if t < 0.085 else 1480.0) * t) + 0.3 * sin(TAU * (1975.5 if t >= 0.085 else 1318.5) * t)
 			elif key == "step":
@@ -49,7 +57,7 @@ func _init() -> void:
 				tone = sin(TAU * f * ratio * t) * exp(-fmod(t, 0.11) * 10.0) + 0.28 * sin(TAU * f * 2.0 * t)
 			elif key == "voice":
 				tone = 0.6 * sin(TAU * (f * t + 0.2 * sin(t * 22.0))) * (1.0 + sin(t * 40.0)) * 0.5
-			var decay := 18.0 if key in ["tool","blocked","step","chop"] else (1.8 if key == "bell" else 10.5)
+			var decay := 18.0 if key in ["tool","blocked","step","chop","bow"] else (1.8 if key == "bell" else 10.5)
 			var value := (tone + noise) * exp(-t * decay) * minf(t * 220.0, 1.0) * 0.36
 			data.encode_s16(i * 2, clampi(roundi(value * 23000.0), -32768, 32767))
 		var wav := AudioStreamWAV.new()
