@@ -4,17 +4,17 @@ const HOME_INDOOR := ["stove","table","tray","pan","mix","bed"]
 const HOME_ROOM_ORIGIN := Vector2(3600, 820)
 const HOME_ENTRY := Vector2(3600, 778)
 const HOME_PORCH := Vector2(353, 398)
-const HOME_FLOOR_RECT := Rect2(3300, 605, 612, 197)
+const HOME_FLOOR_RECT := Rect2(3195, 612, 810, 188)
 const SITES := {
 	"well":[Vector2(867,616),"well",115,34], "warehouse":[Vector2(1300,800),"warehouse",187,95],
 	"home":[Vector2(365,375),"home",315,170], "mill":[Vector2(765,330),"mill",205,104],
-	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(3440,668),"stove",100,50],
-	"table":[Vector2(3700,762),"table",72,42],
-	"tray":[Vector2(3828,765),"shared_table",70,46], "storage":[Vector2(698,534),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
+	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(3335,668),"stove",104,48],
+	"table":[Vector2(3742,756),"table",76,42],
+	"tray":[Vector2(3885,766),"shared_table",72,44], "storage":[Vector2(698,534),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
 	"wash":[Vector2(591,381),"wash",65,29], "grater":[Vector2(683,397),"grater",66,28],
 	"sieve":[Vector2(979,362),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
-	"pan":[Vector2(3395,752),"iron_griddle",76,40], "mix":[Vector2(3502,752),"kneading_bench",72,34],
-	"bed":[Vector2(3783,676),"bed",106,58],
+	"pan":[Vector2(3290,742),"iron_griddle",78,38], "mix":[Vector2(3422,748),"kneading_bench",76,32],
+	"bed":[Vector2(3832,678),"bed",110,54],
 	"hen":[Vector2(1024,522),"hen",34,8], "cow":[Vector2(1130,787),"cow",73,38],
 	"orchard":[Vector2(1200,586),"mango",196,24]
 }
@@ -106,7 +106,7 @@ func building(key: String, d: Array) -> Node2D:
 		soil_layer.add_child(skybox)
 		inside.position = HOME_ROOM_ORIGIN
 		inside.z_index = -1
-		var room: Sprite2D = art.sprite("house_room", 440)
+		var room: Sprite2D = art.sprite("house_room", 400)
 		inside.add_child(room)
 		var mat := Polygon2D.new()
 		mat.color = Color("#8f4b32")
@@ -114,18 +114,18 @@ func building(key: String, d: Array) -> Node2D:
 		mat.polygon = PackedVector2Array([Vector2(-32, -8), Vector2(32, -8), Vector2(32, 8), Vector2(-32, 8)])
 		inside.add_child(mat)
 		for piece: Array in [
-			[Vector2(3605, 624), 300.0, 26.0],   # Rodapé da parede do fundo
-			[Vector2(3625, 640), 80.0, 16.0],    # Base do armário pintado
-			[Vector2(3438, 812), 138.0, 12.0],
-			[Vector2(3762, 812), 138.0, 12.0],
-			[Vector2(3600, 826), 42.0, 10.0]]:
+			[Vector2(3600, 618), 310.0, 24.0],   # Rodapé da parede do fundo
+			[Vector2(3627, 636), 82.0, 18.0],    # Base do armário pintado
+			[Vector2(3395, 810), 175.0, 12.0],
+			[Vector2(3805, 810), 175.0, 12.0],
+			[Vector2(3600, 824), 42.0, 10.0]]:
 			var wall := Node2D.new()
 			wall.position = piece[0]
 			display.add_child(wall)
 			obstacle(wall, piece[1], piece[2])
 		for side_poly: PackedVector2Array in [
-			PackedVector2Array([Vector2(3200, 590), Vector2(3372, 590), Vector2(3372, 611), Vector2(3306, 800), Vector2(3200, 800)]),
-			PackedVector2Array([Vector2(3838, 590), Vector2(4000, 590), Vector2(4000, 800), Vector2(3904, 800), Vector2(3838, 611)])]:
+			PackedVector2Array([Vector2(3100, 580), Vector2(3304, 580), Vector2(3304, 612), Vector2(3192, 830), Vector2(3100, 830)]),
+			PackedVector2Array([Vector2(3893, 580), Vector2(4100, 580), Vector2(4100, 830), Vector2(4007, 830), Vector2(3893, 612)])]:
 			var sbody := StaticBody2D.new()
 			var scol := CollisionPolygon2D.new()
 			scol.polygon = side_poly

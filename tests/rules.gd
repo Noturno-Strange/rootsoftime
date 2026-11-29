@@ -114,9 +114,9 @@ func run() -> void:
 	check(not village.perform(1,"stove") and village.land.nearest(player.position) != "stove", "Fogão interno inacessível do lado de fora")
 	player.position = village.land.anchors.stove
 	check(village.land.inside_building("home",player.position) and village.land.nearest(player.position) == "stove", "Fogão acessível dentro de casa")
-	check(player.test_move(Transform2D(0, Vector2(3600, 658)), Vector2(0, -24)), "Parede do fundo impede subir na decoração")
-	check(player.test_move(Transform2D(0, Vector2(3360, 700)), Vector2(-32, 0)), "Parede lateral esquerda bloqueia passagem")
-	check(player.test_move(Transform2D(0, Vector2(3855, 715)), Vector2(32, 0)), "Parede lateral direita bloqueia passagem")
+	check(player.test_move(Transform2D(0, Vector2(3600, 648)), Vector2(0, -32)), "Parede do fundo impede subir na decoração")
+	check(player.test_move(Transform2D(0, Vector2(3270, 700)), Vector2(-32, 0)), "Parede lateral esquerda bloqueia passagem")
+	check(player.test_move(Transform2D(0, Vector2(3940, 715)), Vector2(32, 0)), "Parede lateral direita bloqueia passagem")
 	player.appearance = 1
 	player.activity = "hoe"
 	player.action_time = 0.45
