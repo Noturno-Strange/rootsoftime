@@ -9,18 +9,18 @@ const SITES := {
 	"well":[Vector2(867,616),"well",115,34], "warehouse":[Vector2(1300,800),"warehouse",187,95],
 	"home":[Vector2(365,375),"home",315,170], "mill":[Vector2(765,330),"mill",205,104],
 	"school":[Vector2(1245,311),"school",289,181], "stove":[Vector2(3335,668),"stove",104,48],
-	"table":[Vector2(3742,756),"table",76,42],
-	"tray":[Vector2(3885,766),"shared_table",72,44], "storage":[Vector2(698,534),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
+	"table":[Vector2(3742,756),"table",84,44],
+	"tray":[Vector2(3882,766),"shared_table",78,46], "storage":[Vector2(548,442),"chest",56,30], "press":[Vector2(887,358),"press",88,28],
 	"wash":[Vector2(591,381),"wash",65,29], "grater":[Vector2(683,397),"grater",66,28],
-	"sieve":[Vector2(979,362),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
+	"sieve":[Vector2(965,376),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
 	"pan":[Vector2(3290,742),"iron_griddle",78,38], "mix":[Vector2(3422,748),"kneading_bench",76,32],
 	"bed":[Vector2(3832,678),"bed",110,54],
-	"diary":[Vector2(3726,636),"home_diary",28,10],
+	"diary":[Vector2(3722,650),"home_diary",52,18],
 	"hen":[Vector2(1024,522),"hen",34,8], "cow":[Vector2(1130,787),"cow",73,38],
 	"orchard":[Vector2(1200,586),"mango",196,24],
-	"compost":[Vector2(478,512),"basket",30,14],
-	"builder":[Vector2(932,1268),"board",63,22],
-	"tackle":[Vector2(2018,1282),"fishing_rod",46,14]
+	"compost":[Vector2(358,568),"compost_bin",46,18],
+	"builder":[Vector2(936,1278),"board",63,22],
+	"tackle":[Vector2(2044,1280),"fishing_rod",38,10]
 }
 const SPAWN := Vector2(457,674)
 const CHILD_HOME := Vector2(353,395)
@@ -85,9 +85,9 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0) -> Node2D
 		node.add_child(foundation)
 	elif art.textures.has(key+"_contact"):
 		var shade: Sprite2D = art.sprite(key+"_contact",height*0.5)
-		shade.position = pos + Vector2(0,height*0.16)
+		shade.position = pos + Vector2(height*0.03,height*0.14)
 		soil_layer.add_child(shade)
-	else:
+	elif key != "fishing_rod":
 		node.add_child(art.ground_shadow(sprite_width*0.98,maxf(8,height*0.25)))
 	var illustration: Sprite2D = art.sprite(key,height)
 	node.add_child(illustration)
@@ -384,23 +384,23 @@ func build_fair() -> void:
 	display.add_child(pier_node)
 	visuals["pier"] = pier_node
 	anchors["pier"] = pier_node.position
-	# Bandeirinhas de festival na praça e feira (visíveis apenas em dias festivos).
-	for fpos: Vector2 in [Vector2(515, 505), Vector2(735, 505), Vector2(1245, 1135), Vector2(1625, 1135)]:
-		var flag := place("festival_bunting", fpos, 68, 8)
+	# Bandeirinhas de festival enquadrando a praça e a feira sem obstruir caminhos.
+	for fpos: Vector2 in [Vector2(495, 412), Vector2(915, 425), Vector2(1140, 1138), Vector2(1745, 1138)]:
+		var flag := place("festival_bunting", fpos, 64, 8)
 		flag.visible = false
 		festival_nodes.append(flag)
-	place("coop",Vector2(592,1482),92,38)
+	place("coop",Vector2(592,1472),92,38)
 	for site: Array in [
-		["farm_cat",Vector2(785,1460),33], ["farm_hen",Vector2(627,1510),36], ["farm_pig",Vector2(413,1502),51],
-		["farm_duck",Vector2(520,1468),34], ["farm_goat",Vector2(485,1535),52], ["farm_sheep",Vector2(705,1525),50]]:
+		["farm_cat",Vector2(792,1465),30], ["farm_hen",Vector2(635,1508),34], ["farm_pig",Vector2(405,1502),44],
+		["farm_duck",Vector2(512,1472),30], ["farm_goat",Vector2(482,1528),48], ["farm_sheep",Vector2(716,1522),46]]:
 		var key: String = site[0]
 		animals[key] = place(key,site[1],site[2])
 		anchors[key] = site[1]+Vector2(0,12)
-		animal_baskets[key] = place("basket",site[1]+Vector2(-24,0),20)
-	fenceline(Vector2(335,1562),4)
-	fenceline(Vector2(642,1565),5)
+		animal_baskets[key] = place("basket",site[1]+Vector2(-24,0),18)
+	fenceline(Vector2(335,1566),4)
+	fenceline(Vector2(642,1566),5)
 	# Bosques cultivados nas áreas gramadas fora da estrada central.
-	for row: Array in [["vinhedo","vine",Vector2(360,1740),85,32],["jabuticabal","jabuti_tree",Vector2(855,1745),144,13],["cafezal","coffee_bush",Vector2(1665,1745),86,16]]:
+	for row: Array in [["vinhedo","vine",Vector2(360,1740),85,32],["jabuticabal","jabuti_tree",Vector2(855,1745),144,13],["cafezal","coffee_bush",Vector2(1465,1752),86,16]]:
 		var origin: Vector2 = row[2]
 		for i in 6:
 			var foot := origin+Vector2((i%3)*132+(i/3)*26+10*sin(i*1.7),(i/3)*120+11*cos(i*2.3))
@@ -488,13 +488,13 @@ func build_orchard() -> void:
 		display.add_child(fruit)
 		dropped[key] = fruit
 		anchors[key] = spots[key]
-	var herb_spots := {"herb_cidreira":Vector2(2180,520),"herb_camomila":Vector2(2285,585),"herb_alecrim":Vector2(2040,620)}
+	var herb_spots := {"herb_cidreira":Vector2(2190,472),"herb_camomila":Vector2(2362,565),"herb_alecrim":Vector2(1940,632)}
 	for key: String in herb_spots:
-		var shade: Sprite2D = art.ground_shadow(24,9)
+		var shade: Sprite2D = art.ground_shadow(16,6)
 		shade.position = herb_spots[key] - Vector2(0,2)
 		soil_layer.add_child(shade)
 		herb_shadows[key] = shade
-		var herb: Sprite2D = art.sprite(key, 32)
+		var herb: Sprite2D = art.sprite(key, 30)
 		herb.position = herb_spots[key]
 		display.add_child(herb)
 		herbs_visuals[key] = herb
