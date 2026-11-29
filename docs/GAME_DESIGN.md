@@ -1633,3 +1633,19 @@ Roots of Time deverá transmitir a beleza das pequenas coisas, o valor das tradi
 Priorizar sempre uma experiência menor, bonita e extremamente bem executada em vez de um projeto gigantesco com funcionalidades superficiais.
 
 **Roots of Time — From the land to the table, from tradition to eternity.**
+
+## 50. Evolução sistêmica e regras integradas (v0.0.38)
+
+Mantendo todas as ações artesanais no cenário, a autoridade do anfitrião e a simplicidade técnica:
+
+- **Estações, Clima e Cultivos Sazonais:** Ciclo de 4 estações de 7 dias cada (`Verão`, `Outono`, `Inverno`, `Primavera`), com climas perceptíveis no cenário e na HUD (`Sol`, `Chuva`, `Estiagem`, `Frio`). Canteiros sem água aguardam irrigação; sementes fora da estação favorável secam ao virar do dia se plantadas no período impróprio (ex.: `Milho` e `Arroz` não vingam no `Inverno`, `Feijão` não vinga na estiagem extrema do `Verão` avançado apenas se já semeado fora da época — preservando `Verão` inicial receptivo às 4 culturas base).
+- **Energia Permanente, Cansaço e Desmaio:** A disposição máxima inicial (`energy_max = 10`) pode ser ampliada permanentemente (até `20`) com o **Tônico de Raiz** do Pajé ou marcos da fazenda. Trabalhar exausto além do limite causa **desmaio**, avançando o relógio para `06:30` da manhã seguinte.
+- **Experiência de Ferramentas e Agricultura:** Cada colheita, preparo de solo, rega ou pesca acumula experiência (`farm_xp`, `tool_xp`, `rod_xp`), aumentando o rendimento de colheita, descontos nas melhorias do galpão e capturas melhores.
+- **Pesca no Açude da Vila:** Novo açude ao sudeste com píer físico e vara de pescar evoluível (Nv. 1–3). Espécies brasileiras: `Lambari`, `Tilápia`, `Traíra` e captura especial `Pintado`, utilizáveis na culinária (`Peixe assado`, `Peixada da vila`) ou vendáveis na feira.
+- **Pecuária Ampliada e Cuidados:** Além de gato, galinha e porco, a ampliação da criação libera **pato**, **cabra** (`Leite` de cabra / `Queijo fresco`) e **ovelha** (`Lã`). Alimentar e cuidar eleva afeição (produção ★ ou dupla); deixar no mau tempo sem abrigo/cuidado reduz afeição e pode causar adoecimento simples, curável com erva/cuidado.
+- **Culinária, Processamento e Desperdício:** Inclusão de `Queijo fresco` (prensa com leite), `Queijo assado` (chapa), `Canjica` (bancada + fogão), `Peixe assado` e `Peixada da vila`. Tentar forçar mistura incompatível na bancada desperdiça os ingredientes em `Mistura desandada` (tratada como refugo/lixo).
+- **Relacionamentos, Afeição, Lixo e Família:** Corações de afeição (`0–10`) para os moradores. Entregar presentes no cenário aumenta a afeição (com corações visuais); descartar lixo/refugo na vila reduz a amizade. Em alta afeição (`>= 8` corações), o jogador pode firmar casamento com morador elegível na praça/casa e celebrar a ampliação da família preservando a rotina escolar das crianças.
+- **Construções, Comércio e Festivais:** Ampliações físicas/comunitárias (`house_tier`, `coop_tier`, `mill_tier`) além dos 3 setores de terra e do banco da praça; pedidos especiais de padaria/mercearia/peixaria/cooperativa integrados às bancas da feira e calendário sazonal com **Festa Junina**, **Feira Rural**, **Festa da Colheita** e **Festa das Flores** (com bandeirinhas na praça e música alegre).
+- **Diário da Casa e Caderno Completo:** Diário físico sobre a cômoda dentro da casa para salvamento manual em disco (`user://vila.save`, substituindo o conceito de Memory Card de PlayStation pela persistência nativa em Linux/Windows), além de abas no Caderno para Estatísticas, Animais, Relacionamentos, Vendas, Calendário e Receitas.
+- **Limitações registradas:** Sistema de cavalo dedicado ainda não implementado nesta versão; áudios sazonais e de pesca usam síntese procedural nativa em `sound.gd` / `ambience.gd`.
+

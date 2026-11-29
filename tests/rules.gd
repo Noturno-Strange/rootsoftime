@@ -257,6 +257,21 @@ func run() -> void:
 
 # Reproduz as ações disponíveis na vila, sempre com um único cesto.
 func make_product(farm: Farm, product: String) -> bool:
+	if product in Farm.FISH_SPECIES:
+		if product in ["Traíra", "Pintado"]: farm.state.rod_level = 2
+		if product == "Traíra":
+			farm.state.rod_xp = maxi(5, int(farm.state.rod_xp))
+			while int(farm.state.rod_xp + int(farm.state.time)) % 10 < 5:
+				farm.tick(1.0)
+		if farm.act(1, "pier").is_empty(): return false
+		farm.tick(2.1)
+		if product == "Pintado":
+			farm.state.rod_xp = 6
+			while int(farm.state.rod_xp + int(farm.state.time)) % 10 < 6:
+				farm.tick(1.0)
+			farm.act(1, "pier")
+		farm.tick(4.0)
+		return not farm.act(1, "pier").is_empty() and farm.hands.get(1, "") == product
 	if product in Farm.CROPS:
 		var key := "plot%d" % Farm.CROPS.find(product)
 		if farm.state.water == 0: farm.act(1,"well",2)
@@ -288,9 +303,10 @@ func make_product(farm: Farm, product: String) -> bool:
 		for ingredient: String in farm.recipes[station]:
 			var recipe: Array = farm.recipes[station][ingredient]
 			if recipe[0] != product: continue
-			if not make_product(farm,ingredient) or farm.act(1,station).is_empty(): return false
+			if not make_product(farm,ingredient) or farm.act(1,station).is_empty(): continue
 			farm.tick(float(recipe[1])+0.1)
-			return not farm.act(1,station).is_empty() and farm.hands[1] == product
+			if not farm.act(1,station).is_empty() and farm.hands[1] == product:
+				return true
 	return false
 
 func check_progression() -> void:
@@ -303,6 +319,8 @@ func check_progression() -> void:
 		for dish: String in Farm.ORDERS:
 			var quota := int(market.state.quota)
 			for unit in quota:
+				if market.unwell(1): market.act(1, "bed")
+				if market.state.time >= 14.0 * 720.0: market.state.time = 10.0
 				check(make_product(market,dish) and not market.act(1,"market").is_empty(),"Entregar "+dish)
 		check(market.state.feasts == 1,"Festa após ciclo de encomendas")
 		check(not market.act(1,"market").is_empty() and market.state.upgrade,"Restaurar banco com as vendas")
@@ -415,3 +433,58 @@ func check_south() -> void:
 		for item: String in Farm.OFFERS[stall]:
 			farm.hands[1] = item
 			check(not farm.act(1,stall).is_empty() and farm.hands[1] == "","Vender "+item)
+	check_expanded_systems()
+
+func check_expanded_systems() -> void:
+	const Weather = preload("res://systems/weather.gd")
+	var f := Farm.new()
+	# Estações, clima e perda fora da estação (Inverno = dia 14 -> time = 14 * 720)
+	f.state.time = 14.0 * 720.0
+	check(Weather.season_name(f.state.time) == "Inverno" and Weather.climate_kind(f.state.time) == "Frio", "Estação de Inverno e clima frio")
+	f.state.plots[0].stage = 1
+	var out_msg := f.act(1, "plot0", 1, 0)
+	check("Fora da estação" in out_msg and f.state.plots[0].stage == 0, "Plantar milho fora da estação perde o cultivo")
+	# Energia permanente e desmaio
+	f.state.coins = 50
+	check("Fôlego permanente" in f.act(1, "healer") and f.get_energy_max() == 12, "Tônico de raiz amplia energia máxima permanentemente")
+	f.state.effort[1] = 13
+	f.tick(35)
+	var before_day := Weather.day_index(f.state.time)
+	check("desmaiou" in f.act(1, "lime_drop") and Weather.day_index(f.state.time) > before_day, "Trabalhar além do limite causa desmaio até o amanhecer")
+	# Pesca e melhoria da vara
+	f.state.time = 10.0
+	f.state.coins = 50
+	check(not f.act(1, "tackle").is_empty() and f.state.rod_level == 2, "Melhoria da vara de pescar")
+	f.hands[1] = ""
+	check(not f.act(1, "pier").is_empty(), "Lançar vara no açude")
+	f.tick(1.8)
+	f.state.rod_xp = 6
+	check("Fisgada" in f.act(1, "pier"), "Fisgada especial no açude")
+	f.tick(3.0)
+	var caught := f.act(1, "pier")
+	check("Pintado" in caught and f.hands[1] == "Pintado", "Captura especial de Pintado")
+	# Desperdício em mistura incorreta e descarte na vila
+	f.state.bowl = "Manga"
+	f.hands[1] = "Milho"
+	check("desandaram" in f.act(1, "mix") and f.hands[1] == "Mistura desandada", "Receita incorreta desperdiça ingredientes")
+	var rel_before := int(f.state.relations["cook"])
+	f.hands[1] = "Milho"
+	f.act(1, "compost")
+	check(int(f.state.relations["cook"]) < rel_before, "Descartar item na vila reduz amizade")
+	# Relacionamentos, presente e casamento
+	f.hands[1] = "Angu"
+	check("Afeição" in f.act(1, "cook") and int(f.state.relations["cook"]) > rel_before, "Presentear morador eleva afeição")
+	f.state.relations["cook"] = 85
+	f.state.coins = 150
+	check("casar" in f.act(1, "cook") and f.state.married and f.state.extra_kids == 1, "Casamento e ampliação da família em alta afeição")
+	# Construções e pecuária ampliada
+	f.state.land = true
+	f.state.coins = 300
+	for step in 4:
+		check(not f.act(1, "builder").is_empty(), "Ampliação de construção #%d" % (step + 1))
+	check(f.state.house_tier == 2 and f.state.coop_tier == 1 and f.state.commerce_tier == 1, "Casa, curral e cooperativa ampliados")
+	f.state.coins = 60
+	for extra_anim: String in Farm.EXTRA_STOCK_PRICE:
+		check(not f.act(1, extra_anim).is_empty(), "Adquirir " + extra_anim)
+	check(not f.act(1, "diary").is_empty(), "Diário físico da casa responde ao salvamento manual")
+

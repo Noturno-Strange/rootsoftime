@@ -15,6 +15,14 @@ func _ready() -> void:
 	add_child(music)
 	if AudioServer.get_driver_name() != "Dummy": music.play()
 
+func update_mood(season_idx: int, festival: String) -> void:
+	if not festival.is_empty():
+		music.pitch_scale = 1.07
+		music.volume_db = -7.5
+	else:
+		music.pitch_scale = [1.0, 0.96, 0.92, 1.03][clampi(season_idx, 0, 3)]
+		music.volume_db = -9.0
+
 func _exit_tree() -> void:
 	music.stop()
 	music.stream = null

@@ -5,6 +5,7 @@ const Layout = preload("res://systems/placement.gd")
 const Actor = preload("res://systems/actor.gd")
 const Save = preload("res://systems/save.gd")
 const Journal = preload("res://ui/journal.gd")
+const Weather = preload("res://systems/weather.gd")
 const PORT := 31842
 var farm := Farm.new()
 var land := Layout.new()
@@ -34,7 +35,7 @@ var room_secret := ""
 var state_timer := 0.0
 # Posição do alimento no tampo ou na abertura, em fração da altura da arte.
 const DISPLAY_HEIGHT := {"table":0.60, "stove":0.62, "mill":0.17, "press":0.39,
-	"wash":0.69, "grater":0.43, "sieve":0.59, "pan":0.60, "oven":0.40}
+	"wash":0.69, "grater":0.43, "sieve":0.59, "pan":0.60, "oven":0.40, "pier":0.55}
 
 var dirty := true
 var net_timer := 0.0
@@ -52,6 +53,7 @@ var indicators: Dictionary = {}
 var bench: Node2D
 var settings := ConfigFile.new()
 var test_mode := false
+var ambience := preload("res://systems/ambience.gd").new()
 
 func _ready() -> void:
 	test_mode = "--test" in OS.get_cmdline_user_args()
@@ -72,9 +74,11 @@ func _ready() -> void:
 	bench = land.place("bench",Vector2(930,542),43)
 	var stations: Array = farm.recipes.keys()
 	stations.append("table")
+	stations.append("pier")
 	for k: String in stations:
-		var s: Sprite2D = art.sprite("meal",24)
-		s.position = Vector2(12, -float(Layout.SITES[k][2]) * DISPLAY_HEIGHT[k])
+		var s: Sprite2D = art.sprite("fishing_rod" if k == "pier" else "meal",24)
+		var base_h: float = float(Layout.SITES[k][2]) if Layout.SITES.has(k) else 64.0
+		s.position = Vector2(12, -base_h * DISPLAY_HEIGHT[k])
 		land.visuals[k].add_child(s)
 		indicators[k] = s
 	for i in range(4):
@@ -108,9 +112,18 @@ func _ready() -> void:
 	for i in range(33):
 		var a := TAU*i/32.0
 		highlight.add_point(Vector2(cos(a)*25,sin(a)*8))
-	add_child(preload("res://systems/ambience.gd").new())
+	add_child(ambience)
 	add_child(weather)
 	add_child(hud)
+	hud.manual_save_requested.connect(func() -> void:
+		if connected:
+			hud.status("Somente o anfitrião salva a vila compartilhada.")
+			return
+		if test_mode or Save.write(farm):
+			hud.status("Diário da casa · progresso salvo manualmente!")
+			sound.play(self, camera.position, "confirm", -10)
+		else:
+			report_blocked("Falha ao gravar o diário da casa."))
 	hud.chat_requested.connect(chat_submit)
 	hud.host_requested.connect(host_game)
 	hud.join_requested.connect(join_game)
@@ -422,6 +435,8 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 		if kids.any(func(k: Actor) -> bool: return k.position.distance_to(land.anchors[key]) > 105):
 			if id == 1: hud.status("Espere as crianças alcançarem a entrada.")
 			return false
+	if key == "diary" and not test_mode and not connected:
+		Save.write(farm)
 	var text := farm.act(id,key,tool,seed_type)
 	if text.is_empty():
 		var reason := farm.prompt(id,key,tool,seed_type)
@@ -434,17 +449,24 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	elif text.begins_with("Sementes de "): kind = "seed"
 	if key == "well" or text.begins_with("Canteiro regado"): kind = "water"
 	if key in ["table","market","stove","oven","pan"]: kind = "meal"
-	if text.begins_with("No ponto!"): kind = "sizzle"
+	if text.begins_with("No ponto!") or text.begins_with("Fisgada"): kind = "sizzle"
 	if key in ["market"] or Farm.OFFERS.has(key): kind = "coin"
 	if Farm.GREETINGS.has(key) and text == Farm.GREETINGS[key]: kind = "voice"
-	if key in ["homestead","warehouse"]: kind = "unlock"
-	if Farm.STOCK_PRICE.has(key): kind = "care"
+	if key in ["homestead","warehouse","builder","tackle"]: kind = "unlock"
+	if key == "builder": kind = "chop"
+	if key == "pier":
+		kind = "discover" if ("★" in text or "Pintado" in text) else "fish"
+	if key == "diary": kind = "confirm"
+	if Farm.ALL_STOCK_PRICE.has(key) or key in ["hen","cow"]: kind = "animal" if Farm.ALL_STOCK_PRICE.has(key) else "care"
 	if Farm.HERB_SPOTS.has(key): kind = "herb"
-	if key in ["home","school","teacher","healer"] or Farm.NEIGHBORS.has(key): kind = "voice"
-	if key == "healer" and "restaurada" in text: kind = "heal"
+	if key in ["home","school","teacher","healer"] or Farm.NEIGHBORS.has(key):
+		kind = "festival" if "casar" in text else ("confirm" if "Afeição:" in text else "voice")
+	if key == "healer" and ("restaurada" in text or "Tônico" in text): kind = "heal"
 	if key == "bed": kind = "heal"
 	if Farm.CULTIVOS.has(key.get_slice("/",0)) or Farm.FRUIT_SPOTS.has(key) or text.begins_with("Colheita"): kind = "harvest"
 	if key in ["mill","grater","sieve","press","wash"]: kind = "mill"
+	if "desmaiou" in text: kind = "faint"
+	elif "Fora da estação" in text or "desandaram" in text or "amizade reduzida" in text or "amizade diminuiu" in text: kind = "fail"
 	feedback(id,key,text,kind)
 	if online: feedback.rpc(id,key,text,kind)
 	land.refresh(farm)
@@ -484,10 +506,10 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 	if multiplayer.get_unique_id() == id: hud.status(message)
 	if actors.has(id):
 		var worker: Actor = actors[id]
-		worker.activity = "pour" if kind == "water" else ("hoe" if kind == "hoe" else ("seed" if kind == "seed" else "pick"))
+		worker.activity = "pour" if kind == "water" else ("hoe" if kind in ["hoe","chop"] else ("seed" if kind == "seed" else "pick"))
 		worker.action_time = 0.68
 	var spot: Vector2 = land.anchors[key]
-	sound.play(self,spot,kind,-8 if kind in ["unlock","heal","coin","sizzle"] else -10)
+	sound.play(self,spot,kind,-8 if kind in ["unlock","heal","coin","sizzle","discover","festival","confirm"] else -10)
 	if land.visuals.has(key):
 		var prop: Node2D = land.visuals[key]
 		var bounce := prop.create_tween()
@@ -498,10 +520,22 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 			spawn_float_text(spot - Vector2(0,48), "+" + message.get_slice("+",1), Color("#ffe066"))
 		elif kind == "sizzle":
 			spawn_float_text(spot - Vector2(0,52), "No ponto! ★", Color("#ffdf73"))
-		elif kind == "unlock":
+		elif kind == "discover":
+			spawn_float_text(spot - Vector2(0,54), "Captura especial! ★", Color("#9eeeff"))
+		elif kind == "festival":
+			spawn_float_text(spot - Vector2(0,60), "♥ Casamento & Família! ♥", Color("#ff9fc0"))
+		elif kind == "confirm":
+			var tag := "♥ Afeição!" if "Afeição:" in message else "Diário salvo!"
+			spawn_float_text(spot - Vector2(0,52), tag, Color("#ffb3c6") if "Afeição:" in message else Color("#d9f5a8"))
+		elif kind == "animal":
+			spawn_float_text(spot - Vector2(0,46), "♥", Color("#ffb3c6"))
+		elif kind == "fail" or kind == "faint":
+			spawn_float_text(spot - Vector2(0,52), "Desmaio!" if kind == "faint" else "Atenção!", Color("#ff8a75"))
+		elif kind == "unlock" or kind == "chop":
 			spawn_float_text(spot - Vector2(0,54), message.get_slice(" · ",0), Color("#ffef9e"))
 		elif kind == "heal":
-			spawn_float_text(spot - Vector2(0,54), "Disposição restaurada!", Color("#b4f09c"))
+			var tag := "Energia máxima +2!" if "Fôlego permanente" in message else "Disposição restaurada!"
+			spawn_float_text(spot - Vector2(0,54), tag, Color("#b4f09c"))
 		elif kind == "herb":
 			spawn_float_text(spot - Vector2(0,36), Farm.HERB_SPOTS[key], Color("#a8e688"))
 
@@ -518,10 +552,17 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 	dust.initial_velocity_max = 68
 	dust.scale_amount_min = 1.6
 	dust.scale_amount_max = 3.2
-	dust.color = {"coin":Color("#ffd34f"),"unlock":Color("#ffed94"),"harvest":Color("#a4ce66"),"herb":Color("#8be072"),"heal":Color("#b8f5a2"),"care":Color("#ffbbaa"),"water":Color("#7ecce8"),"hoe":Color("#9c6d43"),"seed":Color("#f0cc75"),"sizzle":Color("#ffbe4f"),"meal":Color("#fff0cb")}.get(kind,Color("#e7c276"))
-	if kind in ["unlock","coin","care","harvest","herb","heal","sizzle"]:
+	dust.color = {
+		"coin":Color("#ffd34f"), "unlock":Color("#ffed94"), "chop":Color("#e6b672"),
+		"harvest":Color("#a4ce66"), "herb":Color("#8be072"), "heal":Color("#b8f5a2"),
+		"care":Color("#ffbbaa"), "animal":Color("#ffbbaa"), "confirm":Color("#ffaec4"),
+		"festival":Color("#ff8fb8"), "water":Color("#7ecce8"), "fish":Color("#8ae2ff"),
+		"discover":Color("#b8f6ff"), "hoe":Color("#9c6d43"), "seed":Color("#f0cc75"),
+		"sizzle":Color("#ffbe4f"), "meal":Color("#fff0cb"), "fail":Color("#9a8b82"), "faint":Color("#a898c8")
+	}.get(kind,Color("#e7c276"))
+	if kind in ["unlock","coin","care","animal","harvest","herb","heal","sizzle","confirm","festival","discover"]:
 		dust.gravity = Vector2(0,-30)
-		dust.amount = 18 if kind in ["unlock","heal"] else 10
+		dust.amount = 18 if kind in ["unlock","heal","festival","discover"] else 10
 		dust.lifetime = 0.8
 	add_child(dust)
 	dust.finished.connect(dust.queue_free)
@@ -673,8 +714,15 @@ func _physics_process(dt: float) -> void:
 		camera.position = viewer + Vector2(40,-155)
 	if in_home != prev_in_home:
 		camera.reset_smoothing()
+	var season_idx := Weather.season_index(farm.state.time)
+	var fest := Weather.festival_name(farm.state.time)
+	ambience.update_mood(season_idx, fest)
 	weather.position = camera.position-Vector2(0,200)
-	weather.emitting = weather.raining(farm.state.time) and not in_home
+	var is_raining := Weather.raining(farm.state.time)
+	var is_cold := season_idx == 2 and not is_raining
+	weather.emitting = (is_raining or is_cold) and not in_home
+	weather.modulate = Color(0.95, 0.98, 1.0, 0.65) if is_cold else Color.WHITE
+	weather.gravity = Vector2(-10, 30) if is_cold else Vector2(-14, 100)
 	land.update_fruits(farm)
 	land.update_fair(farm,dt,viewer,sound)
 	for kid in kids:
@@ -704,10 +752,12 @@ func _physics_process(dt: float) -> void:
 			s.modulate = Color("#ffe066") if tending_ready else (Color("#fff2b2") if is_tended else Color.WHITE)
 			var speed := 12.0 if tending_ready else 7.0
 			var amp := 2.8 if tending_ready else 1.7
-			s.position.y = -float(Layout.SITES[key][2]) * DISPLAY_HEIGHT[key] + (sin(farm.state.time*speed)*amp if farm.state.time < job.ready else 0.0)
+			var base_h: float = float(Layout.SITES[key][2]) if Layout.SITES.has(key) else 64.0
+			s.position.y = -base_h * DISPLAY_HEIGHT[key] + (sin(farm.state.time*speed)*amp if farm.state.time < job.ready else 0.0)
 	var hour := fmod(390+farm.state.time*2,1440)/1440
 	var night := clampf((cos(hour*TAU)-0.05)*1.5,0,1)
-	tint.color = Color.WHITE.lerp(Color("#7784a4"),night)
+	var season_tint: Color = [Color.WHITE, Color("#fff3e2"), Color("#e8effa"), Color("#f9fff2")][season_idx]
+	tint.color = season_tint.lerp(Color("#7784a4"),night)
 	birds -= dt
 	if birds < 0:
 		birds = randf_range(7,14)

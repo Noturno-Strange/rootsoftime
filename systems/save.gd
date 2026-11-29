@@ -4,6 +4,7 @@ const PATH := "user://vila.save"
 
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
+	var FarmScript := preload("res://systems/farm.gd")
 	if s.get("version") == 1:
 		s.version = 2
 		s.tray = []
@@ -32,28 +33,54 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		if s.get("plots") is Array and s.plots.size() >= 8 and s.plots.size() < 20:
 			for i in range(s.plots.size(), 20): s.plots.append({"stage":0,"crop":i%4,"ready":0.0})
 		s.version = 7
+	if s.get("version") == 7:
+		s.animal_care = {}
+		s.energy_max = defaults.energy_max
+		s.tool_xp = [0,0,0,0]
+		s.farm_xp = 0
+		s.rod_level = 1
+		s.rod_xp = 0
+		s.house_tier = 0
+		s.coop_tier = 0
+		s.commerce_tier = 0
+		s.relations = defaults.relations.duplicate()
+		s.gifted_day = {}
+		s.spouse = ""
+		s.married = false
+		s.extra_kids = 0
+		s.sold_log = {}
+		s.last_day = 0
+		s.hen_fed = true
+		s.version = 8
 	if not s.get("safras") is Dictionary: return false
 	for key: Variant in s.safras:
-		if not key is String or not preload("res://systems/farm.gd").CULTIVOS.has(key.get_slice("/",0)) or not s.safras[key] is float or not is_finite(s.safras[key]): return false
-	if s.get("version") != 7 or not s.get("stock") is Dictionary: return false
+		if not key is String or not FarmScript.CULTIVOS.has(key.get_slice("/",0)) or not s.safras[key] is float or not is_finite(s.safras[key]): return false
+	if s.get("version") != 8 or not s.get("stock") is Dictionary: return false
 	if not s.get("land_tier") is int or s.land_tier < 0 or s.land_tier > 3: return false
 	if not s.get("herbs") is Dictionary or not s.get("special_hands") is Dictionary: return false
 	for spot: String in defaults.herbs:
 		if not s.herbs.get(spot) is float or not is_finite(s.herbs[spot]): return false
 	for animal: Variant in s.stock:
-		if not preload("res://systems/farm.gd").STOCK_PRICE.has(animal) or not s.stock[animal] is float or not is_finite(s.stock[animal]): return false
+		if not FarmScript.ALL_STOCK_PRICE.has(animal) or not s.stock[animal] is float or not is_finite(s.stock[animal]): return false
 	if not s.get("fallen") is Dictionary or not s.get("effort") is Dictionary: return false
 	for spot: String in defaults.fallen:
 		if not s.fallen.get(spot) is float or not is_finite(s.fallen[spot]): return false
+	var emax: int = clampi(int(s.get("energy_max", FarmScript.HARVEST_LIMIT)), FarmScript.HARVEST_LIMIT, FarmScript.MAX_ENERGY)
+	if not s.get("energy_max") is int or s.energy_max < FarmScript.HARVEST_LIMIT or s.energy_max > FarmScript.MAX_ENERGY: return false
 	for peer: Variant in s.effort:
-		if not peer is int or not s.effort[peer] is int or s.effort[peer] < 0 or s.effort[peer] > preload("res://systems/farm.gd").HARVEST_LIMIT+1: return false
+		if not peer is int or not s.effort[peer] is int or s.effort[peer] < 0 or s.effort[peer] > emax + 2: return false
 	if not s.get("levels") is Array or s.levels.size() != 4: return false
 	for level: Variant in s.levels:
 		if not level is int or level < 1 or level > 3: return false
+	if not s.get("tool_xp") is Array or s.tool_xp.size() != 4: return false
+	if not s.get("rod_level") is int or s.rod_level < 1 or s.rod_level > 3: return false
+	if not s.get("house_tier") is int or s.house_tier < 0 or s.house_tier > 2: return false
+	if not s.get("coop_tier") is int or s.coop_tier < 0 or s.coop_tier > 1: return false
+	if not s.get("commerce_tier") is int or s.commerce_tier < 0 or s.commerce_tier > 1: return false
 	if not s.get("water") is int or s.water < 0 or s.water > 2 * int(s.levels[2]): return false
 	for k: String in defaults:
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
-	if s.order < 0 or s.order >= preload("res://systems/farm.gd").ORDERS.size(): return false
+	if s.order < 0 or s.order >= FarmScript.ORDERS.size(): return false
 	if s.family not in ["home","school","eating"] or s.escort != 0: return false
 	if s.quota < 1 or s.quota > 3 or s.delivered < 0 or s.delivered >= s.quota: return false
 	if s.tray.size() > 4: return false
@@ -66,7 +93,7 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		if p.stage < 0 or p.stage > 4 or p.crop < 0 or p.crop > 3: return false
 	for k: Variant in s.jobs:
 		var j: Variant = s.jobs[k]
-		if k not in ["mill","stove","press","oven","pan","wash","grater","sieve"] or not j is Dictionary or not j.get("product") is String or not j.get("ready") is float: return false
+		if k not in ["mill","stove","press","oven","pan","wash","grater","sieve","pier"] or not j is Dictionary or not j.get("product") is String or not j.get("ready") is float: return false
 	return true
 
 static func recover(defaults: Dictionary) -> Dictionary:

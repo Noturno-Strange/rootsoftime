@@ -1,6 +1,6 @@
 extends RefCounted
 
-const HOME_INDOOR := ["stove","table","tray","pan","mix","bed"]
+const HOME_INDOOR := ["stove","table","tray","pan","mix","bed","diary"]
 const HOME_ROOM_ORIGIN := Vector2(3600, 820)
 const HOME_ENTRY := Vector2(3600, 778)
 const HOME_PORCH := Vector2(353, 398)
@@ -15,8 +15,12 @@ const SITES := {
 	"sieve":[Vector2(979,362),"sieve",58,25], "oven":[Vector2(214,461),"clay_oven",106,45],
 	"pan":[Vector2(3290,742),"iron_griddle",78,38], "mix":[Vector2(3422,748),"kneading_bench",76,32],
 	"bed":[Vector2(3832,678),"bed",110,54],
+	"diary":[Vector2(3726,636),"home_diary",28,10],
 	"hen":[Vector2(1024,522),"hen",34,8], "cow":[Vector2(1130,787),"cow",73,38],
-	"orchard":[Vector2(1200,586),"mango",196,24]
+	"orchard":[Vector2(1200,586),"mango",196,24],
+	"compost":[Vector2(478,512),"basket",30,14],
+	"builder":[Vector2(932,1268),"board",63,22],
+	"tackle":[Vector2(2018,1282),"fishing_rod",46,14]
 }
 const SPAWN := Vector2(457,674)
 const CHILD_HOME := Vector2(353,395)
@@ -36,6 +40,8 @@ var last_purchase: Array[int] = []
 var animals: Dictionary = {}
 var animal_baskets: Dictionary = {}
 var deed_label := Label.new()
+var builder_label := Label.new()
+var festival_nodes: Array[Node2D] = []
 var teacher: Node2D
 var hut_exteriors: Array[Sprite2D] = []
 var roofs: Dictionary = {}
@@ -239,6 +245,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		Rect2(300, 1270, 920, 270),   # Terra da família e expansão
 		Rect2(300, 1680, 1620, 250),  # Vinhedo, jabuticabal e cafezal
 		Rect2(1460, 320, 1020, 520),  # Pomar e aldeia
+		Rect2(1940, 1080, 480, 340),  # Açude e píer de pesca
 		Rect2(40, 760, 260, 180)      # Saída oeste
 	]
 	for key: String in SITES:
@@ -355,8 +362,37 @@ func build_fair() -> void:
 	deed_label.add_theme_font_size_override("font_size",8)
 	deed_label.add_theme_color_override("font_color",Color("#ffebbb"))
 	visuals.homestead.add_child(deed_label)
+	anchors.builder = visuals.builder.position + Vector2(0, 18)
+	builder_label.position = Vector2(-27,-55)
+	builder_label.size = Vector2(54,30)
+	builder_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	builder_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	builder_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	builder_label.add_theme_font_size_override("font_size",8)
+	builder_label.add_theme_color_override("font_color",Color("#ffebbb"))
+	visuals.builder.add_child(builder_label)
+	# Açude de pesca ao sudeste com píer acessível.
+	var pond: Sprite2D = art.sprite("pond_pier", 225)
+	pond.position = Vector2(2180, 1370)
+	soil_layer.add_child(pond)
+	var pond_water := Node2D.new()
+	pond_water.position = Vector2(2265, 1285)
+	display.add_child(pond_water)
+	obstacle(pond_water, 64, 52)
+	var pier_node := Node2D.new()
+	pier_node.position = Vector2(2132, 1262)
+	display.add_child(pier_node)
+	visuals["pier"] = pier_node
+	anchors["pier"] = pier_node.position
+	# Bandeirinhas de festival na praça e feira (visíveis apenas em dias festivos).
+	for fpos: Vector2 in [Vector2(515, 505), Vector2(735, 505), Vector2(1245, 1135), Vector2(1625, 1135)]:
+		var flag := place("festival_bunting", fpos, 68, 8)
+		flag.visible = false
+		festival_nodes.append(flag)
 	place("coop",Vector2(592,1482),92,38)
-	for site: Array in [["farm_cat",Vector2(785,1460),33],["farm_hen",Vector2(627,1510),36],["farm_pig",Vector2(413,1502),51]]:
+	for site: Array in [
+		["farm_cat",Vector2(785,1460),33], ["farm_hen",Vector2(627,1510),36], ["farm_pig",Vector2(413,1502),51],
+		["farm_duck",Vector2(520,1468),34], ["farm_goat",Vector2(485,1535),52], ["farm_sheep",Vector2(705,1525),50]]:
 		var key: String = site[0]
 		animals[key] = place(key,site[1],site[2])
 		anchors[key] = site[1]+Vector2(0,12)
@@ -390,16 +426,19 @@ func update_fair(farm: RefCounted, dt: float, viewer: Vector2, sound: RefCounted
 		var figure := seller.get_node("Figure") as Sprite2D
 		figure.position.y = sin(farm.state.time * 2.2 + m_idx * 1.4) * 1.1
 		m_idx += 1
+	var care_map: Dictionary = farm.state.get("animal_care", {})
 	for key: String in animals:
 		var animal: Node2D = animals[key]
 		animal.visible = farm.state.stock.has(key)
 		if animal_baskets.has(key): animal_baskets[key].visible = animal.visible
 		if animal.visible:
-			var elapsed: float = farm.state.time + float(Farm.STOCK_PRICE[key])
+			var elapsed: float = farm.state.time + float(Farm.ALL_STOCK_PRICE[key])
 			var pace := sin(elapsed*0.5)
 			var portrait := animal.get_child(1) as Sprite2D
 			portrait.flip_h = cos(elapsed*0.5) < 0.0
-			animal.position = anchors[key]-Vector2(0,12) + Vector2(8*pace,1.2*absf(sin(elapsed*3)))
+			var is_sick := bool(care_map.get(key, {}).get("sick", false))
+			portrait.modulate = Color("#9fb6cc") if is_sick else Color.WHITE
+			animal.position = anchors[key]-Vector2(0,12) + Vector2((2.0 if is_sick else 8.0)*pace, 1.2*absf(sin(elapsed*3)))
 	for i in shoppers.size():
 		# Compartilhado pelo relógio da vila. Há tempo para chegar, comprar e sair pela frente.
 		var clock: float = farm.state.time+i*9.7
@@ -503,6 +542,11 @@ func nearest(pos: Vector2) -> String:
 func refresh(farm: RefCounted) -> void:
 	var tier := int(farm.state.land_tier)
 	deed_label.text = ["TERRA À VENDA", "TERRA · NV. 1", "LAVOURA · NV. 2", "HORTA COMPLETA"][clampi(tier, 0, 3)]
+	var binfo: Dictionary = farm.builder_target_info()
+	builder_label.text = "OBRAS CONCLUÍDAS" if binfo.is_empty() else "OBRAS · %d M" % int(binfo.cost)
+	var is_fest: bool = preload("res://systems/weather.gd").festival_name(farm.state.time) != ""
+	for fnode: Node2D in festival_nodes:
+		fnode.visible = is_fest
 	for i in range(plants.size()):
 		var unlocked: bool = farm.plot_unlocked(i)
 		plot_bases[i].visible = unlocked

@@ -22,9 +22,37 @@ func _ready() -> void:
 
 const CYCLE := 240.0
 const RAIN_START := 181.0
+const DAYS_PER_SEASON := 7
+const SEASONS := ["Verão", "Outono", "Inverno", "Primavera"]
+const FESTIVALS := ["Feira Rural", "Festa da Colheita", "Festa Junina", "Festa das Flores"]
 
 static func seconds_until_rain(time: float) -> float:
 	return maxf(0.0, RAIN_START - fmod(time, CYCLE))
 
 static func raining(time: float) -> bool:
 	return seconds_until_rain(time) == 0.0
+
+static func day_index(time: float) -> int:
+	return int(390.0 + time * 2.0) / 1440
+
+static func season_index(time: float) -> int:
+	return (day_index(time) / DAYS_PER_SEASON) % SEASONS.size()
+
+static func season_name(time: float) -> String:
+	return SEASONS[season_index(time)]
+
+static func season_day(time: float) -> int:
+	return (day_index(time) % DAYS_PER_SEASON) + 1
+
+static func climate_kind(time: float) -> String:
+	if raining(time): return "Chuva"
+	var s := season_index(time)
+	var d := season_day(time)
+	if s == 2: return "Frio"
+	if s == 0 and d >= 5: return "Estiagem"
+	return "Sol"
+
+static func festival_name(time: float) -> String:
+	if season_day(time) == 5:
+		return FESTIVALS[season_index(time)]
+	return ""

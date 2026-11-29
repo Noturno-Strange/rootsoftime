@@ -1762,5 +1762,145 @@
   0,
   360,
   300
+ ],
+ "pond_pier": [
+  "pond_pier",
+  0,
+  0,
+  720,
+  387
+ ],
+ "farm_duck": [
+  "livestock_extra",
+  28,
+  10,
+  244,
+  280
+ ],
+ "farm_goat": [
+  "livestock_extra",
+  329,
+  10,
+  241,
+  280
+ ],
+ "farm_sheep": [
+  "livestock_extra",
+  614,
+  10,
+  272,
+  280
+ ],
+ "fishing_rod": [
+  "craft_extra",
+  16,
+  13,
+  224,
+  229
+ ],
+ "lambari": [
+  "craft_extra",
+  269,
+  60,
+  230,
+  135
+ ],
+ "tilapia": [
+  "craft_extra",
+  525,
+  46,
+  230,
+  164
+ ],
+ "traira": [
+  "craft_extra",
+  781,
+  67,
+  230,
+  121
+ ],
+ "pintado": [
+  "craft_extra",
+  13,
+  287,
+  230,
+  193
+ ],
+ "cheese_fresh": [
+  "craft_extra",
+  269,
+  278,
+  230,
+  211
+ ],
+ "cheese_grilled": [
+  "craft_extra",
+  525,
+  288,
+  230,
+  192
+ ],
+ "roasted_fish": [
+  "craft_extra",
+  781,
+  285,
+  230,
+  197
+ ],
+ "fish_stew": [
+  "craft_extra",
+  13,
+  538,
+  230,
+  204
+ ],
+ "canjica": [
+  "craft_extra",
+  275,
+  525,
+  217,
+  230
+ ],
+ "wool": [
+  "craft_extra",
+  525,
+  534,
+  229,
+  212
+ ],
+ "tonic": [
+  "craft_extra",
+  837,
+  525,
+  118,
+  230
+ ],
+ "ruined_dish": [
+  "craft_extra",
+  13,
+  799,
+  229,
+  194
+ ],
+ "home_diary": [
+  "craft_extra",
+  273,
+  781,
+  221,
+  230
+ ],
+ "wedding_ring": [
+  "craft_extra",
+  525,
+  796,
+  230,
+  200
+ ],
+ "festival_bunting": [
+  "craft_extra",
+  781,
+  799,
+  230,
+  194
  ]
 }

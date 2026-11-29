@@ -29,6 +29,10 @@
     "Jabuticaba": [
       "Suco de jabuticaba",
       4
+    ],
+    "Leite": [
+      "Queijo fresco",
+      4
     ]
   },
   "stove": {
@@ -107,6 +111,18 @@
     "Mistura de café e fubá": [
       "Creme de café",
       6
+    ],
+    "Milho com leite cru": [
+      "Canjica",
+      6
+    ],
+    "Traíra": [
+      "Peixada da vila",
+      6
+    ],
+    "Pintado": [
+      "Peixada da vila",
+      6
     ]
   },
   "wash": {
@@ -161,6 +177,18 @@
     "Leite com infusão de café": [
       "Café com leite",
       3
+    ],
+    "Queijo fresco": [
+      "Queijo assado",
+      4
+    ],
+    "Lambari": [
+      "Peixe assado",
+      4
+    ],
+    "Tilápia": [
+      "Peixe assado",
+      5
     ]
   }
 }
