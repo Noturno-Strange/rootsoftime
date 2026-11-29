@@ -31,8 +31,12 @@ func run() -> void:
 
 	var survivor: CharacterBody2D = world.actors[1]
 
-	# 2. Clareira da casa abandonada (Estágio 0 - Ruína) com Criança e fogueira acesa
+	# 2. Clareira inicial selvagem (Ruína Abandonada, sem estações pré-prontas) -> construir e acender fogueira
 	survivor.position = world.land.anchors["campfire"] + Vector2(-42, 18)
+	world.farm.hands[1] = "Lenha"
+	if not world.perform(1, "campfire", 0):
+		fail("build campfire")
+	await create_timer(0.25).timeout
 	world.farm.hands[1] = "Lenha"
 	if not world.perform(1, "campfire", 0):
 		fail("light campfire")
@@ -40,7 +44,7 @@ func run() -> void:
 	await create_timer(0.35).timeout
 	await snap("vila")
 
-	# 3. Interior da casa abandonada e descoberta do Livro da Floresta
+	# 3. Interior da casa abandonada (apenas mesa antiga, Livro da Floresta e cama rústica)
 	survivor.position = world.land.anchors["forest_book"] + Vector2(0, 18)
 	world.camera.reset_smoothing()
 	await create_timer(0.3).timeout
@@ -60,31 +64,39 @@ func run() -> void:
 	if not world.perform(1, "healer", 0) or world.farm.is_poisoned(1):
 		fail("shaman cure")
 
-	# 5. Fauna perigosa, caça com arco e bosques de açaí/castanha
+	# 5. Construir ferramentas (incluindo Arco Indígena) e observar Onça-pintada animada na floresta
+	for _step in range(4):
+		world.farm.hands[1] = "Material de abrigo"
+		world.farm._handle_craft_bench(1)
+		world.farm.hands[1] = "Resina de breu"
+		world.farm._handle_craft_bench(1)
 	world.hud.equip_tool(5)
-	survivor.position = Vector2(1420, 1650)
+	survivor.position = Vector2(1305, 1520)
 	world.camera.reset_smoothing()
-	await create_timer(0.35).timeout
+	await create_timer(0.45).timeout
 	await snap("horta")
 
-	# 6. Evolução do abrigo (Estágio 3 - Morada Restaurada) e fase Adulto (92 px) à noite junto à fogueira
+	# 6. Evolução construída do abrigo (Estágio 3), estações construídas e fase Adulto (92 px) à noite
 	world.farm.state.shelter_stage = 3
 	world.farm.state.age_stage = 2
-	world.farm.state.time = 390.0 # Anoitecer na mata
+	for bk: String in world.farm.BUILD_COSTS:
+		world.farm.state.built_stations[bk] = 2
+	world.farm.state.time = 390.0
 	world.land.refresh(world.farm)
+	world.land.update_environment(world.farm)
 	survivor.position = world.land.anchors["campfire"] + Vector2(46, 16)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
 	await snap("refeicao")
 
-	# 7. Livro da Floresta aberto (Receitas Amazônicas e Herbário)
+	# 7. Livro da Floresta aberto (Jornada de Criação e Receitas Amazônicas)
 	world.hud.toggle()
+	world.hud.tabs.current_tab = 2
+	await create_timer(0.2).timeout
+	await snap("personagens")
 	world.hud.tabs.current_tab = 1
 	await create_timer(0.2).timeout
 	await snap("caderno")
-	world.hud.tabs.current_tab = 0
-	await create_timer(0.2).timeout
-	await snap("personagens")
 	world.hud.toggle()
 
 	print("Percurso gráfico amazônico: ", "FALHOU" if failed else "OK")

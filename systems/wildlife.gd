@@ -2,28 +2,41 @@ extends RefCounted
 
 const Survival = preload("res://systems/survival.gd")
 
+const ANIM_FRAMES := {
+	"onca": ["onca_0", "onca_1", "onca_2", "onca_3"],
+	"cutia": ["cutia_0", "cutia_1", "cutia_2", "cutia_3"],
+	"mutum": ["mutum_0", "mutum_1", "mutum_2", "mutum_3"],
+	"jararaca": ["jararaca_0", "jararaca_1", "jararaca_2", "jararaca_1"],
+	"lacraia": ["lacraia_0", "lacraia_1", "lacraia_2", "lacraia_1"]
+}
+
 const SPAWNS := [
-	{"id": "snake_1", "species": "Jararaca", "sprite": "jararaca", "height": 34.0, "home": Vector2(1280, 620), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
-	{"id": "snake_2", "species": "Jararaca", "sprite": "jararaca", "height": 34.0, "home": Vector2(880, 1460), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
-	{"id": "centipede_1", "species": "Lacraia", "sprite": "lacraia", "height": 28.0, "home": Vector2(1560, 960), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
-	{"id": "centipede_2", "species": "Lacraia", "sprite": "lacraia", "height": 28.0, "home": Vector2(1980, 1520), "radius": 105.0, "speed": 80.0, "hostile": true, "hp": 1},
-	{"id": "jaguar_1", "species": "Onça-pintada", "sprite": "onca", "height": 64.0, "home": Vector2(1520, 1680), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
-	{"id": "prey_1", "species": "Cutia", "sprite": "farm_pig", "height": 30.0, "home": Vector2(980, 920), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
-	{"id": "prey_2", "species": "Ave-da-mata", "sprite": "farm_duck", "height": 28.0, "home": Vector2(1740, 1080), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
-	{"id": "prey_3", "species": "Paca", "sprite": "farm_pig", "height": 32.0, "home": Vector2(620, 1280), "radius": 145.0, "speed": 98.0, "hostile": false, "hp": 1}
+	{"id": "snake_1", "species": "Jararaca", "anim": "jararaca", "height": 32.0, "home": Vector2(1280, 620), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
+	{"id": "snake_2", "species": "Jararaca", "anim": "jararaca", "height": 32.0, "home": Vector2(880, 1460), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
+	{"id": "centipede_1", "species": "Lacraia", "anim": "lacraia", "height": 26.0, "home": Vector2(1560, 960), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
+	{"id": "centipede_2", "species": "Lacraia", "anim": "lacraia", "height": 26.0, "home": Vector2(1980, 1520), "radius": 105.0, "speed": 80.0, "hostile": true, "hp": 1},
+	{"id": "jaguar_1", "species": "Onça-pintada", "anim": "onca", "height": 66.0, "home": Vector2(1420, 1520), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
+	{"id": "prey_1", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(980, 920), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
+	{"id": "prey_2", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(1740, 1080), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
+	{"id": "prey_3", "species": "Paca", "anim": "cutia", "height": 34.0, "home": Vector2(620, 1280), "radius": 145.0, "speed": 98.0, "hostile": false, "hp": 1}
 ]
 
 const RESPAWN_TIME := 38.0
 const SAFE_ZONES := [
-	[Vector2(450, 520), 210.0],  # Clareira imediata da casa
+	[Vector2(450, 520), 210.0],  # Clareira imediata do abrigo
 	[Vector2(2220, 520), 290.0]  # Aldeia indígena protegida
 ]
 
 var entities: Array[Dictionary] = []
 var nodes: Dictionary = {}
 var alert_badges: Dictionary = {}
+var art_ref: RefCounted
 
 func build(display: Node2D, art: RefCounted) -> void:
+	art_ref = art
+	for k: String in nodes:
+		if is_instance_valid(nodes[k]):
+			nodes[k].queue_free()
 	entities.clear()
 	nodes.clear()
 	alert_badges.clear()
@@ -35,16 +48,21 @@ func build(display: Node2D, art: RefCounted) -> void:
 		ent["respawn_at"] = 0.0
 		ent["cooldown"] = 0.0
 		ent["alert"] = false
+		ent["anim_phase"] = 0.0
+		ent["frame_key"] = ""
 		entities.append(ent)
 
 		var holder := Node2D.new()
 		holder.position = cfg.home
 		display.add_child(holder)
-		holder.add_child(art.ground_shadow(float(cfg.height) * 0.95, maxf(8.0, float(cfg.height) * 0.28)))
-		var spr: Sprite2D = art.sprite(cfg.sprite, float(cfg.height))
+		var sh_w := float(cfg.height) * (1.55 if cfg.anim == "onca" else 1.05)
+		holder.add_child(art.ground_shadow(sh_w, maxf(8.0, float(cfg.height) * 0.28)))
+		var first_frame: String = ANIM_FRAMES[cfg.anim][0]
+		var spr: Sprite2D = art.sprite(first_frame, float(cfg.height))
 		spr.name = "Sprite"
-		if not bool(cfg.hostile) and cfg.sprite == "farm_pig":
-			spr.modulate = Color("#b87c4c") # Tom castanho-dourado de cutia/paca amazônica
+		ent["frame_key"] = first_frame
+		if cfg.species == "Paca":
+			spr.modulate = Color("#9e724d")
 		holder.add_child(spr)
 
 		var badge := Label.new()
@@ -104,7 +122,6 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 		if bool(ent.hostile):
 			var aggro_range := (235.0 if ent.species == "Onça-pintada" else 125.0) * (1.22 if is_night else 1.0) * detect_mult
 			if _in_safe_zone(pos, survival, anchors):
-				# Repelled by lit campfire or village/shelter perimeter
 				target_vel = (home - pos).normalized() * float(ent.speed) * 1.25
 			elif nearest_peer != -1 and nearest_dist < aggro_range and not _in_safe_zone(nearest_pos, survival, anchors):
 				alert_now = true
@@ -113,7 +130,7 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 					target_vel = chase_dir * float(ent.speed)
 				else:
 					target_vel = (home - pos).normalized() * float(ent.speed) * 0.8
-				var bite_reach := 38.0 if ent.species == "Onça-pintada" else 30.0
+				var bite_reach := 40.0 if ent.species == "Onça-pintada" else 30.0
 				if nearest_dist <= bite_reach and float(ent.cooldown) <= 0.0:
 					ent.cooldown = 3.2
 					var msg: String = survival.apply_hazard_hit(nearest_peer, str(ent.species))
@@ -124,7 +141,6 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 				if pos.distance_to(patrol) > 8.0:
 					target_vel = (patrol - pos).normalized() * float(ent.speed) * 0.42
 		else:
-			# Prey flees when player gets close
 			var spook_range := 135.0 * detect_mult
 			if nearest_peer != -1 and nearest_dist < spook_range:
 				var flee := (pos - nearest_pos).normalized()
@@ -141,6 +157,8 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 
 		ent.vel = target_vel
 		ent.pos = (pos + target_vel * dt).clamp(Vector2(110, 210), Vector2(2760, 2060))
+		if target_vel.length() > 5.0:
+			ent.anim_phase = float(ent.anim_phase) + target_vel.length() * dt * 0.115
 		if not ent.alert and alert_now:
 			events.append({"kind": "alert", "species": ent.species, "pos": ent.pos})
 		ent.alert = alert_now
@@ -149,6 +167,8 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 	return events
 
 func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: RefCounted) -> Dictionary:
+	if not survival.has_tool(5):
+		return {"hit": false, "end": origin, "message": "Construa primeiro o Arco indígena na bancada de criação!"}
 	var dir := aim_dir.normalized() if aim_dir.length() > 0.05 else Vector2.RIGHT
 	var max_range := 230.0 + float(survival.hunt_level() - 1) * 45.0
 	var power := 1 + (1 if survival.life_stage() >= 1 else 0) + (1 if survival.hunt_level() >= 3 else 0)
@@ -173,7 +193,6 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 
 	var target_ent: Dictionary = entities[best_idx]
 	var hit_pos: Vector2 = target_ent.pos
-	# Children cannot defeat adult jaguars head-on; shot scares it briefly
 	if target_ent.species == "Onça-pintada" and survival.life_stage() == 0:
 		target_ent.pos = Vector2(target_ent.pos) + dir * 48.0
 		target_ent.cooldown = 2.0
@@ -199,10 +218,10 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 			survival.hands[shooter_id] = "Carne de caça"
 			if survival.hunt_level() >= 2: survival.state.special_hands[shooter_id] = true
 			else: survival.state.special_hands.erase(shooter_id)
-			gained = " · Carne de caça no cesto!"
+			gained = " · Carne de caça coletada!"
 		else:
 			survival.state.storage.append("Carne de caça")
-			gained = " · Carne de caça enviada ao cesto-baú!"
+			gained = " · Carne de caça guardada no abrigo!"
 	sync_visuals(now)
 	return {
 		"hit": true,
@@ -214,7 +233,7 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 func serialize_net() -> Array:
 	var out := []
 	for ent: Dictionary in entities:
-		out.append([ent.pos, ent.vel, float(ent.respawn_at), bool(ent.alert)])
+		out.append([ent.pos, ent.vel, float(ent.respawn_at), bool(ent.alert), float(ent.anim_phase)])
 	return out
 
 func apply_net(snapshot: Array, now: float) -> void:
@@ -224,6 +243,8 @@ func apply_net(snapshot: Array, now: float) -> void:
 		entities[i].vel = row[1]
 		entities[i].respawn_at = row[2]
 		entities[i].alert = row[3]
+		if row.size() > 4:
+			entities[i].anim_phase = row[4]
 	sync_visuals(now)
 
 func sync_visuals(now: float) -> void:
@@ -237,9 +258,15 @@ func sync_visuals(now: float) -> void:
 		var spr := holder.get_node("Sprite") as Sprite2D
 		var vel: Vector2 = ent.vel
 		if absf(vel.x) > 3.0:
-			spr.flip_h = vel.x > 0.0 if ent.sprite == "onca" else vel.x < 0.0
-		var moving := vel.length() > 6.0
-		spr.position.y = -absf(sin(now * 9.0)) * 2.2 if moving else 0.0
+			spr.flip_h = vel.x < 0.0
+		var moving := vel.length() > 5.0
+		var seq: Array = ANIM_FRAMES[ent.anim]
+		var frame_idx := int(ent.anim_phase) % seq.size() if moving else 0
+		var desired_key: String = seq[frame_idx]
+		if ent.get("frame_key", "") != desired_key and art_ref != null:
+			art_ref.paint(spr, desired_key, float(ent.height))
+			ent["frame_key"] = desired_key
+		spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 1.2 if moving else 0.0
 		var badge: Label = alert_badges.get(ent.id)
 		if badge:
 			badge.visible = bool(ent.alert)

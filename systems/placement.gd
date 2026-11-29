@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Survival = preload("res://systems/survival.gd")
-const HOME_INDOOR := ["stove", "table", "tray", "pan", "mix", "bed", "forest_book"]
+const HOME_INDOOR := ["stove", "table", "pan", "mix", "bed", "forest_book"]
 const HOME_ROOM_ORIGIN := Vector2(4600, 820)
 const HOME_ENTRY := Vector2(4600, 768)
 const HOME_PORCH := Vector2(365, 405)
@@ -13,22 +13,22 @@ const BOUNDS := Rect2(90, 175, 2700, 1950)
 
 const SITES := {
 	"home": [Vector2(365, 375), "cabin_ruin", 275, 152],
-	"campfire": [Vector2(478, 515), "campfire_unlit", 52, 22],
+	"craft_bench": [Vector2(404, 488), "craft_stump", 44, 18],
+	"campfire": [Vector2(506, 522), "campfire_unlit", 52, 22],
 	"camp_east": [Vector2(1745, 540), "campfire_unlit", 48, 20],
 	"camp_south": [Vector2(1190, 1460), "campfire_unlit", 48, 20],
 	"shelter_work": [Vector2(272, 416), "shelter_bundle", 42, 18],
-	"storage": [Vector2(552, 442), "chest", 54, 28],
-	"wash": [Vector2(620, 392), "wash", 64, 28],
-	"grater": [Vector2(706, 402), "grater", 64, 26],
-	"press": [Vector2(802, 386), "press", 86, 28],
-	"sieve": [Vector2(888, 398), "sieve", 58, 24],
-	"oven": [Vector2(204, 488), "clay_oven", 98, 42],
-	"compost": [Vector2(338, 566), "compost_bin", 46, 18],
+	"storage": [Vector2(562, 438), "chest", 54, 26],
+	"wash": [Vector2(636, 392), "wash", 64, 28],
+	"grater": [Vector2(722, 402), "grater", 64, 26],
+	"press": [Vector2(816, 386), "press", 86, 28],
+	"sieve": [Vector2(902, 398), "sieve", 58, 24],
+	"oven": [Vector2(204, 492), "clay_oven", 98, 42],
+	"compost": [Vector2(318, 566), "compost_bin", 46, 18],
 	"stove": [Vector2(4380, 658), "home_stove", 96, 44],
 	"pan": [Vector2(4295, 742), "home_pan", 68, 34],
 	"mix": [Vector2(4445, 742), "home_mix", 68, 30],
 	"table": [Vector2(4600, 712), "home_table", 80, 44],
-	"tray": [Vector2(4878, 752), "home_tray", 68, 38],
 	"bed": [Vector2(4846, 686), "home_bed", 88, 54],
 	"forest_book": [Vector2(4726, 656), "home_diary", 48, 16]
 }
@@ -39,6 +39,7 @@ var wood_visuals: Dictionary = {}
 var wood_shadows: Dictionary = {}
 var campfire_glows: Dictionary = {}
 var campfire_flames: Dictionary = {}
+var site_obstacles: Dictionary = {}
 var residents: Dictionary = {}
 var hut_exteriors: Array[Sprite2D] = []
 var roofs: Dictionary = {}
@@ -53,6 +54,7 @@ var plants: Array[Sprite2D] = []
 var beds: Array[Sprite2D] = []
 var plot_bases: Array[Node2D] = []
 var plot_obstacles: Array[CollisionShape2D] = []
+var worked_ground: Sprite2D
 var pier_line: Line2D
 var pier_bobber: Polygon2D
 var pier_ripple: Line2D
@@ -72,7 +74,7 @@ func _make_glow_texture() -> ImageTexture:
 			img.set_pixel(x, y, Color(1.0, 0.68, 0.26, a * 0.48))
 	return ImageTexture.create_from_image(img)
 
-func obstacle(parent: Node2D, half_width: float, depth: float) -> void:
+func obstacle(parent: Node2D, half_width: float, depth: float) -> CollisionShape2D:
 	var body := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -81,19 +83,18 @@ func obstacle(parent: Node2D, half_width: float, depth: float) -> void:
 	shape.position.y = -depth / 2.0
 	body.add_child(shape)
 	parent.add_child(body)
+	return shape
 
-func place(key: String, pos: Vector2, height: float, solid: float = 0) -> Node2D:
+func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key: String = "") -> Node2D:
 	var node := Node2D.new()
 	node.position = pos
 	display.add_child(node)
 	var tex: Texture2D = art.textures[key]
 	var sprite_width := height * tex.get_width() / tex.get_height()
-	if art.textures.has(key + "_contact"):
-		var shade: Sprite2D = art.sprite(key + "_contact", height * 0.5)
-		shade.position = pos + Vector2(height * 0.03, height * 0.14)
-		soil_layer.add_child(shade)
-	elif key not in ["fishing_rod", "hunting_bow"]:
-		node.add_child(art.ground_shadow(sprite_width * 0.94, maxf(8.0, height * 0.22)))
+	if key not in ["fishing_rod", "hunting_bow"]:
+		var sh: Sprite2D = art.ground_shadow(sprite_width * 0.94, maxf(8.0, height * 0.22))
+		sh.name = "Shadow"
+		node.add_child(sh)
 	var illustration: Sprite2D = art.sprite(key, height)
 	illustration.name = "Illustration"
 	node.add_child(illustration)
@@ -101,7 +102,9 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0) -> Node2D
 		hut_exteriors.append(illustration)
 	if solid > 0:
 		var depth := minf(62.0, height * 0.24)
-		obstacle(node, solid, depth)
+		var col := obstacle(node, solid, depth)
+		if site_key != "":
+			site_obstacles[site_key] = col
 	return node
 
 func building_cabin(d: Array) -> Node2D:
@@ -205,7 +208,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	ground.texture = preload("res://assets/ground.webp")
 	ground.centered = false
 	ground.scale = Vector2(1536, 1024) / ground.texture.get_size()
-	ground.modulate = Color("#dfe8d5") # Tom levemente mais úmido de mata amazônica
+	ground.modulate = Color("#dfe8d5")
 	root.add_child(ground)
 
 	var clearing := Sprite2D.new()
@@ -241,11 +244,12 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	root.add_child(lane)
 
 	root.add_child(soil_layer)
-	var worked_ground := Sprite2D.new()
+	worked_ground = Sprite2D.new()
 	worked_ground.texture = preload("res://assets/garden_ground.webp")
 	worked_ground.centered = false
 	worked_ground.position = Vector2(390, 598)
 	worked_ground.scale = Vector2.ONE * 0.5
+	worked_ground.visible = false
 	soil_layer.add_child(worked_ground)
 
 	display = Node2D.new()
@@ -253,11 +257,11 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	root.add_child(display)
 
 	road_corridors = [
-		Rect2(140, 290, 900, 620),    # Clareira do abrigo e roçado agroflorestal
-		Rect2(980, 360, 1520, 420),   # Trilha leste até a aldeia indígena
-		Rect2(940, 740, 520, 820),    # Trilha sul pela mata de terra firme
-		Rect2(1880, 1080, 680, 420),  # Igarapé e margem de pesca
-		Rect2(240, 1560, 2320, 380)   # Bosques nativos ao sul (açaizal, castanhal, cupuaçu, guaraná)
+		Rect2(140, 290, 900, 620),
+		Rect2(980, 360, 1520, 420),
+		Rect2(940, 740, 520, 820),
+		Rect2(1880, 1080, 680, 420),
+		Rect2(240, 1560, 2320, 380)
 	]
 
 	var glow_tex := _make_glow_texture()
@@ -266,7 +270,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		if key == "home":
 			visuals[key] = building_cabin(d)
 		else:
-			visuals[key] = place(d[1], d[0], d[2], d[3])
+			visuals[key] = place(d[1], d[0], d[2], d[3], key)
 		anchors[key] = d[0] + Vector2(doorways.get(key, 0), 14)
 		var tex: Texture2D = art.textures[d[1]]
 		var size := tex.get_size() * float(d[2]) / tex.get_height()
@@ -297,26 +301,26 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 			visuals[key].add_child(sparks)
 			campfire_flames[key] = sparks
 
-	# Brilho sutil sobre o Livro da Floresta até ser encontrado
 	book_glint = Polygon2D.new()
 	book_glint.color = Color("#ffe885", 0.85)
 	book_glint.polygon = PackedVector2Array([Vector2(0, -10), Vector2(4, -3), Vector2(10, 0), Vector2(4, 3), Vector2(0, 10), Vector2(-4, 3), Vector2(-10, 0), Vector2(-4, -3)])
 	book_glint.position = Vector2(0, -44)
 	visuals["forest_book"].add_child(book_glint)
 
-	# Roçado agroflorestal junto à casa abandonada (8 canteiros)
 	for i in range(Survival.PLOTS_TOTAL):
 		var pos := compute_plot_position(i)
 		anchors["plot%d" % i] = pos
 		var base := Node2D.new()
 		base.position = pos
+		base.visible = false
 		display.add_child(base)
 		plot_bases.append(base)
 		var bed: Sprite2D = art.sprite("dry_bed", 36)
 		bed.position = pos + Vector2(0, 5)
+		bed.visible = false
 		soil_layer.add_child(bed)
-		obstacle(base, 32, 24)
-		var col_shape := base.get_child(base.get_child_count() - 1).get_child(0) as CollisionShape2D
+		var col_shape := obstacle(base, 32, 24)
+		col_shape.disabled = true
 		plot_obstacles.append(col_shape)
 		var seeds := Node2D.new()
 		base.add_child(seeds)
@@ -345,7 +349,6 @@ func _build_indigenous_village() -> void:
 	]:
 		place(hut_cfg[0], hut_cfg[1], hut_cfg[2], hut_cfg[3])
 
-	# Fogueira cerimonial permanente da aldeia indígena
 	var village_fire := place("campfire_lit", Vector2(2195, 545), 50, 18)
 	var vglow := Sprite2D.new()
 	vglow.texture = _make_glow_texture()
@@ -381,7 +384,6 @@ func _build_igarape() -> void:
 	visuals["pier"] = pier_node
 	anchors["pier"] = pier_node.position
 
-	# Ponto de coleta de água limpa na margem do igarapé
 	var stream_pt := Node2D.new()
 	stream_pt.position = Vector2(2042, 1318)
 	display.add_child(stream_pt)
@@ -409,7 +411,6 @@ func _build_igarape() -> void:
 	pier_node.add_child(pier_bobber)
 
 func _build_biodiversity() -> void:
-	# Bosques nativos colhíveis da Amazônia
 	for grove_cfg: Array in [
 		["acaizal", "acai_tree", Vector2(310, 1680), 195, 18],
 		["castanhal", "castanha_tree", Vector2(880, 1710), 235, 26],
@@ -427,7 +428,6 @@ func _build_biodiversity() -> void:
 			var key := g_name if i == 0 else "%s/%d" % [g_name, i]
 			anchors[key] = foot + Vector2(0, 18)
 
-	# Pilhas de lenha, materiais de abrigo e resina de breu-branco
 	var wood_coords := {
 		"wood_clareira": [Vector2(735, 548), "firewood", 34],
 		"wood_norte": [Vector2(1140, 395), "firewood", 34],
@@ -451,7 +451,6 @@ func _build_biodiversity() -> void:
 		wood_visuals[wk] = wspr
 		anchors[wk] = wc[0]
 
-	# Ervas medicinais da floresta
 	var herb_coords := {
 		"herb_copaiba_1": [Vector2(1065, 585), "herb_alecrim"],
 		"herb_copaiba_2": [Vector2(2180, 468), "herb_alecrim"],
@@ -475,7 +474,6 @@ func _build_biodiversity() -> void:
 		herbs_visuals[hk] = hspr
 		anchors[hk] = hc[0]
 
-	# Floresta amazônica densa enquadrando o mapa e sub-bosques
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	var forest_species := ["castanha_tree", "acai_tree", "banana", "mango", "acerola_tree"]
@@ -497,8 +495,7 @@ func _build_biodiversity() -> void:
 	for rock_cfg: Array in [
 		["granite", Vector2(796, 707), 39, 15],
 		["granite", Vector2(144, 805), 57, 22],
-		["granite", Vector2(1318, 564), 48, 19],
-		["geranium", Vector2(198, 420), 32, 10]
+		["granite", Vector2(1318, 564), 48, 19]
 	]:
 		place(rock_cfg[0], rock_cfg[1], rock_cfg[2], rock_cfg[3])
 
@@ -523,6 +520,11 @@ func nearest(pos: Vector2) -> String:
 	var target := ""
 	for key: String in anchors:
 		if key in HOME_INDOOR and not inside_building("home", pos): continue
+		if visuals.has(key) and not visuals[key].visible: continue
+		if key.begins_with("plot"):
+			var pidx := key.trim_prefix("plot").to_int()
+			if pidx < 0 or pidx >= plot_bases.size() or not plot_bases[pidx].visible:
+				continue
 		var dist := pos.distance_to(anchors[key])
 		if (herbs_visuals.has(key) or wood_visuals.has(key)) and dist > 44.0: continue
 		if dist < best:
@@ -532,7 +534,6 @@ func nearest(pos: Vector2) -> String:
 
 func update_environment(survival: RefCounted) -> void:
 	var now: float = float(survival.state.time)
-	# Fishing line & ripple
 	if pier_line and pier_bobber:
 		var fishing: bool = survival.state.jobs.has("pier")
 		pier_line.visible = fishing
@@ -553,13 +554,11 @@ func update_environment(survival: RefCounted) -> void:
 					pier_ripple.scale = Vector2.ONE * (0.55 + pulse * 1.15)
 					pier_ripple.modulate.a = 1.0 - pulse
 
-	# Book glint inside abandoned cabin until discovered
 	if book_glint:
 		book_glint.visible = not bool(survival.state.get("book_found", false))
 		if book_glint.visible:
 			book_glint.scale = Vector2.ONE * (0.85 + 0.25 * sin(now * 5.0))
 
-	# Herbs and wood regeneration visibility
 	for hk: String in herbs_visuals:
 		var h_ready := now >= float(survival.state.herbs.get(hk, 0.0))
 		herbs_visuals[hk].visible = h_ready
@@ -569,12 +568,18 @@ func update_environment(survival: RefCounted) -> void:
 		wood_visuals[wk].visible = w_ready
 		wood_shadows[wk].visible = w_ready
 
-	# Campfires flickering light and embers
+	# Campfires: stake when unbuilt, unlit logs when built, flickering fire when lit
 	for fk: String in survival.state.campfires:
 		if not visuals.has(fk): continue
+		var built: bool = survival.campfire_built(fk)
 		var lit: bool = survival.campfire_lit(fk)
 		var ill := visuals[fk].get_node("Illustration") as Sprite2D
-		art.paint(ill, "campfire_lit" if lit else "campfire_unlit", float(SITES[fk][2]))
+		if not built:
+			art.paint(ill, "build_stake", 28.0)
+			if site_obstacles.has(fk): site_obstacles[fk].disabled = true
+		else:
+			art.paint(ill, "campfire_lit" if lit else "campfire_unlit", float(SITES[fk][2]))
+			if site_obstacles.has(fk): site_obstacles[fk].disabled = false
 		if campfire_glows.has(fk):
 			var g: Sprite2D = campfire_glows[fk]
 			g.visible = lit
@@ -586,7 +591,6 @@ func update_environment(survival: RefCounted) -> void:
 
 func refresh(survival: RefCounted) -> void:
 	var st := int(survival.state.get("shelter_stage", 0))
-	# Evolve cabin exterior visually across stages 0..3
 	if roofs.has("home"):
 		var cabin_ill := roofs["home"].get_node("Illustration") as Sprite2D
 		if st == 0:
@@ -602,16 +606,37 @@ func refresh(survival: RefCounted) -> void:
 			art.paint(cabin_ill, "cabin_restored", 290)
 			cabin_ill.modulate = Color.WHITE
 
-	# Indoor room dim/abandoned until restored, stove/pan unlocked at stage 2+
 	if interiors.has("home"):
 		var room_spr := interiors["home"].get_node("RoomArt") as Sprite2D
 		if room_spr:
 			room_spr.modulate = [Color("#b5baa8"), Color("#dad6c6"), Color("#f5efe2"), Color.WHITE][clampi(st, 0, 3)]
-	for k in ["stove", "pan"]:
-		if visuals.has(k):
-			visuals[k].modulate = Color.WHITE if st >= 2 else Color(0.55, 0.55, 0.52, 0.72)
 
-	# Plots
+	# Indoor stations only exist after shelter upgrades
+	for k in ["mix", "stove", "pan"]:
+		if visuals.has(k):
+			var ok: bool = survival.station_built(k)
+			visuals[k].visible = ok
+			if site_obstacles.has(k):
+				site_obstacles[k].disabled = not ok
+
+	# Outdoor survival stations start unbuilt (hidden until book_found, then build_stake until built)
+	for bk: String in Survival.BUILD_COSTS:
+		if not visuals.has(bk): continue
+		var is_built: bool = survival.station_built(bk)
+		var stake_vis: bool = survival.station_stake_visible(bk)
+		visuals[bk].visible = is_built or stake_vis
+		var ill := visuals[bk].get_node("Illustration") as Sprite2D
+		if is_built:
+			art.paint(ill, str(SITES[bk][1]), float(SITES[bk][2]))
+			if site_obstacles.has(bk): site_obstacles[bk].disabled = false
+		elif stake_vis:
+			art.paint(ill, "build_stake", 30.0)
+			if site_obstacles.has(bk): site_obstacles[bk].disabled = true
+		else:
+			if site_obstacles.has(bk): site_obstacles[bk].disabled = true
+
+	# Plots only appear once Enxada is crafted
+	var any_tilled := false
 	for i in range(plants.size()):
 		var unlocked: bool = survival.plot_unlocked(i)
 		plot_bases[i].visible = unlocked
@@ -620,11 +645,13 @@ func refresh(survival: RefCounted) -> void:
 		if not unlocked: continue
 		var p: Dictionary = survival.state.plots[i]
 		var stage := int(p.stage)
+		if stage >= 1:
+			any_tilled = true
 		plants[i].visible = stage >= 2
 		var surface: String = ["dry_bed", "tilled_bed", "tilled_bed", "wet_bed", "tilled_bed"][stage]
 		var variation := (i + i / 4) % 4
 		beds[i].texture = art.textures[surface + (str(variation) if variation > 0 else "")]
-		beds[i].modulate = Color("#d8c2a6") if bool(p.get("fertilized", false)) else Color.WHITE
+		beds[i].modulate = Color("#d8c2a6") if bool(p.get("fertilized", false)) else (Color(1, 1, 1, 0.72) if stage == 0 else Color.WHITE)
 		seed_groups[i].visible = stage == 2
 		if stage < 2: continue
 		var crop_sprites := ["cassava", "herb_cidreira", "bean", "cassava"]
@@ -637,6 +664,8 @@ func refresh(survival: RefCounted) -> void:
 			var gstage: int = survival.plot_growth_stage(p)
 			height = [18.0, 28.0, 38.0][clampi(gstage - 1, 0, 2)]
 		art.paint(plants[i], key, height)
+	if worked_ground:
+		worked_ground.visible = any_tilled
 
 func face_speaker(key: String, where: Vector2) -> void:
 	if residents.has(key):

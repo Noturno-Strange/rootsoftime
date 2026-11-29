@@ -5,15 +5,17 @@ const PATH := "user://floresta.save"
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
 	var SurvivalScript := preload("res://systems/survival.gd")
-	if s.get("version") != 10: return false
+	if s.get("version") != 11: return false
 	for k: String in defaults:
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
 	if not is_finite(float(s.time)) or float(s.time) < 0.0: return false
 	if int(s.shelter_stage) < 0 or int(s.shelter_stage) > 3: return false
 	if int(s.age_stage) < 0 or int(s.age_stage) > 3: return false
 	if int(s.water) < 0 or int(s.water) > 6: return false
-	if s.tray.size() > SurvivalScript.TRAY_CAPACITY: return false
-	for items: Array in [s.storage, s.book, s.tray]:
+	for t: Variant in s.unlocked_tools:
+		if not t is int or int(t) < 0 or int(t) >= SurvivalScript.TOOL_NAMES.size():
+			return false
+	for items: Array in [s.storage, s.book]:
 		for item: Variant in items:
 			if not item is String: return false
 	if s.plots.size() != defaults.plots.size(): return false
@@ -26,7 +28,7 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		if not defaults.campfires.has(fk) or not s.campfires[fk] is Dictionary:
 			return false
 		var cf: Dictionary = s.campfires[fk]
-		if not cf.get("lit") is bool or not is_finite(float(cf.get("fuel", 0.0))):
+		if not cf.get("built") is bool or not cf.get("lit") is bool or not is_finite(float(cf.get("fuel", 0.0))):
 			return false
 	for spot: String in defaults.herbs:
 		if not s.herbs.has(spot): s.herbs[spot] = 0.0

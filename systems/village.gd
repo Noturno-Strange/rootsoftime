@@ -16,7 +16,7 @@ const DISPLAY_HEIGHT := {
 	"sieve": 0.59, "pan": 0.60, "oven": 0.40, "pier": 0.55
 }
 
-var farm := Survival.new() # Mantém alias 'farm' para compatibilidade limpa de inspeção/rede
+var farm := Survival.new()
 var land := Layout.new()
 var wildlife := Wildlife.new()
 var art := preload("res://systems/art.gd").new()
@@ -37,7 +37,6 @@ var camera := Camera2D.new()
 var tint := CanvasModulate.new()
 var goal_pin := Label.new()
 var highlight := Line2D.new()
-var tray_items: Array[Sprite2D] = []
 var indicators: Dictionary = {}
 
 var target := ""
@@ -71,12 +70,6 @@ func _ready() -> void:
 	land.build(self, art)
 	wildlife.build(land.display, art)
 	paths.build(land)
-
-	for i in range(Survival.TRAY_CAPACITY):
-		var portion: Sprite2D = art.sprite("acai_bunch", 16)
-		portion.position = preload("res://systems/serving_tray.gd").PLACES[i]
-		land.visuals.tray.add_child(portion)
-		tray_items.append(portion)
 
 	add_child(tint)
 
@@ -176,9 +169,9 @@ func _ready() -> void:
 	camera.reset_smoothing()
 	hud.net_status("Individual · P2P para até %d sobreviventes" % MAX_PLAYERS, false)
 	if not bool(farm.state.get("book_found", false)):
-		hud.status("Explore a antiga casa abandonada ao norte para encontrar o Livro da Floresta.")
+		hud.status("Você está sozinho na floresta. Explore a casa abandonada ao norte para achar o Livro.")
 	else:
-		hud.status("Floresta Amazônica · mantenha a fogueira acesa e cuide da sua saúde.")
+		hud.status("Floresta Amazônica · construa suas ferramentas, acenda a fogueira e sobreviva.")
 	land.refresh(farm)
 	land.update_environment(farm)
 
@@ -348,6 +341,7 @@ func start_new_game() -> void:
 	hud.storage_page.hide()
 	hud.dialogue.hide()
 	land.refresh(farm)
+	land.update_environment(farm)
 	hud.status("Nova jornada na Amazônia · entre na casa abandonada para achar o Livro!")
 
 func continue_game() -> void:
@@ -355,6 +349,7 @@ func continue_game() -> void:
 		farm = Survival.new()
 		farm.state = Save.recover(farm.state)
 		land.refresh(farm)
+		land.update_environment(farm)
 	hud.page.hide()
 
 func return_to_title() -> void:
@@ -383,7 +378,7 @@ func _input(event: InputEvent) -> void:
 			use_consume()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_Q and not modal_open:
-			if hud.tool_id == 2 and actors.has(multiplayer.get_unique_id()):
+			if hud.tool_id == 2 and farm.has_tool(2) and actors.has(multiplayer.get_unique_id()):
 				hud.cycle_seed(1)
 				var me_node := actors[multiplayer.get_unique_id()] as Node2D
 				sound.play(self, me_node.position, "tool", -16)
@@ -392,8 +387,12 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_6 and not modal_open:
 			var next_tool: int = int(event.keycode) - KEY_1
 			if next_tool < hud.TOOL_NAMES.size() and actors.has(multiplayer.get_unique_id()):
-				hud.cycle_tool(next_tool - hud.tool_id, actors[multiplayer.get_unique_id()])
-				sound.play(self, actors[multiplayer.get_unique_id()].position, "tool", -16)
+				if not farm.has_tool(next_tool):
+					report_blocked("Ferramenta não construída · crie %s no Tronco de Criação!" % Survival.TOOL_NAMES[next_tool])
+				else:
+					hud.equip_tool(next_tool)
+					hud.show_tool_wheel(0, actors[multiplayer.get_unique_id()], farm)
+					sound.play(self, actors[multiplayer.get_unique_id()].position, "tool", -16)
 				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
 			if hud.storage_page.visible: hud.close_storage()
@@ -403,7 +402,7 @@ func _input(event: InputEvent) -> void:
 		elif not modal_open and event.keycode in [interact_key, KEY_F]:
 			use_target()
 	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible:
-		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 2 and actors.has(multiplayer.get_unique_id()):
+		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 2 and farm.has_tool(2) and actors.has(multiplayer.get_unique_id()):
 			hud.cycle_seed(1)
 			var me_node := actors[multiplayer.get_unique_id()] as Node2D
 			sound.play(self, me_node.position, "tool", -16)
@@ -415,7 +414,7 @@ func _input(event: InputEvent) -> void:
 				var z := clampf(camera.zoom.x - step * 0.1, 0.86, 1.75)
 				camera.zoom = Vector2.ONE * z
 			elif not hud.dialogue.visible and actors.has(multiplayer.get_unique_id()):
-				hud.cycle_tool(step, actors[multiplayer.get_unique_id()])
+				hud.cycle_tool(step, actors[multiplayer.get_unique_id()], farm)
 				sound.play(self, actors[multiplayer.get_unique_id()].position, "tool", -17)
 			get_viewport().set_input_as_handled()
 
@@ -427,8 +426,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not actors.has(me): return
 		var world_mouse := get_global_mouse_position()
 		var actor_pos: Vector2 = (actors[me] as Node2D).position
-		# If bow is equipped and outside shelter, shoot hunting arrow toward cursor!
-		if hud.tool_id == 5 and not land.inside_building("home", actor_pos):
+		if hud.tool_id == 5 and farm.has_tool(5) and not land.inside_building("home", actor_pos):
 			var aim: Vector2 = world_mouse - actor_pos
 			if connected:
 				request_hunt.rpc_id(1, aim)
@@ -470,7 +468,7 @@ func request_hunt(aim: Vector2) -> void:
 	perform_hunt(multiplayer.get_remote_sender_id(), aim)
 
 func perform_hunt(id: int, aim: Vector2) -> bool:
-	if not actors.has(id): return false
+	if not actors.has(id) or not farm.has_tool(5): return false
 	if land.inside_building("home", actors[id].position): return false
 	if Time.get_ticks_msec() - int(last_actions.get(id, -1000)) < 480: return false
 	last_actions[id] = Time.get_ticks_msec()
@@ -512,14 +510,14 @@ func use_target() -> void:
 	if joining: return
 	var me := multiplayer.get_unique_id()
 	if target.is_empty():
-		if hud.tool_id == 5 and actors.has(me) and not land.inside_building("home", actors[me].position):
+		if hud.tool_id == 5 and farm.has_tool(5) and actors.has(me) and not land.inside_building("home", actors[me].position):
 			var aim: Vector2 = actors[me].last_dir
 			if connected: request_hunt.rpc_id(1, aim)
 			else: perform_hunt(1, aim)
 			return
 		use_consume()
 		return
-	if target == "storage":
+	if target == "storage" and farm.station_built("storage"):
 		if not farm.hands.get(me, "").is_empty():
 			if connected: request_action.rpc_id(1, "storage", farm.prompt(me, "storage", hud.tool_id, hud.seed_id), hud.tool_id, hud.seed_id)
 			else: perform(1, "storage", hud.tool_id, hud.seed_id)
@@ -529,7 +527,7 @@ func use_target() -> void:
 		else:
 			hud.open_storage(farm, me)
 		return
-	if target.begins_with("plot") and hud.tool_id == 2:
+	if target.begins_with("plot") and hud.tool_id == 2 and farm.has_tool(2):
 		var p_idx := target.trim_prefix("plot").to_int()
 		if farm.plot_unlocked(p_idx) and int(farm.state.plots[p_idx].stage) == 1:
 			hud.open_seeds(farm, target)
@@ -547,11 +545,11 @@ func request_storage_action(item_name: String) -> void:
 	else: perform_storage_take(id, item_name)
 
 func perform_storage_take(id: int, item_name: String) -> bool:
-	if not actors.has(id) or not land.anchors.has("storage"): return false
+	if not actors.has(id) or not land.anchors.has("storage") or not farm.station_built("storage"): return false
 	if actors[id].position.distance_to(land.anchors["storage"]) > 68: return false
 	var text := farm.take_from_storage(id, item_name)
 	if text.is_empty():
-		var reason := "Esvazie o cesto para retirar" if not farm.hands.get(id, "").is_empty() else "Item indisponível"
+		var reason := "Mãos ocupadas · esvazie para retirar" if not farm.hands.get(id, "").is_empty() else "Item indisponível"
 		if id == multiplayer.get_unique_id(): report_blocked(reason)
 		elif online: report_blocked.rpc_id(id, reason)
 		return false
@@ -572,9 +570,14 @@ func request_action(key: String, expected_action: String, tool: int, seed_type: 
 func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if not actors.has(id) or not land.anchors.has(key): return false
 	if key in Layout.HOME_INDOOR and not land.inside_building("home", actors[id].position): return false
+	var is_building_station := Survival.BUILD_COSTS.has(key) and not farm.station_built(key)
 	var applying_fertilizer: bool = key.begins_with("plot") and str(farm.hands.get(id, "")) == "Adubo"
-	var needed := farm.required_tool(key)
-	if not applying_fertilizer and needed >= 0 and tool != needed: return false
+	var needed := -1 if is_building_station else farm.required_tool(key)
+	if not applying_fertilizer and needed >= 0 and (tool != needed or not farm.has_tool(needed)):
+		var reason_tool := farm.prompt(id, key, tool, seed_type)
+		if id == multiplayer.get_unique_id(): report_blocked(reason_tool)
+		elif online: report_blocked.rpc_id(id, reason_tool)
+		return false
 	var reach := 44.0 if (Survival.HERB_SPOTS.has(key) or Survival.WOOD_SPOTS.has(key)) else 68.0
 	if actors[id].position.distance_to(land.anchors[key]) > reach: return false
 	var recovery := 620 if farm.sore(id) and key.begins_with("plot") else 210
@@ -590,8 +593,15 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 		return false
 	dirty = true
 	var kind := "wood"
-	if key in ["campfire", "camp_east", "camp_south"]:
-		kind = "fire" if ("acesa" in text or "Lenha" in text or "Resina" in text) else ("sizzle" if "ponto" in text else "meal")
+	if key == "craft_bench":
+		kind = "unlock" if "construída:" in text else "chop"
+	elif is_building_station:
+		kind = "unlock" if "Construído no acampamento:" in text else "chop"
+	elif key in ["campfire", "camp_east", "camp_south"]:
+		if "construída!" in text:
+			kind = "chop"
+		else:
+			kind = "fire" if ("acesa" in text or "Lenha" in text or "Resina" in text) else ("sizzle" if "ponto" in text else "meal")
 	elif key == "shelter_work":
 		kind = "unlock" if "evoluído" in text else "chop"
 	elif key == "forest_book":
@@ -612,7 +622,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	elif Survival.HERB_SPOTS.has(key):
 		kind = "herb"
 	elif Survival.GROVES.has(key.get_slice("/", 0)) or key.begins_with("plot"):
-		if "preparado" in text: kind = "hoe"
+		if "aberto" in text: kind = "hoe"
 		elif "plantadas" in text: kind = "seed"
 		else: kind = "harvest"
 	elif key in ["wash", "grater", "press", "sieve", "pan", "stove", "oven"]:
@@ -623,6 +633,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if online:
 		feedback.rpc(id, key, text, kind)
 	land.refresh(farm)
+	land.update_environment(farm)
 	return true
 
 @rpc("authority", "call_remote", "reliable")
@@ -662,7 +673,7 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 	if actors.has(id):
 		var worker: Actor = actors[id]
 		var act_kind := "pick"
-		if key == "pier" or kind in ["fish", "discover"] and key == "pier":
+		if key == "pier" or (kind in ["fish", "discover"] and key == "pier"):
 			act_kind = "fish"
 			worker.last_dir = Vector2.RIGHT
 		elif kind == "water": act_kind = "pour"
@@ -688,7 +699,7 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 		elif kind == "discover":
 			spawn_float_text(spot - Vector2(0, 52), "Novo saber registrado!", Color("#ffef9e"))
 		elif kind == "unlock":
-			spawn_float_text(spot - Vector2(0, 54), "Evolução!", Color("#d8f59c"))
+			spawn_float_text(spot - Vector2(0, 54), "Construído!", Color("#d8f59c"))
 		elif kind == "heal":
 			spawn_float_text(spot - Vector2(0, 52), "Saúde & Vigor!", Color("#b4f09c"))
 		elif kind == "hurt":
@@ -730,6 +741,7 @@ func receive_world(s: Dictionary, hands_map: Dictionary) -> void:
 	farm.state = s
 	farm.hands = hands_map
 	land.refresh(farm)
+	land.update_environment(farm)
 	if hud.storage_page.visible:
 		hud.refresh_storage(farm, multiplayer.get_unique_id())
 
@@ -812,6 +824,12 @@ func _physics_process(dt: float) -> void:
 			var old := avatar.position
 			avatar.position = avatar.position.lerp(destinations[peer], 1.0 - exp(-19.0 * dt))
 			avatar.pose((avatar.position - old) / maxf(dt, 0.001), dt, farm.hands.get(peer, ""))
+		for ent: Dictionary in wildlife.entities:
+			var vel: Vector2 = ent.vel
+			if vel.length() > 5.0:
+				ent.anim_phase = float(ent.anim_phase) + vel.length() * dt * 0.115
+				ent.pos = (Vector2(ent.pos) + vel * dt).clamp(Vector2(110, 210), Vector2(2760, 2060))
+		wildlife.sync_visuals(farm.state.time)
 	else:
 		directions[1] = dir
 		var warm_peers: Array = []
@@ -822,7 +840,6 @@ func _physics_process(dt: float) -> void:
 			avatar.wounded = farm.is_wounded(peer)
 			var intent: Vector2 = directions.get(peer, Vector2.ZERO)
 			var v_peer := farm.ensure_peer(peer)
-			# Sprinting drains slight stamina; if exhausted, cap to normal walk
 			if intent.length() > 1.1:
 				if float(v_peer.stamina) > 4.0:
 					v_peer.stamina = maxf(0.0, float(v_peer.stamina) - dt * 7.5)
@@ -927,12 +944,6 @@ func _physics_process(dt: float) -> void:
 	update_goal(id)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))
 
-	for i in range(tray_items.size()):
-		var portion := tray_items[i]
-		portion.visible = i < farm.state.tray.size()
-		if portion.visible:
-			art.paint(portion, Survival.ICON.get(farm.state.tray[i], "acai_bunch"), 16)
-
 	for key: String in indicators:
 		var s: Sprite2D = indicators[key]
 		if key == "pier":
@@ -950,7 +961,6 @@ func _physics_process(dt: float) -> void:
 			var base_h: float = float(Layout.SITES[key][2]) if Layout.SITES.has(key) else 64.0
 			s.position.y = -base_h * float(DISPLAY_HEIGHT.get(key, 0.5)) + (sin(farm.state.time * speed) * amp if farm.state.time < float(job.ready) else 0.0)
 
-	# Atmospheric Amazon canopy day/night & rain lighting
 	var cur_min := Weather.minute_of_day(farm.state.time)
 	var hour := float(cur_min) / 1440.0
 	var night_factor := clampf((cos(hour * TAU) - 0.05) * 1.5, 0.0, 1.0)
@@ -977,7 +987,7 @@ func _notification(what: int) -> void:
 
 func update_goal(id: int) -> void:
 	var goal := "campfire"
-	var caption := "Acenda a fogueira junto ao abrigo com Lenha"
+	var caption := "Construa e acenda sua fogueira junto ao abrigo com Lenha"
 	if not bool(farm.state.get("book_found", false)):
 		goal = "forest_book"
 		caption = "Entre na casa abandonada e encontre o Livro da Floresta"
@@ -987,12 +997,19 @@ func update_goal(id: int) -> void:
 	elif farm.is_wounded(id):
 		goal = "healer"
 		caption = "Ferido! Trate-se com copaíba ou procure o Pajé na aldeia"
+	elif not farm.campfire_built("campfire"):
+		goal = "campfire" if farm.hands.get(id, "") in ["Lenha", "Material de abrigo"] else "wood_clareira"
+		caption = "Recolha Lenha na clareira e construa sua primeira fogueira"
 	elif float(farm.ensure_peer(id).get("hunger", 100.0)) < 35.0:
 		goal = "campfire" if farm.campfire_lit("campfire") else "acaizal"
 		caption = "Nutrição baixa · colha frutos ou asse peixe/macaxeira na fogueira"
 	elif not farm.campfire_lit("campfire") and Weather.is_night(farm.state.time):
 		goal = "campfire"
 		caption = "Noite na mata! Acenda a fogueira do abrigo para afastar predadores"
+	elif int(farm.state.get("tool_craft_stage", 0)) < Survival.TOOL_CRAFT_STEPS.size():
+		var next_t: String = str(Survival.TOOL_CRAFT_STEPS[int(farm.state.get("tool_craft_stage", 0))].name)
+		goal = "craft_bench" if farm.hands.get(id, "") in ["Lenha", "Material de abrigo", "Resina de breu"] else "shelter_pile_1"
+		caption = "Construa no Tronco de Criação: " + next_t
 	elif int(farm.state.get("shelter_stage", 0)) < 3:
 		var st := int(farm.state.get("shelter_stage", 0))
 		if farm.hands.get(id, "") in ["Material de abrigo", "Lenha"]:
@@ -1000,10 +1017,10 @@ func update_goal(id: int) -> void:
 			caption = "Reforme o abrigo → " + Survival.SHELTER_STAGES[st + 1]
 		else:
 			goal = "shelter_pile_1"
-			caption = "Explore a floresta, colete materiais e evolua seu abrigo (%s)" % Survival.SHELTER_STAGES[st]
+			caption = "Colete materiais na mata e restaure seu abrigo (%s)" % Survival.SHELTER_STAGES[st]
 	else:
 		goal = "healer"
-		caption = "Guardião da Mata · explore o igarapé, cace e compartilhe saberes na aldeia"
+		caption = "Guardião da Mata · cace, cozinhe e compartilhe saberes com a aldeia"
 
 	var in_home := actors.has(id) and land.inside_building("home", actors[id].position)
 	var target_in_home := goal in Layout.HOME_INDOOR

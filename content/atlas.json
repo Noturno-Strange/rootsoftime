@@ -454,13 +454,6 @@
     1369,
     568
   ],
-  "school_room": [
-    "rooms",
-    889,
-    2,
-    856,
-    551
-  ],
   "lia0": [
     "people",
     2,
@@ -1035,20 +1028,6 @@
     95,
     232
   ],
-  "well": [
-    "well_warehouse",
-    29,
-    0,
-    746,
-    861
-  ],
-  "warehouse": [
-    "well_warehouse",
-    775,
-    47,
-    999,
-    789
-  ],
   "shared_table": [
     "yard_kitchen",
     4,
@@ -1119,13 +1098,6 @@
     328,
     132
   ],
-  "teacher": [
-    "teacher",
-    0,
-    0,
-    181,
-    512
-  ],
   "dry_bed1": [
     "earth",
     340,
@@ -1188,132 +1160,6 @@
     284,
     328,
     132
-  ],
-  "clay_oven_contact": [
-    "contacts",
-    4,
-    4,
-    480,
-    100
-  ],
-  "iron_griddle_contact": [
-    "contacts",
-    492,
-    4,
-    480,
-    100
-  ],
-  "shared_table_contact": [
-    "contacts",
-    980,
-    4,
-    480,
-    100
-  ],
-  "kneading_bench_contact": [
-    "contacts",
-    1468,
-    4,
-    480,
-    100
-  ],
-  "stove_contact": [
-    "contacts",
-    4,
-    112,
-    480,
-    100
-  ],
-  "chest_contact": [
-    "contacts",
-    492,
-    112,
-    480,
-    100
-  ],
-  "well_contact": [
-    "contacts",
-    980,
-    112,
-    480,
-    100
-  ],
-  "wash_contact": [
-    "contacts",
-    1468,
-    112,
-    480,
-    100
-  ],
-  "grater_contact": [
-    "contacts",
-    4,
-    220,
-    480,
-    100
-  ],
-  "table_contact": [
-    "contacts",
-    492,
-    220,
-    480,
-    100
-  ],
-  "press_contact": [
-    "contacts",
-    980,
-    220,
-    480,
-    100
-  ],
-  "sieve_contact": [
-    "contacts",
-    1468,
-    220,
-    480,
-    100
-  ],
-  "market_contact": [
-    "contacts",
-    4,
-    328,
-    480,
-    100
-  ],
-  "warehouse_contact": [
-    "contacts",
-    492,
-    328,
-    480,
-    100
-  ],
-  "mill_contact": [
-    "contacts",
-    980,
-    328,
-    480,
-    100
-  ],
-  "geranium_contact": [
-    "contacts",
-    1468,
-    328,
-    480,
-    100
-  ],
-  "rail_contact": [
-    "contacts",
-    4,
-    436,
-    480,
-    100
-  ],
-  "granite_contact": [
-    "contacts",
-    492,
-    436,
-    480,
-    100
   ],
   "pequi_tree": [
     "aldeia",
@@ -1412,195 +1258,6 @@
     412,
     366,
     400
-  ],
-  "food_booth": [
-    "feira",
-    4,
-    4,
-    387,
-    400
-  ],
-  "fruit_booth": [
-    "feira",
-    412,
-    4,
-    387,
-    400
-  ],
-  "grain_booth": [
-    "feira",
-    820,
-    4,
-    378,
-    400
-  ],
-  "dairy_booth": [
-    "feira",
-    1228,
-    4,
-    389,
-    400
-  ],
-  "farm_cat": [
-    "feira",
-    4,
-    412,
-    340,
-    296
-  ],
-  "farm_pig": [
-    "feira",
-    412,
-    412,
-    400,
-    246
-  ],
-  "farm_hen": [
-    "feira",
-    820,
-    412,
-    372,
-    287
-  ],
-  "coop": [
-    "feira",
-    1228,
-    412,
-    400,
-    347
-  ],
-  "pequi_tree_contact": [
-    "orchard_shade",
-    4,
-    4,
-    480,
-    100
-  ],
-  "lime_tree_contact": [
-    "orchard_shade",
-    492,
-    4,
-    480,
-    100
-  ],
-  "acerola_tree_contact": [
-    "orchard_shade",
-    980,
-    4,
-    480,
-    100
-  ],
-  "village_hut_contact": [
-    "orchard_shade",
-    1468,
-    4,
-    480,
-    100
-  ],
-  "gardener_contact": [
-    "orchard_shade",
-    4,
-    112,
-    480,
-    100
-  ],
-  "weaver_contact": [
-    "orchard_shade",
-    492,
-    112,
-    480,
-    100
-  ],
-  "cook_contact": [
-    "orchard_shade",
-    980,
-    112,
-    480,
-    100
-  ],
-  "healer_contact": [
-    "orchard_shade",
-    1468,
-    112,
-    480,
-    100
-  ],
-  "pequi_drop": [
-    "windfall",
-    4,
-    4,
-    152,
-    126
-  ],
-  "lime_drop": [
-    "windfall",
-    164,
-    4,
-    152,
-    139
-  ],
-  "acerola_drop": [
-    "windfall",
-    324,
-    4,
-    152,
-    113
-  ],
-  "market_portrait": [
-    "feirantes",
-    10,
-    4,
-    130,
-    113
-  ],
-  "fruit_stall_portrait": [
-    "feirantes",
-    162,
-    4,
-    125,
-    113
-  ],
-  "grain_stall_portrait": [
-    "feirantes",
-    310,
-    4,
-    130,
-    113
-  ],
-  "dairy_stall_portrait": [
-    "feirantes",
-    462,
-    4,
-    125,
-    113
-  ],
-  "market_seller": [
-    "feirantes",
-    10,
-    4,
-    130,
-    390
-  ],
-  "fruit_stall_seller": [
-    "feirantes",
-    162,
-    4,
-    125,
-    390
-  ],
-  "grain_stall_seller": [
-    "feirantes",
-    310,
-    4,
-    130,
-    390
-  ],
-  "dairy_stall_seller": [
-    "feirantes",
-    462,
-    4,
-    125,
-    390
   ],
   "vine": [
     "cultivos",
@@ -1756,40 +1413,12 @@
     128,
     128
   ],
-  "bed": [
-    "bed",
-    0,
-    0,
-    360,
-    300
-  ],
   "pond_pier": [
     "pond_pier",
     0,
     0,
     720,
     387
-  ],
-  "farm_duck": [
-    "livestock_extra",
-    28,
-    10,
-    244,
-    280
-  ],
-  "farm_goat": [
-    "livestock_extra",
-    329,
-    10,
-    241,
-    280
-  ],
-  "farm_sheep": [
-    "livestock_extra",
-    614,
-    10,
-    272,
-    280
   ],
   "fishing_rod": [
     "craft_extra",
@@ -1909,41 +1538,6 @@
     1037,
     212,
     230
-  ],
-  "shopper0": [
-    "visitantes",
-    23,
-    47,
-    179,
-    513
-  ],
-  "shopper1": [
-    "visitantes",
-    209,
-    24,
-    184,
-    537
-  ],
-  "shopper2": [
-    "visitantes",
-    408,
-    42,
-    193,
-    519
-  ],
-  "shopper3": [
-    "visitantes",
-    614,
-    32,
-    216,
-    529
-  ],
-  "shopper4": [
-    "visitantes",
-    846,
-    38,
-    158,
-    523
   ],
   "home_stove": [
     "home_furniture",
@@ -2211,146 +1805,6 @@
     205,
     269
   ],
-  "shopper0_0": [
-    "visitantes_walk",
-    12,
-    19,
-    87,
-    255
-  ],
-  "shopper0_1": [
-    "visitantes_walk",
-    120,
-    20,
-    90,
-    257
-  ],
-  "shopper0_2": [
-    "visitantes_walk",
-    226,
-    19,
-    95,
-    257
-  ],
-  "shopper0_3": [
-    "visitantes_walk",
-    340,
-    20,
-    90,
-    257
-  ],
-  "shopper1_0": [
-    "visitantes_walk",
-    11,
-    287,
-    90,
-    267
-  ],
-  "shopper1_1": [
-    "visitantes_walk",
-    119,
-    288,
-    92,
-    269
-  ],
-  "shopper1_2": [
-    "visitantes_walk",
-    227,
-    287,
-    101,
-    269
-  ],
-  "shopper1_3": [
-    "visitantes_walk",
-    339,
-    288,
-    92,
-    269
-  ],
-  "shopper2_0": [
-    "visitantes_walk",
-    9,
-    576,
-    93,
-    259
-  ],
-  "shopper2_1": [
-    "visitantes_walk",
-    116,
-    577,
-    97,
-    260
-  ],
-  "shopper2_2": [
-    "visitantes_walk",
-    224,
-    576,
-    101,
-    260
-  ],
-  "shopper2_3": [
-    "visitantes_walk",
-    336,
-    577,
-    97,
-    260
-  ],
-  "shopper3_0": [
-    "visitantes_walk",
-    3,
-    851,
-    106,
-    263
-  ],
-  "shopper3_1": [
-    "visitantes_walk",
-    111,
-    852,
-    108,
-    265
-  ],
-  "shopper3_2": [
-    "visitantes_walk",
-    220,
-    851,
-    110,
-    265
-  ],
-  "shopper3_3": [
-    "visitantes_walk",
-    331,
-    852,
-    108,
-    265
-  ],
-  "shopper4_0": [
-    "visitantes_walk",
-    17,
-    1134,
-    77,
-    261
-  ],
-  "shopper4_1": [
-    "visitantes_walk",
-    125,
-    1135,
-    80,
-    262
-  ],
-  "shopper4_2": [
-    "visitantes_walk",
-    232,
-    1134,
-    84,
-    262
-  ],
-  "shopper4_3": [
-    "visitantes_walk",
-    345,
-    1135,
-    80,
-    262
-  ],
   "campfire_lit": [
     "amazon_props",
     34,
@@ -2504,5 +1958,145 @@
     456,
     489,
     537
+  ],
+  "onca_0": [
+    "amazon_fauna_anim",
+    16,
+    16,
+    347,
+    180
+  ],
+  "onca_1": [
+    "amazon_fauna_anim",
+    379,
+    16,
+    346,
+    180
+  ],
+  "onca_2": [
+    "amazon_fauna_anim",
+    741,
+    16,
+    342,
+    180
+  ],
+  "onca_3": [
+    "amazon_fauna_anim",
+    1099,
+    16,
+    360,
+    180
+  ],
+  "cutia_0": [
+    "amazon_fauna_anim",
+    16,
+    212,
+    172,
+    130
+  ],
+  "cutia_1": [
+    "amazon_fauna_anim",
+    204,
+    212,
+    176,
+    130
+  ],
+  "cutia_2": [
+    "amazon_fauna_anim",
+    396,
+    212,
+    181,
+    130
+  ],
+  "cutia_3": [
+    "amazon_fauna_anim",
+    593,
+    212,
+    178,
+    130
+  ],
+  "mutum_0": [
+    "amazon_fauna_anim",
+    787,
+    212,
+    139,
+    145
+  ],
+  "mutum_1": [
+    "amazon_fauna_anim",
+    942,
+    212,
+    137,
+    145
+  ],
+  "mutum_2": [
+    "amazon_fauna_anim",
+    1095,
+    212,
+    137,
+    145
+  ],
+  "mutum_3": [
+    "amazon_fauna_anim",
+    1248,
+    212,
+    141,
+    145
+  ],
+  "jararaca_0": [
+    "amazon_fauna_anim",
+    16,
+    373,
+    206,
+    140
+  ],
+  "jararaca_1": [
+    "amazon_fauna_anim",
+    238,
+    373,
+    249,
+    140
+  ],
+  "jararaca_2": [
+    "amazon_fauna_anim",
+    503,
+    373,
+    255,
+    140
+  ],
+  "craft_stump": [
+    "amazon_fauna_anim",
+    774,
+    373,
+    160,
+    140
+  ],
+  "lacraia_0": [
+    "amazon_fauna_anim",
+    950,
+    373,
+    240,
+    125
+  ],
+  "lacraia_1": [
+    "amazon_fauna_anim",
+    1206,
+    373,
+    240,
+    125
+  ],
+  "lacraia_2": [
+    "amazon_fauna_anim",
+    16,
+    529,
+    240,
+    125
+  ],
+  "build_stake": [
+    "amazon_fauna_anim",
+    272,
+    529,
+    141,
+    135
   ]
 }

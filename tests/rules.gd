@@ -22,24 +22,41 @@ func run() -> void:
 	root.add_child(world)
 	await physics_frame
 
-	# 1. Prólogo: Criança órfã, Casa Abandonada e descoberta do Livro da Floresta
+	# 1. Prólogo de Sobrevivência Pura: nada pré-construído, sem arco inicial
 	var s := Survival.new()
 	check(s.life_stage() == 0 and s.life_stage_name() == "Criança" and is_equal_approx(s.life_scale(), 70.0), "Início na fase Criança (70 px)")
 	check(not bool(s.state.book_found) and int(s.state.shelter_stage) == 0, "Casa abandonada inicia no estágio 0 sem Livro encontrado")
+	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(3) and not s.has_tool(4) and not s.has_tool(5), "Inicia apenas com Mãos/Cesto — sem arco pronto nem ferramentas")
+	check(not s.campfire_built("campfire") and not s.campfire_built("camp_east"), "Fogueiras iniciam não construídas")
+	for bk: String in Survival.BUILD_COSTS:
+		check(not s.station_built(bk), "Estação externa inicia não construída: " + bk)
+	check(not s.plot_unlocked(0) and s.state.storage.is_empty(), "Roçado inicia bloqueado e sem itens grátis")
+	check(not bool(world.wildlife.shoot_arrow(1, Vector2(500, 500), Vector2.RIGHT, s).get("hit", false)), "Impede disparar flecha sem ter construído o arco indígena")
+
+	# Encontrar o Livro da Floresta na casa abandonada habilita o aprendizado de criação
 	var book_msg := s.act(1, "forest_book")
 	check(bool(s.state.book_found) and "Livro da Floresta" in book_msg, "Encontrar o Livro da Floresta na casa abandonada")
 	check(s.state.book.has("Copaíba") and s.state.book.has("Jararaca"), "Livro da Floresta registra saberes iniciais")
 
-	# 2. Clima Amazônico (Cheia vs. Vazante)
+	# 2. Construir ferramentas progressivamente no Tronco de Criação (craft_bench)
+	while int(s.state.tool_craft_stage) < Survival.TOOL_CRAFT_STEPS.size():
+		s.hands[1] = "Material de abrigo"
+		check(not s.act(1, "craft_bench").is_empty(), "Aplicar material no Tronco de Criação")
+	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4) and s.has_tool(5), "Todas as ferramentas (incluindo Arco indígena [6]) construídas fisicamente")
+	check(s.plot_unlocked(0), "Roçado desbloqueado após construir a Enxada rústica")
+
+	# 3. Clima Amazônico (Cheia vs. Vazante)
 	check(Weather.season_name(0.0) == "Cheia", "Estação inicial é a Cheia Amazônica")
 	var vazante_time := float(Weather.DAYS_PER_SEASON) * Weather.SECONDS_PER_DAY + 10.0
 	check(Weather.season_name(vazante_time) == "Vazante", "Transição para a estação da Vazante")
 
-	# 3. Fogueiras: acender, chuva da Cheia apagando fogo exposto, proteção com Resina de Breu e assados
+	# 4. Fogueiras: construir primeiro, acender, chuva da Cheia apagando, resina de breu e assados
+	s.hands[1] = "Lenha"
+	var build_fire_msg := s.act(1, "camp_east")
+	check(s.campfire_built("camp_east") and not s.campfire_lit("camp_east") and "construída" in build_fire_msg, "Construir fogueira fisicamente antes de acender")
 	s.hands[1] = "Lenha"
 	var lit_msg := s.act(1, "camp_east")
-	check(s.campfire_lit("camp_east") and "Fogueira acesa" in lit_msg, "Acender fogueira de acampamento com Lenha")
-	# Na chuva da Cheia sem resina, fogueira exposta apaga
+	check(s.campfire_lit("camp_east") and "Fogueira acesa" in lit_msg, "Acender fogueira construída com Lenha")
 	s.state.time = Weather.CHEIA_RAIN_START + 2.0
 	check(Weather.raining(s.state.time), "Temporal da Cheia ativo")
 	s.tick(1.0)
@@ -59,7 +76,7 @@ func run() -> void:
 	s.tick(3.0)
 	check("★" in s.act(1, "camp_east") and s.hands[1] == "Peixe moqueado" and bool(s.state.special_hands.get(1, false)), "Retirar Peixe moqueado especial ★")
 
-	# 4. Nutrição, Vigor, Veneno de Serpente/Lacraia, Chás e Cura com o Pajé na Aldeia Indígena
+	# 5. Nutrição, Vigor, Veneno de Serpente/Lacraia e Cura com o Pajé na Aldeia Indígena
 	var v := s.ensure_peer(1)
 	v.hunger = 40.0
 	check("comeu Peixe moqueado" in s.consume_hand(1) and float(v.hunger) > 85.0, "Consumir alimento preparado restaura Nutrição e Vigor")
@@ -68,29 +85,24 @@ func run() -> void:
 	var hp_before_poison := float(v.hp)
 	s.tick(4.0)
 	check(float(v.hp) < hp_before_poison, "Veneno drena saúde ao longo do tempo")
-	# Cura na aldeia com o Pajé entregando erva medicinal
 	s.hands[1] = ""
 	check(not s.act(1, "herb_copaiba_1").is_empty() and s.hands[1] == "Copaíba", "Colher Copaíba na mata")
 	var paje_msg := s.act(1, "healer")
 	check("Pajé Raoni" in paje_msg and not s.is_poisoned(1) and is_equal_approx(float(v.hp), float(s.max_hp())), "Pajé Raoni cura veneno e restaura saúde ao receber erva medicinal")
-	# Entregar erva saudável ao Pajé gera Antídoto da Floresta
 	s.hands[1] = "Andiroba"
 	check("Antídoto" in s.act(1, "healer") and s.hands[1] == "Antídoto da floresta", "Pajé entrega Antídoto da Floresta quando o jogador está saudável")
 	s.apply_hazard_hit(1, "Lacraia")
 	check(s.is_poisoned(1) and not s.consume_hand(1).is_empty() and not s.is_poisoned(1), "Antídoto da Floresta portátil cura veneno de Lacraia em campo")
 
-	# 5. Trocas na aldeia indígena (sem moedas comerciais)
+	# 6. Trocas na aldeia indígena e Restauração do Abrigo (0 -> 3) + Ciclo de Vida (0 -> 3)
 	s.hands[1] = "Beiju de folha"
 	check("material de abrigo" in s.act(1, "craftsman").to_lower() and s.hands[1] == "Material de abrigo", "Artesão indígena troca comida tradicional por Material de abrigo")
-
-	# 6. Construção / Restauração do Abrigo (Estágios 0 -> 1 -> 2 -> 3) e Ciclo de Vida (Criança -> Jovem -> Adulto -> Ancião)
 	for target_stage in [1, 2, 3]:
 		while int(s.state.shelter_stage) < target_stage:
 			s.hands[1] = "Material de abrigo"
 			check(not s.act(1, "shelter_work").is_empty(), "Aplicar material na reforma do abrigo rumo ao estágio %d" % target_stage)
 	check(int(s.state.shelter_stage) == 3, "Abrigo evoluiu até Morada Amazônica Completa (Estágio 3)")
 
-	# Avançar dias e saberes para validar todas as 4 fases de crescimento e envelhecimento
 	var growth_test := Survival.new()
 	check(growth_test.life_stage() == 0, "Fase 0: Criança")
 	growth_test.act(1, "forest_book")
@@ -106,9 +118,15 @@ func run() -> void:
 	growth_test._check_growth_milestone()
 	check(growth_test.life_stage() == 3 and growth_test.life_stage_name() == "Ancião" and is_equal_approx(growth_test.life_scale(), 88.0), "Fase 3: Ancião (88 px)")
 
-	# 7. Cadeia Culinária Amazônica (Mandioca -> Tucupi + Jambu -> Tacacá, Açaí + Farinha -> Tigela de Açaí)
+	# 7. Construção física das estações externas antes de cozinhar Tacacá
 	var cook := Survival.new()
+	cook.act(1, "forest_book")
 	cook.state.shelter_stage = 2
+	cook.hands[1] = "Mandioca"
+	check(cook.act(1, "wash").is_empty(), "Impede usar Tanque antes de construí-lo")
+	for st_build in ["wash", "grater"]:
+		cook.hands[1] = "Material de abrigo"
+		check("Construído" in cook.act(1, st_build) and cook.station_built(st_build), "Construir fisicamente " + st_build)
 	cook.hands[1] = "Mandioca"
 	for st_step in ["wash", "grater"]:
 		check(not cook.act(1, st_step).is_empty(), "Iniciar " + st_step)
@@ -128,32 +146,45 @@ func run() -> void:
 	cook.act(1, "stove")
 	check(cook.hands[1] == "Tacacá", "Tacacá amazônico pronto")
 
-	# 8. Fauna, Fuga de Onça na Infância, Afastamento por Fogueira e Habilidade de Caça com Arco
+	# 8. Fauna Animada (Onça 4 quadros), Fuga na Infância e Caça após construir o Arco
 	check(world.wildlife.entities.size() >= 8, "Fauna amazônica instanciada no mundo")
-	var child_surv := Survival.new()
 	var jaguar_idx := -1
 	var prey_idx := -1
 	for i in range(world.wildlife.entities.size()):
 		if world.wildlife.entities[i].species == "Onça-pintada": jaguar_idx = i
 		if world.wildlife.entities[i].species == "Cutia": prey_idx = i
 	check(jaguar_idx >= 0 and prey_idx >= 0, "Onça-pintada e Cutia presentes na floresta")
+
+	# Verificar transição real de quadros de caminhada da onça-pintada (onca_0..onca_3)
+	var seen_jaguar_frames := {}
+	world.actors[1].position = Vector2(1320, 1520)
+	for step_i in range(18):
+		world.farm.tick(0.12)
+		world.wildlife.tick(0.12, world.farm, world.actors, world.land.anchors, Callable(world.land, "inside_building"))
+		seen_jaguar_frames[world.wildlife.entities[jaguar_idx].frame_key] = true
+	check(seen_jaguar_frames.size() >= 3, "Onça-pintada alterna quadros reais de caminhada ao se mover")
+
+	var child_surv := Survival.new()
+	child_surv.unlock_tool(5) # Após construir o arco na fase Criança
 	var j_pos: Vector2 = world.wildlife.entities[jaguar_idx].pos
 	var child_shot: Dictionary = world.wildlife.shoot_arrow(1, j_pos - Vector2(60, 0), Vector2.RIGHT, child_surv)
-	check(bool(child_shot.hit) and "forte demais para uma criança" in str(child_shot.message), "Criança não abate onça de frente — precisa fugir para a fogueira")
+	check(bool(child_shot.hit) and "forte demais para uma criança" in str(child_shot.message), "Criança mesmo com arco não abate onça de frente — precisa fugir para a fogueira")
 	var p_pos: Vector2 = world.wildlife.entities[prey_idx].pos
 	var hunt_shot: Dictionary = world.wildlife.shoot_arrow(1, p_pos - Vector2(50, 0), Vector2.RIGHT, child_surv)
-	check(bool(hunt_shot.get("killed", false)) and child_surv.hands.get(1, "") == "Carne de caça" and int(child_surv.state.hunt_xp) > 0, "Caça com arco indígena obtém Carne de caça e evolui XP de caça")
+	check(bool(hunt_shot.get("killed", false)) and child_surv.hands.get(1, "") == "Carne de caça" and int(child_surv.state.hunt_xp) > 0, "Caça com arco construído obtém Carne de caça e evolui XP de caça")
 
-	# 9. Pesca no Igarapé e Coleta de Biodiversidade
+	# 9. Pesca no Igarapé (exige Vara construída) e Coleta de Biodiversidade
 	var angler := Survival.new()
-	check(angler.act(1, "pier", 0).is_empty() and not angler.act(1, "pier", 4).is_empty(), "Pesca no igarapé exige Vara de pesca")
+	check(angler.act(1, "pier", 4).is_empty(), "Impede pescar antes de construir a Vara de pesca")
+	angler.unlock_tool(4)
+	check(angler.act(1, "pier", 0).is_empty() and not angler.act(1, "pier", 4).is_empty(), "Pesca no igarapé exige Vara de pesca equipada")
 	angler.tick(5.0)
 	check(not angler.act(1, "pier", 4).is_empty() and angler.hands[1] in Survival.FISH_SPECIES, "Peixe amazônico capturado no igarapé")
 	for grove_k in ["acaizal", "castanhal", "cupuacuzal", "guaranazal"]:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
 
-	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico
+	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v11
 	for k: String in world.land.anchors:
 		var origin: Vector2 = Layout.HOME_ENTRY if k in Layout.HOME_INDOOR else Layout.SPAWN
 		var route: PackedVector2Array = world.paths.route(origin, world.land.anchors[k])
@@ -165,9 +196,9 @@ func run() -> void:
 
 	s.hands[1] = "Tacacá"
 	s.state.special_hands[1] = true
-	check(Save.write(s), "Gravação atômica de floresta.save")
+	check(Save.write(s), "Gravação atômica de floresta.save (v11)")
 	var recovered := Save.recover(Survival.new().state)
-	check(int(recovered.shelter_stage) == 3 and recovered.storage.has("Tacacá") and int(recovered.special_storage.get("Tacacá", 0)) == 1, "Recuperação preserva abrigo, itens e qualidade ★")
+	check(int(recovered.shelter_stage) == 3 and recovered.storage.has("Tacacá") and int(recovered.special_storage.get("Tacacá", 0)) == 1, "Recuperação preserva abrigo, ferramentas, itens e qualidade ★")
 	check(Save.write(s), "Rotação de backup .bak")
 	var corrupt := FileAccess.open(Save.PATH, FileAccess.WRITE)
 	corrupt.store_var({"version": 0})

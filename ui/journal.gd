@@ -685,9 +685,11 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var eat_tag := "  [R consumir]" if (Survival.MEAL_VALUES.has(item) or Survival.RAW_FOODS.has(item) or Survival.REMEDIES.has(item)) else ""
 	carry.text = "Cesto · " + ((item + (" ★" if is_sp else "") + eat_tag) if item != "" else "vazio")
 
+	if not survival.has_tool(tool_id):
+		tool_id = 0
 	tool_icon.texture = art.textures.get(TOOL_ICONS[clampi(tool_id, 0, TOOL_ICONS.size() - 1)])
 	match tool_id:
-		2: tool_label.text = "Sementes · %s [Q]" % Survival.CROPS[seed_id]
+		2: tool_label.text = "Mudas · %s [Q]" % Survival.CROPS[seed_id]
 		3: tool_label.text = "Cabaça · %d/%d" % [int(s.water), survival.water_capacity()]
 		4: tool_label.text = "Pesca · Nv.%d" % survival.fish_level()
 		5: tool_label.text = "Arco · Caça Nv.%d [Clique]" % survival.hunt_level()
@@ -697,9 +699,10 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var passive: bool = survival.hint_is_passive(me, target, tool_id)
 	if not passive and not hint.text.is_empty():
 		hint.text = "[%s]  %s" % [key, hint.text]
+	var is_building_station: bool = Survival.BUILD_COSTS.has(target) and not survival.station_built(target)
 	var applying_fertilizer := target.begins_with("plot") and item == "Adubo"
-	var needed: int = survival.required_tool(target)
-	if not passive and not applying_fertilizer and needed >= 0 and needed != tool_id:
+	var needed: int = -1 if is_building_station else survival.required_tool(target)
+	if not passive and not applying_fertilizer and needed >= 0 and needed != tool_id and survival.has_tool(needed):
 		hint.text = "[%d / Roda] Equipar %s · %s" % [needed + 1, TOOL_NAMES[needed], survival.prompt(me, target, tool_id, seed_id)]
 	hint.visible = not hint.text.is_empty()
 
@@ -717,19 +720,24 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		news.text = ""
 
 	_rebuild_compendium(s.book)
+	var tc_stage := int(s.get("tool_craft_stage", 0))
+	var next_tool_txt := ("Próxima criação no Tronco: %s (%d/%d)" % [str(Survival.TOOL_CRAFT_STEPS[tc_stage].name), int(s.get("tool_craft_progress", 0)), int(Survival.TOOL_CRAFT_STEPS[tc_stage].cost)]) if tc_stage < Survival.TOOL_CRAFT_STEPS.size() else "Todas as ferramentas de sobrevivência construídas!"
 	journey_summary.text = (
 		"Fase atual: %s (Escala %.0f px)\n" % [survival.life_stage_name(), survival.life_scale()] +
+		"Ferramentas construídas: %d / %d\n%s\n" % [s.get("unlocked_tools", [0]).size(), TOOL_NAMES.size(), next_tool_txt] +
 		"Saberes registrados no Livro: %d / %d\n" % [s.book.size(), Survival.COMPENDIUM.size() + Survival.MEALS.size()] +
-		"Habilidade de Caça: Nv. %d (XP %d)  ·  Pesca: Nv. %d (XP %d)\n" % [survival.hunt_level(), int(s.hunt_xp), survival.fish_level(), int(s.fish_xp)] +
-		"Curas e trocas na Aldeia Indígena: %d" % int(s.shaman_heals)
+		"Habilidade de Caça: Nv. %d (XP %d)  ·  Pesca: Nv. %d (XP %d)" % [survival.hunt_level(), int(s.hunt_xp), survival.fish_level(), int(s.fish_xp)]
 	)
 	var sh_st := int(s.shelter_stage)
-	var next_sh := ("Próxima etapa: %s (%d/%d materiais na bancada externa da casa)" % [Survival.SHELTER_STAGES[sh_st + 1], int(s.shelter_progress), Survival.SHELTER_COSTS[sh_st]]) if sh_st < Survival.SHELTER_COSTS.size() else "Morada Amazônica totalmente concluída!"
+	var next_sh := ("Próxima etapa: %s (%d/%d materiais na bancada da casa)" % [Survival.SHELTER_STAGES[sh_st + 1], int(s.shelter_progress), Survival.SHELTER_COSTS[sh_st]]) if sh_st < Survival.SHELTER_COSTS.size() else "Morada Amazônica totalmente concluída!"
+	var built_cnt := 0
+	for bk: String in Survival.BUILD_COSTS:
+		if survival.station_built(bk): built_cnt += 1
 	shelter_summary.text = (
-		"Estado do Abrigo: %s\n%s\n\n" % [Survival.SHELTER_STAGES[sh_st], next_sh] +
+		"Estado do Abrigo: %s  ·  Estações construídas: %d / %d\n%s\n\n" % [Survival.SHELTER_STAGES[sh_st], built_cnt, Survival.BUILD_COSTS.size(), next_sh] +
 		"Controles:\nWASD / Setas · Andar    Shift · Correr / Fugir\n" +
-		"1–6 ou Roda · Equipar (6 = Arco indígena, Clique dispara)\n" +
-		"E / F · Interagir no cenário    R · Consumir alimento/remédio do cesto"
+		"1–6 ou Roda · Equipar ferramentas construídas (6 = Arco indígena)\n" +
+		"E / F · Construir, coletar e interagir    R · Consumir do cesto"
 	)
 
 func net_status(message: String, in_session: bool) -> void:
@@ -771,8 +779,24 @@ func build_wheel_feedback() -> void:
 		wheel_icons.append(icon)
 	wheel_panel.hide()
 
-func cycle_tool(direction: int, actor: Node2D) -> void:
-	equip_tool(posmod(tool_id + direction, TOOL_NAMES.size()))
+func cycle_tool(direction: int, actor: Node2D, survival: RefCounted = null) -> void:
+	if survival != null:
+		var avail: Array[int] = []
+		for ti in range(TOOL_NAMES.size()):
+			if survival.has_tool(ti):
+				avail.append(ti)
+		if avail.size() <= 1:
+			equip_tool(0)
+			status("Construa ferramentas no Tronco de Criação junto ao abrigo!")
+			return
+		var cur_pos := avail.find(tool_id)
+		if cur_pos < 0: cur_pos = 0
+		equip_tool(avail[posmod(cur_pos + direction, avail.size())])
+	else:
+		equip_tool(posmod(tool_id + direction, TOOL_NAMES.size()))
+	show_tool_wheel(direction, actor, survival)
+
+func show_tool_wheel(direction: int, actor: Node2D, survival: RefCounted = null) -> void:
 	wheel_actor = actor
 	if wheel_motion: wheel_motion.kill()
 	wheel_panel.modulate.a = 1.0
@@ -780,11 +804,14 @@ func cycle_tool(direction: int, actor: Node2D) -> void:
 	update_wheel_position()
 	wheel_motion = create_tween().set_parallel(true)
 	for i in range(wheel_icons.size()):
-		var tex: Texture2D = art.textures[TOOL_ICONS[posmod(tool_id + i - 1, TOOL_NAMES.size())]]
+		var slot_tool := posmod(tool_id + i - 1, TOOL_NAMES.size())
+		var tex: Texture2D = art.textures[TOOL_ICONS[slot_tool]]
+		var unlocked_slot: bool = true if survival == null else bool(survival.has_tool(slot_tool))
 		var icon := wheel_icons[i]
 		var shadow := wheel_shadows[i]
 		icon.texture = tex
 		shadow.texture = tex
+		icon.modulate = (Color.WHITE if i == 1 else Color(1, 1, 1, 0.82)) if unlocked_slot else Color(0.22, 0.22, 0.20, 0.35)
 		var slot := Vector2(74 + (i - 1) * 44, 27) - icon.size / 2.0
 		icon.position = slot + Vector2(direction * 16, 0)
 		shadow.position = icon.position + Vector2(2, 2.5)

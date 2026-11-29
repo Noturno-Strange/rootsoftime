@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db62pbw1h8n8v"
-path="res://.godot/imported/contacts.webp-4b79788ac43c217e69ad05be2b194e72.ctex"
+uid="uid://b0k8bapb5md1"
+path="res://.godot/imported/amazon_fauna_anim.png-f2965e7e8bc7faa3ffe359f96248deca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/contacts.webp"
-dest_files=["res://.godot/imported/contacts.webp-4b79788ac43c217e69ad05be2b194e72.ctex"]
+source_file="res://assets/amazon_fauna_anim.png"
+dest_files=["res://.godot/imported/amazon_fauna_anim.png-f2965e7e8bc7faa3ffe359f96248deca.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
