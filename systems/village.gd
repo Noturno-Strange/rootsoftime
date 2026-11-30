@@ -52,6 +52,7 @@ var last_foot := Vector2.ZERO
 var birds := 2.0
 var crackle_timer := 1.2
 var rain_warned_day := -1
+var sleeping_busy := false
 var connected := false
 var joining := false
 var online := false
@@ -361,7 +362,16 @@ func return_to_title() -> void:
 	hud.show_title_screen(Save.has_save())
 
 func _input(event: InputEvent) -> void:
-	if not is_node_ready() or hud.cover.visible: return
+	if not is_node_ready() or hud.cover.visible or sleeping_busy: return
+	if hud.is_intro_open():
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode in [KEY_SPACE, KEY_ENTER]:
+				hud.advance_intro()
+				get_viewport().set_input_as_handled()
+			elif event.keycode == KEY_ESCAPE:
+				hud.close_intro()
+				get_viewport().set_input_as_handled()
+		return
 	if hud.dialogue.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode in [interact_key, KEY_F, KEY_ESCAPE, KEY_ENTER, KEY_SPACE]:
 		hud.close_dialogue()
 		get_viewport().set_input_as_handled()
@@ -420,7 +430,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible:
+	if sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var me := multiplayer.get_unique_id()
@@ -533,10 +543,31 @@ func use_target() -> void:
 		if farm.plot_unlocked(p_idx) and int(farm.state.plots[p_idx].stage) <= 1:
 			hud.open_seeds(farm, target)
 			return
+	if target == "bed" and not connected and not test_mode and DisplayServer.get_name() != "headless":
+		play_hammock_sleep(me)
+		return
 	if connected:
 		request_action.rpc_id(1, target, farm.prompt(me, target, hud.tool_id, hud.seed_id), hud.tool_id, hud.seed_id)
 	else:
 		perform(1, target, hud.tool_id, hud.seed_id)
+
+func play_hammock_sleep(id: int) -> void:
+	if sleeping_busy or not actors.has(id) or not land.anchors.has("bed"): return
+	sleeping_busy = true
+	var w: Actor = actors[id]
+	w.position = land.anchors["bed"] + Vector2(0, -10)
+	w.sleeping = true
+	w.sleep_time = 0.0
+	spawn_float_text(w.position - Vector2(0, 48), "Zzz...", Color("#dce8ff"))
+	sound.play(self, w.position, "heal", -14)
+	await hud.fade_sleep(0.86, 0.85).finished
+	perform(id, "bed", 0, -1)
+	await get_tree().create_timer(0.25).timeout
+	await hud.fade_sleep(0.0, 0.75).finished
+	if actors.has(id):
+		actors[id].sleeping = false
+		actors[id].position = land.anchors["bed"] + Vector2(0, 24)
+	sleeping_busy = false
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_storage_action(item_name: String) -> void:
@@ -677,10 +708,11 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 			act_kind = "fish"
 			worker.last_dir = Vector2.RIGHT
 		elif kind == "water": act_kind = "pour"
-		elif kind == "chop": act_kind = "build"
+		elif kind in ["chop", "fire"]: act_kind = "build"
 		elif kind == "seed": act_kind = "seed"
-		elif kind in ["harvest", "herb"]: act_kind = "harvest"
-		elif kind in ["meal", "sizzle", "mill", "fire"]: act_kind = "cook"
+		elif kind == "harvest": act_kind = "harvest"
+		elif kind == "herb": act_kind = "pick"
+		elif kind in ["meal", "sizzle", "mill"]: act_kind = "cook"
 		worker.activity = act_kind
 		var dur: float = Survival.ACTION_DURATION.get(act_kind, 0.65)
 		worker.action_duration = dur
@@ -840,6 +872,9 @@ func _physics_process(dt: float) -> void:
 			avatar.life_stage = farm.life_stage()
 			avatar.poisoned = farm.is_poisoned(peer)
 			avatar.wounded = farm.is_wounded(peer)
+			if avatar.sleeping:
+				avatar.pose(Vector2.ZERO, dt, "")
+				continue
 			var intent: Vector2 = directions.get(peer, Vector2.ZERO)
 			var v_peer := farm.ensure_peer(peer)
 			if intent.length() > 1.1:
@@ -865,7 +900,7 @@ func _physics_process(dt: float) -> void:
 			if farm.near_any_lit_fire(avatar.position, land.anchors, 175.0) or land.inside_building("home", avatar.position):
 				warm_peers.append(peer)
 
-		if online or not (hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible):
+		if online or not (sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible):
 			var faint_events: Array = farm.tick(dt, warm_peers)
 			for fev: Dictionary in faint_events:
 				dirty = true

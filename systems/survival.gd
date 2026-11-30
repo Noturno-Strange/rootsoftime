@@ -319,7 +319,7 @@ func station_built(key: String) -> bool:
 
 func station_stake_visible(key: String) -> bool:
 	if BUILD_COSTS.has(key):
-		return bool(state.get("book_found", false))
+		return bool(state.get("book_found", false)) and int(state.get("shelter_stage", 0)) >= 1
 	return true
 
 func campfire_built(fire_key: String = "campfire") -> bool:
@@ -1089,7 +1089,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			_check_growth_milestone()
 			if life_stage() > prev_age:
 				return "Novo amanhecer na Amazônia · Você amadureceu para a fase %s!" % life_stage_name()
-			return "Bom dia! Você descansou no abrigo até o amanhecer."
+			return "Bom dia! Você descansou na rede até o amanhecer."
 	return ""
 
 func required_tool(target: String) -> int:
@@ -1296,6 +1296,6 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 			if BLENDS.has(k): return "Misturar → " + str(BLENDS[k])
 			return "Mistura incompatível"
 		"table": return "Consumir %s" % hand
-		"bed": return "Descansar no abrigo até o amanhecer"
+		"bed": return "Deitar na rede e descansar até o amanhecer"
 		"storage": return ("Guardar " + hand) if hand != "" else ("Abrir cesto-baú · %d itens" % state.storage.size())
 	return ""

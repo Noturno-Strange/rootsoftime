@@ -120,6 +120,24 @@ var seed_grid: GridContainer
 var seed_plot_key := ""
 var message_until := 0
 
+var sleep_curtain: ColorRect
+var intro_layer: Control
+var intro_title: Label
+var intro_body: Label
+var intro_next: Button
+var intro_step := 0
+const INTRO_SLIDES := [
+	["Prólogo · I", "Sozinho na imensidão da Amazônia, você desperta em uma clareira silenciosa sob a copa das castanheiras.
+
+O canto das aves e o murmúrio do igarapé anunciam o início da sua jornada."],
+	["Prólogo · II", "Logo ao norte, tomada por cipós e raízes, surge uma antiga casa abandonada.
+
+Lá dentro repousa o Livro da Floresta — cheio de saberes ancestrais sobre frutos, ervas medicinais e o domínio do fogo."],
+	["Prólogo · III", "Você começa sem ferramentas prontas, apenas com as próprias mãos.
+
+Colha frutos, acenda sua primeira fogueira antes do anoitecer, descanse na rede e reconstrua o abrigo passo a passo."]
+]
+
 func box(bg: Color, border: Color, margin: int = 10) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
@@ -292,6 +310,7 @@ func _ready() -> void:
 	seed_page.visibility_changed.connect(update_hud_widgets)
 
 	_build_title_screen(theme)
+	_build_intro_and_curtain(theme)
 
 func _build_forest_book() -> void:
 	page = panel(base)
@@ -558,8 +577,19 @@ func _build_title_screen(theme: Theme) -> void:
 	lore_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var entries := [
-		["Continuar jornada", func() -> void: continue_game_requested.emit(); enter_village(-1)],
-		["Nova jornada", func() -> void: new_game_requested.emit(); enter_village(-1)],
+		["Continuar jornada", func() -> void:
+			var is_first := continue_btn != null and "Iniciar" in continue_btn.text
+			continue_game_requested.emit()
+			if is_first and "--test" not in OS.get_cmdline_user_args():
+				show_intro()
+			else:
+				enter_village(-1)],
+		["Nova jornada", func() -> void:
+			new_game_requested.emit()
+			if "--test" not in OS.get_cmdline_user_args():
+				show_intro()
+			else:
+				enter_village(-1)],
 		["Cooperativo P2P", func() -> void: enter_village(3)],
 		["Personagem e Opções", func() -> void: sections.current_tab = 0; enter_village(4)],
 		["Sair", exit_game]
@@ -576,7 +606,97 @@ func _build_title_screen(theme: Theme) -> void:
 	if cover.visible and continue_btn:
 		continue_btn.grab_focus()
 
+func _build_intro_and_curtain(theme: Theme) -> void:
+	sleep_curtain = ColorRect.new()
+	sleep_curtain.color = Color("#0c120d")
+	sleep_curtain.modulate.a = 0.0
+	sleep_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sleep_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(sleep_curtain)
+
+	intro_layer = Control.new()
+	intro_layer.theme = theme
+	intro_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_layer.visible = false
+	add_child(intro_layer)
+
+	var bg := TextureRect.new()
+	bg.texture = preload("res://assets/amazon_title.webp")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_layer.add_child(bg)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.05, 0.08, 0.05, 0.68)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_layer.add_child(shade)
+
+	var card := panel(intro_layer)
+	card.custom_minimum_size = Vector2(680, 310)
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 16)
+	card.add_child(col)
+	intro_title = label(col, "Prólogo · I", 26, Color("#54311c"), true)
+	intro_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_body = label(col, "", 18, INK)
+	intro_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	intro_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	intro_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	col.add_child(row)
+	var skip_btn := button(row, "Pular", func() -> void: close_intro())
+	skip_btn.custom_minimum_size = Vector2(130, 40)
+	skip_btn.add_theme_color_override("font_color", CREAM)
+	intro_next = button(row, "Continuar →", func() -> void: advance_intro())
+	intro_next.custom_minimum_size = Vector2(210, 40)
+	intro_next.add_theme_color_override("font_color", CREAM)
+
+func show_intro() -> void:
+	cover.hide()
+	base.hide()
+	intro_step = 0
+	_render_intro_slide()
+	intro_layer.show()
+	intro_next.grab_focus()
+
+func _render_intro_slide() -> void:
+	var slide: Array = INTRO_SLIDES[clampi(intro_step, 0, INTRO_SLIDES.size() - 1)]
+	intro_title.text = str(slide[0])
+	intro_body.text = str(slide[1])
+	intro_next.text = "Entrar na floresta" if intro_step >= INTRO_SLIDES.size() - 1 else "Continuar →"
+
+func advance_intro() -> void:
+	if not intro_layer or not intro_layer.visible: return
+	if intro_step < INTRO_SLIDES.size() - 1:
+		intro_step += 1
+		_render_intro_slide()
+	else:
+		close_intro()
+
+func close_intro() -> void:
+	if intro_layer:
+		intro_layer.hide()
+	enter_village(-1)
+
+func is_intro_open() -> bool:
+	return intro_layer != null and intro_layer.visible
+
+func fade_sleep(to_alpha: float, dur: float) -> Tween:
+	var tw := create_tween()
+	tw.tween_property(sleep_curtain, "modulate:a", to_alpha, dur)
+	return tw
+
 func show_title_screen(has_saved: bool = true) -> void:
+	if intro_layer: intro_layer.hide()
 	dialogue.hide()
 	page.hide()
 	storage_page.hide()

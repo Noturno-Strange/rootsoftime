@@ -14,9 +14,9 @@ const BOUNDS := Rect2(90, 175, 2700, 1950)
 const SITES := {
 	"home": [Vector2(365, 375), "cabin_ruin", 275, 152],
 	"craft_bench": [Vector2(404, 488), "craft_stump", 44, 18],
-	"campfire": [Vector2(506, 522), "campfire_unlit", 52, 22],
-	"camp_east": [Vector2(1745, 540), "campfire_unlit", 48, 20],
-	"camp_south": [Vector2(1190, 1460), "campfire_unlit", 48, 20],
+	"campfire": [Vector2(506, 522), "campfire_unlit", 48, 20],
+	"camp_east": [Vector2(1745, 540), "campfire_unlit", 44, 18],
+	"camp_south": [Vector2(1190, 1460), "campfire_unlit", 44, 18],
 	"shelter_work": [Vector2(272, 416), "shelter_bundle", 42, 18],
 	"storage": [Vector2(562, 438), "chest", 54, 26],
 	"wash": [Vector2(636, 392), "wash", 64, 28],
@@ -29,7 +29,7 @@ const SITES := {
 	"pan": [Vector2(4295, 742), "home_pan", 68, 34],
 	"mix": [Vector2(4445, 742), "home_mix", 68, 30],
 	"table": [Vector2(4600, 712), "home_table", 80, 44],
-	"bed": [Vector2(4846, 686), "home_bed", 88, 54],
+	"bed": [Vector2(4872, 650), "home_bed", 92, 44],
 	"forest_book": [Vector2(4726, 656), "home_diary", 48, 16]
 }
 
@@ -74,6 +74,22 @@ func _make_glow_texture() -> ImageTexture:
 			img.set_pixel(x, y, Color(1.0, 0.68, 0.26, a * 0.48))
 	return ImageTexture.create_from_image(img)
 
+var moss_tex: ImageTexture
+
+func _make_moss_texture() -> ImageTexture:
+	if moss_tex: return moss_tex
+	var size := 96
+	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	var center := Vector2(size * 0.5, size * 0.5)
+	for y in range(size):
+		for x in range(size):
+			var p := (Vector2(x, y) - center) / (size * 0.5)
+			var d := Vector2(p.x, p.y * 1.45).length()
+			var a := pow(clampf(1.0 - d, 0.0, 1.0), 1.9) * 0.42
+			img.set_pixel(x, y, Color(0.20, 0.28, 0.13, a))
+	moss_tex = ImageTexture.create_from_image(img)
+	return moss_tex
+
 func obstacle(parent: Node2D, half_width: float, depth: float) -> CollisionShape2D:
 	var body := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
@@ -91,12 +107,24 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	display.add_child(node)
 	var tex: Texture2D = art.textures[key]
 	var sprite_width := height * tex.get_width() / tex.get_height()
-	if key not in ["fishing_rod", "hunting_bow"]:
-		var sh: Sprite2D = art.ground_shadow(sprite_width * 0.94, maxf(8.0, height * 0.22))
+	var is_tree := key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree"]
+	var is_fire := key in ["campfire_lit", "campfire_unlit"]
+	if is_tree:
+		var moss := Sprite2D.new()
+		moss.texture = _make_moss_texture()
+		moss.position = pos + Vector2(0, 4)
+		moss.scale = Vector2(sprite_width / 72.0, maxf(0.55, height / 210.0))
+		soil_layer.add_child(moss)
+	if key not in ["fishing_rod", "hunting_bow", "home_bed"] and not is_fire:
+		var sh: Sprite2D = art.ground_shadow(sprite_width * (0.78 if is_tree else 0.92), maxf(8.0, height * (0.17 if is_tree else 0.22)))
 		sh.name = "Shadow"
+		if is_tree:
+			sh.modulate = Color(0.22, 0.26, 0.14, 0.62)
 		node.add_child(sh)
 	var illustration: Sprite2D = art.sprite(key, height)
 	illustration.name = "Illustration"
+	if is_tree:
+		illustration.modulate = Color(0.90, 0.93, 0.84)
 	node.add_child(illustration)
 	if key == "village_hut":
 		hut_exteriors.append(illustration)
@@ -257,11 +285,14 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	root.add_child(display)
 
 	road_corridors = [
-		Rect2(140, 290, 900, 620),
-		Rect2(980, 360, 1520, 420),
-		Rect2(940, 740, 520, 820),
-		Rect2(1880, 1080, 680, 420),
-		Rect2(240, 1560, 2320, 380)
+		Rect2(100, 260, 980, 680),
+		Rect2(960, 240, 1820, 580),
+		Rect2(1380, 740, 420, 660),
+		Rect2(940, 740, 540, 840),
+		Rect2(1860, 1040, 720, 480),
+		Rect2(80, 1340, 2760, 340),
+		Rect2(1050, 1140, 1280, 920),
+		Rect2(2360, 460, 520, 440)
 	]
 
 	var glow_tex := _make_glow_texture()
@@ -349,7 +380,7 @@ func _build_indigenous_village() -> void:
 	]:
 		place(hut_cfg[0], hut_cfg[1], hut_cfg[2], hut_cfg[3])
 
-	var village_fire := place("campfire_lit", Vector2(2195, 545), 50, 18)
+	var village_fire := place("campfire_lit", Vector2(2195, 545), 44, 16)
 	var vglow := Sprite2D.new()
 	vglow.texture = _make_glow_texture()
 	vglow.scale = Vector2(3.8, 2.5)
@@ -412,10 +443,10 @@ func _build_igarape() -> void:
 
 func _build_biodiversity() -> void:
 	for grove_cfg: Array in [
-		["acaizal", "acai_tree", Vector2(310, 1680), 195, 18],
-		["castanhal", "castanha_tree", Vector2(880, 1710), 235, 26],
-		["cupuacuzal", "pequi_tree", Vector2(1540, 1720), 182, 20],
-		["guaranazal", "coffee_bush", Vector2(2150, 1720), 92, 16]
+		["acaizal", "acai_tree", Vector2(280, 1760), 188, 18],
+		["castanhal", "castanha_tree", Vector2(760, 1860), 220, 24],
+		["cupuacuzal", "pequi_tree", Vector2(2260, 1860), 178, 20],
+		["guaranazal", "coffee_bush", Vector2(1820, 1980), 92, 16]
 	]:
 		var g_name: String = grove_cfg[0]
 		var spr_k: String = grove_cfg[1]
@@ -485,9 +516,8 @@ func _build_biodiversity() -> void:
 		plant_tree(forest_species[i % 4], Vector2(82 + rng.randf_range(-14, 14), 290 + i * 165), rng.randf_range(155, 215), 17)
 		plant_tree(forest_species[(i + 1) % 4], Vector2(WORLD_SIZE.x - 88.0 + rng.randf_range(-14, 14), 290 + i * 165), rng.randf_range(155, 215), 17)
 	for cluster_pt: Vector2 in [
-		Vector2(1160, 680), Vector2(1360, 740), Vector2(1620, 820), Vector2(1820, 920),
-		Vector2(690, 1020), Vector2(840, 1140), Vector2(1590, 1090), Vector2(2490, 980),
-		Vector2(2580, 1190), Vector2(2620, 1520), Vector2(1320, 1560), Vector2(610, 1460)
+		Vector2(1680, 860), Vector2(1860, 960), Vector2(560, 1080), Vector2(820, 1160),
+		Vector2(2480, 1020), Vector2(2660, 1180), Vector2(360, 1180), Vector2(2680, 1780)
 	]:
 		var sp_mid: String = forest_species[int(cluster_pt.x + cluster_pt.y) % forest_species.size()]
 		plant_tree(sp_mid, cluster_pt, rng.randf_range(165, 225), 18)
@@ -568,17 +598,22 @@ func update_environment(survival: RefCounted) -> void:
 		wood_visuals[wk].visible = w_ready
 		wood_shadows[wk].visible = w_ready
 
-	# Campfires: stake when unbuilt, unlit logs when built, flickering fire when lit
+	# Campfires: main campfire visible from start as subtle stone ring; secondary camps appear after shelter stage 1
+	var sh_st := int(survival.state.get("shelter_stage", 0))
 	for fk: String in survival.state.campfires:
 		if not visuals.has(fk): continue
 		var built: bool = survival.campfire_built(fk)
 		var lit: bool = survival.campfire_lit(fk)
+		var fire_visible: bool = built or fk == "campfire" or sh_st >= 1
+		visuals[fk].visible = fire_visible
 		var ill := visuals[fk].get_node("Illustration") as Sprite2D
 		if not built:
-			art.paint(ill, "build_stake", 28.0)
+			art.paint(ill, "campfire_unlit", float(SITES[fk][2]) * 0.82)
+			ill.modulate = Color(0.86, 0.82, 0.74, 0.48)
 			if site_obstacles.has(fk): site_obstacles[fk].disabled = true
 		else:
 			art.paint(ill, "campfire_lit" if lit else "campfire_unlit", float(SITES[fk][2]))
+			ill.modulate = Color.WHITE
 			if site_obstacles.has(fk): site_obstacles[fk].disabled = false
 		if campfire_glows.has(fk):
 			var g: Sprite2D = campfire_glows[fk]
@@ -628,9 +663,11 @@ func refresh(survival: RefCounted) -> void:
 		var ill := visuals[bk].get_node("Illustration") as Sprite2D
 		if is_built:
 			art.paint(ill, str(SITES[bk][1]), float(SITES[bk][2]))
+			ill.modulate = Color.WHITE
 			if site_obstacles.has(bk): site_obstacles[bk].disabled = false
 		elif stake_vis:
-			art.paint(ill, "build_stake", 30.0)
+			art.paint(ill, str(SITES[bk][1]), float(SITES[bk][2]) * 0.88)
+			ill.modulate = Color(0.85, 0.80, 0.72, 0.42)
 			if site_obstacles.has(bk): site_obstacles[bk].disabled = true
 		else:
 			if site_obstacles.has(bk): site_obstacles[bk].disabled = true

@@ -63,11 +63,11 @@
     339
   ],
   "basket": [
-    "village",
-    1154,
-    667,
-    287,
-    255
+    "amazon_props",
+    20,
+    1034,
+    199,
+    220
   ],
   "seedling": [
     "harvest",
@@ -1058,17 +1058,17 @@
   ],
   "campfire_lit": [
     "amazon_props",
-    34,
-    41,
-    307,
-    219
+    55,
+    28,
+    265,
+    240
   ],
   "campfire_unlit": [
     "amazon_props",
-    390,
-    65,
-    307,
-    195
+    384,
+    70,
+    320,
+    198
   ],
   "firewood": [
     "amazon_props",

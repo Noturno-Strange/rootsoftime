@@ -16,6 +16,8 @@ var wounded := false
 var activity := ""
 var action_time := 0.0
 var action_duration := 0.65
+var sleeping := false
+var sleep_time := 0.0
 var held := ""
 var facing_key := ""
 
@@ -40,20 +42,39 @@ func setup(atlas: RefCounted) -> void:
 	add_child(tool_prop)
 
 func pose(motion: Vector2, delta: float, item: String) -> void:
+	var st_idx := clampi(life_stage, 0, Survival.LIFE_SCALES.size() - 1)
+	var target_h: float = Survival.LIFE_SCALES[st_idx]
+	var ratio := target_h / 92.0
+	var char_idx := clampi(appearance, 0, 3)
+	var age_band := "kid" if st_idx <= 1 else "adult"
+
+	if sleeping:
+		sleep_time += delta
+		var sleep_key := "surv%d_%s1" % [char_idx, age_band]
+		if facing_key != sleep_key or not is_equal_approx(figure.scale.y * figure.texture.get_height(), target_h * 0.80):
+			art.paint(figure, sleep_key, target_h * 0.80)
+			facing_key = sleep_key
+		figure.centered = true
+		figure.offset = Vector2.ZERO
+		figure.flip_h = false
+		figure.rotation = PI * 0.46 + sin(sleep_time * 2.2) * 0.035
+		figure.position = Vector2(0.0, -30.0 + sin(sleep_time * 2.2) * 2.2)
+		figure.modulate = Color(0.94, 0.90, 0.84)
+		shadow_sprite.visible = false
+		cargo.visible = false
+		tool_prop.visible = false
+		return
+
+	shadow_sprite.visible = true
 	var moving := motion.length() > 5.0
 	if moving:
 		last_dir = motion.normalized()
 		step += delta * motion.length() * 0.058
 
-	var st_idx := clampi(life_stage, 0, Survival.LIFE_SCALES.size() - 1)
-	var target_h: float = Survival.LIFE_SCALES[st_idx]
-	var ratio := target_h / 92.0
 	if shadow_sprite and shadow_sprite.texture:
 		shadow_sprite.scale = Vector2(36.0 * ratio, 12.0 * ratio) / shadow_sprite.texture.get_size()
 
-	var char_idx := clampi(appearance, 0, 3)
 	# Mesmo personagem em todas as fases: Criança/Jovem usam a forma jovem; Adulto/Ancião usam a forma madura do mesmo personagem
-	var age_band := "kid" if st_idx <= 1 else "adult"
 	var frame_idx := int(step) % 4 if moving else 1
 	var key := "surv%d_%s%d" % [char_idx, age_band, frame_idx]
 
@@ -68,7 +89,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		if activity in ["pick", "seed", "harvest", "fertilize", "build"]:
 			target_h *= [1.0, 0.91, 0.84, 0.96][act_frame]
 
-	if facing_key != key or not is_equal_approx(figure.scale.y * figure.texture.get_height(), target_h):
+	if figure.centered or facing_key != key or not is_equal_approx(figure.scale.y * figure.texture.get_height(), target_h):
 		art.paint(figure, key, target_h)
 		facing_key = key
 
@@ -83,7 +104,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 
 	figure.flip_h = last_dir.x < -0.12
 	var dir_sign := -1.0 if figure.flip_h else 1.0
-	figure.position.y = -absf(sin(step)) * 1.3 if moving else 0.0
+	figure.position = Vector2(0.0, -absf(sin(step)) * 1.3 if moving else 0.0)
 
 	if acting:
 		var lean_amp := 0.09 if activity in ["build", "pour", "fish", "hunt"] else 0.06
@@ -100,22 +121,25 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 			"harvest": "basket",
 			"fish": "fishing_rod",
 			"cook": "tacaca_bowl",
-			"pick": "basket",
+			"pick": "",
 			"hunt": "hunting_bow"
-		}.get(activity, "basket")
-		var prop_h := (38.0 if prop_key in ["fishing_rod", "hunting_bow"] else 21.0) * ratio
-		art.paint(tool_prop, prop_key, prop_h)
-		tool_prop.centered = true
-		tool_prop.offset = Vector2.ZERO
-		tool_prop.flip_h = figure.flip_h
-		var swing := lerpf(-0.22, 0.28, sin(act_t * PI)) * dir_sign
-		var hand_off := Vector2(16.0 * ratio * dir_sign, -38.0 * ratio + 5.0 * sin(act_t * PI))
-		if activity == "hunt":
-			swing = -0.14 * dir_sign
-			hand_off = Vector2(20.0 * ratio * dir_sign, -41.0 * ratio)
-		tool_prop.position = hand_off + Vector2(0, figure.position.y)
-		tool_prop.rotation = swing
-		tool_prop.visible = true
+		}.get(activity, "")
+		if prop_key.is_empty():
+			tool_prop.visible = false
+		else:
+			var prop_h := (38.0 if prop_key in ["fishing_rod", "hunting_bow"] else 20.0) * ratio
+			art.paint(tool_prop, prop_key, prop_h)
+			tool_prop.centered = true
+			tool_prop.offset = Vector2.ZERO
+			tool_prop.flip_h = figure.flip_h
+			var swing := lerpf(-0.22, 0.28, sin(act_t * PI)) * dir_sign
+			var hand_off := Vector2(16.0 * ratio * dir_sign, -38.0 * ratio + 5.0 * sin(act_t * PI))
+			if activity == "hunt":
+				swing = -0.14 * dir_sign
+				hand_off = Vector2(20.0 * ratio * dir_sign, -41.0 * ratio)
+			tool_prop.position = hand_off + Vector2(0, figure.position.y)
+			tool_prop.rotation = swing
+			tool_prop.visible = true
 	else:
 		tool_prop.visible = false
 
