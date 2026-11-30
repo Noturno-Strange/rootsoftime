@@ -7,6 +7,8 @@ const LIFE_SCALES := [70.0, 82.0, 92.0, 88.0]
 const LIFE_MAX_HP := [80, 95, 115, 100]
 const LIFE_MAX_STAMINA := [80, 100, 120, 95]
 
+const INV_SLOTS := 12
+const MAX_STACK := 12
 const TOOL_NAMES := ["Mãos / Cesto", "Cabaça d'água", "Mudas nativas", "Vara de pesca", "Arco indígena"]
 const TOOL_ICONS := ["basket", "can", "seedling", "fishing_rod", "hunting_bow"]
 const ACTION_DURATION := {
@@ -241,9 +243,17 @@ func _default_woods() -> Dictionary:
 func _default_vitals() -> Dictionary:
 	return {"hp": 80.0, "hunger": 100.0, "stamina": 80.0, "poison": 0.0, "wound": 0.0}
 
+func _empty_inventory() -> Array:
+	var slots: Array = []
+	for _i in range(INV_SLOTS):
+		slots.append({"item": "", "count": 0, "special": false})
+	return slots
+
 func _init() -> void:
 	state = {
-		"version": 12,
+		"version": 13,
+		"inventories": {1: _empty_inventory()},
+		"selected_slot": {1: -1},
 		"time": 0.0,
 		"last_day": 0,
 		"book_found": false,
@@ -292,6 +302,231 @@ func ensure_peer(id: int) -> Dictionary:
 		vitals_map[id] = v
 		state.vitals = vitals_map
 	return vitals_map[id]
+
+func ensure_inventory(id: int) -> Array:
+	var invs: Dictionary = state.get("inventories", {})
+	if not invs.has(id) or not invs[id] is Array or invs[id].size() != INV_SLOTS:
+		invs[id] = _empty_inventory()
+		state.inventories = invs
+	return invs[id]
+
+func selected_slot_of(id: int) -> int:
+	var smap: Dictionary = state.get("selected_slot", {})
+	return int(smap.get(id, -1))
+
+func sync_hand_from_slot(id: int) -> void:
+	var inv := ensure_inventory(id)
+	var idx := selected_slot_of(id)
+	if idx >= 0 and idx < inv.size():
+		var sl: Dictionary = inv[idx]
+		if int(sl.get("count", 0)) > 0 and str(sl.get("item", "")) != "":
+			hands[id] = str(sl.item)
+			if bool(sl.get("special", false)):
+				state.special_hands[id] = true
+			else:
+				state.special_hands.erase(id)
+			return
+	var smap: Dictionary = state.get("selected_slot", {})
+	smap[id] = -1
+	state.selected_slot = smap
+	hands[id] = ""
+	state.special_hands.erase(id)
+
+func select_inventory_slot(id: int, slot_idx: int) -> void:
+	var smap: Dictionary = state.get("selected_slot", {})
+	if slot_idx < 0 or slot_idx >= INV_SLOTS:
+		smap[id] = -1
+		state.selected_slot = smap
+		hands[id] = ""
+		state.special_hands.erase(id)
+		return
+	var inv := ensure_inventory(id)
+	if int(inv[slot_idx].get("count", 0)) <= 0:
+		smap[id] = -1
+		state.selected_slot = smap
+		hands[id] = ""
+		state.special_hands.erase(id)
+		return
+	smap[id] = slot_idx
+	state.selected_slot = smap
+	sync_hand_from_slot(id)
+
+func has_space_for(id: int, item: String, special: bool = false) -> bool:
+	if item.is_empty(): return true
+	var inv := ensure_inventory(id)
+	for sl: Dictionary in inv:
+		if str(sl.get("item", "")) == item and bool(sl.get("special", false)) == special and int(sl.get("count", 0)) < MAX_STACK:
+			return true
+	for sl: Dictionary in inv:
+		if int(sl.get("count", 0)) <= 0 or str(sl.get("item", "")) == "":
+			return true
+	return false
+
+func add_item(id: int, item: String, special: bool = false, auto_select: bool = true) -> bool:
+	if item.is_empty(): return false
+	var inv := ensure_inventory(id)
+	var chosen := -1
+	for i in range(inv.size()):
+		var sl: Dictionary = inv[i]
+		if str(sl.get("item", "")) == item and bool(sl.get("special", false)) == special and int(sl.get("count", 0)) < MAX_STACK:
+			sl.count = int(sl.count) + 1
+			chosen = i
+			break
+	if chosen < 0:
+		for i in range(inv.size()):
+			var sl: Dictionary = inv[i]
+			if int(sl.get("count", 0)) <= 0 or str(sl.get("item", "")) == "":
+				sl.item = item
+				sl.count = 1
+				sl.special = special
+				chosen = i
+				break
+	if chosen < 0:
+		return false
+	if auto_select:
+		var cur_slot := selected_slot_of(id)
+		var cur_hand: String = hands.get(id, "")
+		if cur_hand.is_empty() or cur_slot == chosen or cur_slot < 0:
+			select_inventory_slot(id, chosen)
+		else:
+			sync_hand_from_slot(id)
+	return true
+
+func take_active_item(id: int) -> bool:
+	var hand: String = hands.get(id, "")
+	if hand.is_empty(): return false
+	var inv := ensure_inventory(id)
+	var idx := selected_slot_of(id)
+	if idx >= 0 and idx < inv.size():
+		var sl: Dictionary = inv[idx]
+		if str(sl.get("item", "")) == hand and int(sl.get("count", 0)) > 0:
+			sl.count = int(sl.count) - 1
+			if int(sl.count) <= 0:
+				sl.item = ""
+				sl.count = 0
+				sl.special = false
+				var next_same := -1
+				for j in range(inv.size()):
+					if str(inv[j].get("item", "")) == hand and int(inv[j].get("count", 0)) > 0:
+						next_same = j
+						break
+				select_inventory_slot(id, next_same)
+			else:
+				sync_hand_from_slot(id)
+			return true
+	hands[id] = ""
+	state.special_hands.erase(id)
+	return true
+
+func swap_inventory_slots(id: int, a: int, b: int) -> void:
+	if a == b or a < 0 or b < 0 or a >= INV_SLOTS or b >= INV_SLOTS: return
+	var inv := ensure_inventory(id)
+	var sa: Dictionary = inv[a]
+	var sb: Dictionary = inv[b]
+	if str(sa.get("item", "")) != "" and str(sa.get("item", "")) == str(sb.get("item", "")) and bool(sa.get("special", false)) == bool(sb.get("special", false)):
+		var space := MAX_STACK - int(sb.count)
+		var move := mini(space, int(sa.count))
+		if move > 0:
+			sb.count = int(sb.count) + move
+			sa.count = int(sa.count) - move
+			if int(sa.count) <= 0:
+				sa.item = ""; sa.count = 0; sa.special = false
+			sync_hand_from_slot(id)
+			return
+	var tmp := sa.duplicate()
+	inv[a] = sb.duplicate()
+	inv[b] = tmp
+	var sel := selected_slot_of(id)
+	if sel == a: select_inventory_slot(id, b)
+	elif sel == b: select_inventory_slot(id, a)
+	else: sync_hand_from_slot(id)
+
+func sort_inventory(id: int) -> void:
+	var inv := ensure_inventory(id)
+	var cur_item := ""
+	var sel := selected_slot_of(id)
+	if sel >= 0 and sel < inv.size():
+		cur_item = str(inv[sel].get("item", ""))
+	var merged: Array = []
+	for sl: Dictionary in inv:
+		if int(sl.get("count", 0)) <= 0 or str(sl.get("item", "")) == "": continue
+		var rem := int(sl.count)
+		for m: Dictionary in merged:
+			if m.item == sl.item and bool(m.special) == bool(sl.special) and int(m.count) < MAX_STACK:
+				var add := mini(MAX_STACK - int(m.count), rem)
+				m.count = int(m.count) + add
+				rem -= add
+				if rem <= 0: break
+		if rem > 0:
+			merged.append({"item": str(sl.item), "count": rem, "special": bool(sl.special)})
+	merged.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return str(x.item) < str(y.item))
+	for i in range(INV_SLOTS):
+		if i < merged.size():
+			inv[i] = merged[i]
+		else:
+			inv[i] = {"item": "", "count": 0, "special": false}
+	var new_sel := -1
+	if cur_item != "":
+		for i in range(INV_SLOTS):
+			if str(inv[i].get("item", "")) == cur_item and int(inv[i].get("count", 0)) > 0:
+				new_sel = i
+				break
+	select_inventory_slot(id, new_sel)
+
+func drop_inventory_slot(id: int, slot_idx: int) -> String:
+	if slot_idx < 0 or slot_idx >= INV_SLOTS: return ""
+	var inv := ensure_inventory(id)
+	var sl: Dictionary = inv[slot_idx]
+	if int(sl.get("count", 0)) <= 0 or str(sl.get("item", "")) == "": return ""
+	var dropped := str(sl.item)
+	sl.count = int(sl.count) - 1
+	if int(sl.count) <= 0:
+		sl.item = ""; sl.count = 0; sl.special = false
+	sync_hand_from_slot(id)
+	return "Descartou 1× %s da mochila." % dropped
+
+func consume_slot(id: int, slot_idx: int) -> String:
+	if slot_idx < 0 or slot_idx >= INV_SLOTS: return ""
+	var inv := ensure_inventory(id)
+	var sl: Dictionary = inv[slot_idx]
+	if int(sl.get("count", 0)) <= 0: return ""
+	var item := str(sl.get("item", ""))
+	if not (REMEDIES.has(item) or MEAL_VALUES.has(item) or RAW_FOODS.has(item)):
+		return ""
+	var prev_sel := selected_slot_of(id)
+	select_inventory_slot(id, slot_idx)
+	var msg := consume_hand(id)
+	if prev_sel != slot_idx and prev_sel >= 0 and prev_sel < inv.size() and int(inv[prev_sel].get("count", 0)) > 0:
+		select_inventory_slot(id, prev_sel)
+	return msg
+
+func inventory_count(id: int, item: String = "") -> int:
+	var total := 0
+	for sl: Dictionary in ensure_inventory(id):
+		if int(sl.get("count", 0)) > 0 and (item.is_empty() or str(sl.get("item", "")) == item):
+			total += int(sl.count)
+	return total
+
+func active_stack_count(id: int) -> int:
+	var idx := selected_slot_of(id)
+	var inv := ensure_inventory(id)
+	if idx >= 0 and idx < inv.size() and str(inv[idx].get("item", "")) == hands.get(id, ""):
+		return int(inv[idx].get("count", 0))
+	return 1 if not hands.get(id, "").is_empty() else 0
+
+func carousel_entries(id: int) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for ti in range(TOOL_NAMES.size()):
+		if has_tool(ti):
+			entries.append({"kind": "tool", "tool_id": ti, "icon": TOOL_ICONS[ti], "count": 0, "special": false, "name": TOOL_NAMES[ti]})
+	var inv := ensure_inventory(id)
+	for si in range(inv.size()):
+		var sl: Dictionary = inv[si]
+		if int(sl.get("count", 0)) > 0 and str(sl.get("item", "")) != "":
+			var nm := str(sl.item)
+			entries.append({"kind": "slot", "slot": si, "item": nm, "icon": ICON.get(nm, "basket"), "count": int(sl.count), "special": bool(sl.special), "name": nm})
+	return entries
+
 
 func has_tool(tool_idx: int) -> bool:
 	if tool_idx == 0:
@@ -443,8 +678,7 @@ func trigger_faint(id: int, by_poison: bool = false, by_hunger: bool = false) ->
 	v.stamina = float(max_stamina()) * 0.75
 	v.poison = 0.0
 	v.wound = 0.0
-	hands[id] = ""
-	state.special_hands.erase(id)
+	take_active_item(id)
 	if by_hunger:
 		return "Você desmaiou de fome e despertou no abrigo ao amanhecer · perdeu o que carregava."
 	if by_poison:
@@ -453,7 +687,18 @@ func trigger_faint(id: int, by_poison: bool = false, by_hunger: bool = false) ->
 
 func consume_hand(id: int) -> String:
 	var hand: String = hands.get(id, "")
-	if hand.is_empty(): return ""
+	if hand.is_empty() or not (REMEDIES.has(hand) or MEAL_VALUES.has(hand) or RAW_FOODS.has(hand)):
+		var inv := ensure_inventory(id)
+		var found_idx := -1
+		for si in range(inv.size()):
+			var sl: Dictionary = inv[si]
+			var nm := str(sl.get("item", ""))
+			if int(sl.get("count", 0)) > 0 and (REMEDIES.has(nm) or MEAL_VALUES.has(nm) or RAW_FOODS.has(nm)):
+				found_idx = si
+				break
+		if found_idx < 0:
+			return ""
+		return consume_slot(id, found_idx)
 	var v := ensure_peer(id)
 	var is_sp := bool(state.special_hands.get(id, false))
 	var mult := 1.25 if is_sp else 1.0
@@ -465,24 +710,21 @@ func consume_hand(id: int) -> String:
 		if bool(rem.get("cure_wound", false)): v.wound = 0.0
 		v.hp = minf(float(max_hp()), float(v.hp) + float(rem.get("heal", 15)) * mult)
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(rem.get("stamina", 15)) * mult)
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		return "Você usou %s · saúde e vigor restaurados!" % hand.to_lower()
 	if MEAL_VALUES.has(hand):
 		var vals: Array = MEAL_VALUES[hand]
 		v.hunger = minf(100.0, float(v.hunger) + float(vals[0]) * mult)
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(vals[1]) * mult)
 		v.hp = minf(float(max_hp()), float(v.hp) + float(vals[2]) * mult)
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
 		return "Você comeu %s · nutrição e forças renovadas!" % hand
 	if RAW_FOODS.has(hand):
 		var rvals: Array = RAW_FOODS[hand]
 		v.hunger = minf(100.0, float(v.hunger) + float(rvals[0]))
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(rvals[1]))
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
 		return "Você comeu %s fresco da mata." % hand.to_lower()
 	return ""
@@ -591,25 +833,37 @@ func _pop_special_storage(item_name: String) -> bool:
 	return true
 
 func release(id: int) -> void:
-	var hand: String = hands.get(id, "")
-	if hand != "":
-		state.storage.append(hand)
-		if bool(state.special_hands.get(id, false)):
-			_add_special_storage(hand)
+	var inv := ensure_inventory(id)
+	var dumped := false
+	for sl: Dictionary in inv:
+		var cnt := int(sl.get("count", 0))
+		var nm := str(sl.get("item", ""))
+		if cnt > 0 and nm != "":
+			dumped = true
+			for _c in range(cnt):
+				state.storage.append(nm)
+				if bool(sl.get("special", false)):
+					_add_special_storage(nm)
+	if not dumped:
+		var hand: String = hands.get(id, "")
+		if hand != "":
+			state.storage.append(hand)
+			if bool(state.special_hands.get(id, false)):
+				_add_special_storage(hand)
+	state.inventories.erase(id)
+	state.selected_slot.erase(id)
 	hands.erase(id)
 	state.special_hands.erase(id)
 
 func take_from_storage(id: int, item_name: String) -> String:
-	if not hands.get(id, "").is_empty(): return ""
 	var idx: int = state.storage.rfind(item_name)
 	if idx < 0: return ""
+	var is_sp := int(state.get("special_storage", {}).get(item_name, 0)) > 0
+	if not has_space_for(id, item_name, is_sp): return ""
 	state.storage.remove_at(idx)
-	hands[id] = item_name
-	if _pop_special_storage(item_name):
-		state.special_hands[id] = true
-		return "%s ★ retirado." % item_name
-	state.special_hands.erase(id)
-	return "%s retirado." % item_name
+	var popped_sp := _pop_special_storage(item_name)
+	add_item(id, item_name, popped_sp, true)
+	return ("%s ★ guardado na mochila." if popped_sp else "%s guardado na mochila.") % item_name
 
 func can_tend(target: String) -> bool:
 	if not state.jobs.has(target): return false
@@ -647,8 +901,7 @@ func _handle_craft_bench(id: int) -> String:
 		return ""
 	var step_cfg: Dictionary = TOOL_CRAFT_STEPS[st]
 	var gain := 2 if hand in ["Material de abrigo", "Resina de breu"] else 1
-	hands[id] = ""
-	state.special_hands.erase(id)
+	take_active_item(id)
 	spend_stamina(id, 7.0)
 	var prog := int(state.get("tool_craft_progress", 0)) + gain
 	var needed := int(step_cfg.cost)
@@ -671,8 +924,7 @@ func _handle_station_build(id: int, target: String) -> String:
 		return ""
 	var cfg: Array = BUILD_COSTS[target]
 	var gain := 2 if hand == "Material de abrigo" else 1
-	hands[id] = ""
-	state.special_hands.erase(id)
+	take_active_item(id)
 	spend_stamina(id, 6.0)
 	var bmap: Dictionary = state.get("built_stations", {})
 	var cur := int(bmap.get(target, 0)) + gain
@@ -691,8 +943,7 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 	if not bool(cf.get("built", false)):
 		if hand not in ["Lenha", "Material de abrigo"]:
 			return ""
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		spend_stamina(id, 5.0)
 		cf.built = true
 		cf.lit = false
@@ -708,19 +959,17 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 				job.ready = maxf(state.time + 0.5, float(job.ready) - 1.4)
 				return "No ponto na brasa! %s ficará especial ★" % job.product
 			return ""
-		if not hand.is_empty(): return ""
-		hands[id] = str(job.product)
+		var prod := str(job.product)
 		var is_sp := bool(job.get("tended", false)) or bool(job.get("special_in", false)) or life_stage() == 3
-		if is_sp: state.special_hands[id] = true
-		else: state.special_hands.erase(id)
-		discover(hands[id])
+		if not has_space_for(id, prod, is_sp): return ""
+		add_item(id, prod, is_sp, true)
+		discover(prod)
 		state.jobs.erase(fire_key)
-		return ("%s especial na brasa! ★" if is_sp else "%s pronto na fogueira.") % hands[id]
+		return ("%s especial na brasa! ★" if is_sp else "%s pronto na fogueira.") % prod
 
 	# 2. Add breu resin to waterproof fire
 	if hand == "Resina de breu":
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		cf.lit = true
 		cf.resin = true
 		state["first_fire_lit"] = true
@@ -731,8 +980,7 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 	if hand == "Lenha":
 		if Weather.raining(state.time) and not sheltered and not bool(cf.get("resin", false)) and not bool(cf.get("lit", false)):
 			return "Chuva forte! Use Resina de breu ou restaure o telhado do abrigo para acender."
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		var was_lit := bool(cf.get("lit", false))
 		cf.lit = true
 		state["first_fire_lit"] = true
@@ -750,8 +998,7 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 			"tended": false,
 			"special_in": bool(state.special_hands.get(id, false))
 		}
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		return "Assando %s na fogueira..." % str(rec[0]).to_lower()
 
 	# 5. Warm up / rest by lit fire with empty hands
@@ -795,8 +1042,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		if hand != "Material de abrigo" and hand != "Lenha":
 			return ""
 		var gain := 2 if hand == "Material de abrigo" else 1
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		spend_stamina(id, 10.0)
 		state.shelter_progress = int(state.get("shelter_progress", 0)) + gain
 		var needed: int = SHELTER_COSTS[st]
@@ -818,8 +1064,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		var v := ensure_peer(id)
 		if hand in HERBS:
 			discover(hand)
-			hands[id] = ""
-			state.special_hands.erase(id)
+			take_active_item(id)
 			state.shaman_heals = int(state.get("shaman_heals", 0)) + 1
 			state.lore_xp = int(state.get("lore_xp", 0)) + 3
 			var had_affliction := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp())
@@ -830,7 +1075,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			_check_growth_milestone()
 			if had_affliction:
 				return "Pajé Raoni · Com %s preparei a cura espiritual e física. Veneno e feridas cessaram!" % hand.to_lower()
-			hands[id] = "Antídoto da floresta"
+			add_item(id, "Antídoto da floresta", false, true)
 			discover("Antídoto da floresta")
 			return "Pajé Raoni · Recebi sua %s e entreguei um Antídoto da Floresta para suas expedições!" % hand.to_lower()
 		if float(v.poison) > 0.0 or float(v.wound) > 0.0:
@@ -854,8 +1099,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		var trades: Dictionary = VILLAGE_TRADES["craftsman"]
 		if trades.has(hand):
 			var reward: String = trades[hand]
-			hands[id] = reward
-			state.special_hands.erase(id)
+			take_active_item(id)
+			add_item(id, reward, false, true)
 			discover(reward)
 			return "Artesão Iuri · Bela comida! Troquei seu preparo por %s." % reward.to_lower()
 		return "Artesão Iuri · Traga peixe moqueado, beiju, tigela de açaí ou castanha torrada para trocarmos por materiais de abrigo e resina."
@@ -878,18 +1123,16 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 					job.product = _pick_fish(true)
 					return "Fisgada forte no igarapé! Puxe agora ★"
 				return ""
-			if not hand.is_empty(): return ""
 			var caught := str(job.product)
 			var is_sp := bool(job.get("tended", false)) or caught == "Pirarucu"
-			hands[id] = caught
-			if is_sp: state.special_hands[id] = true
-			else: state.special_hands.erase(id)
+			if not has_space_for(id, caught, is_sp): return ""
+			add_item(id, caught, is_sp, true)
 			discover(caught)
 			state.jobs.erase("pier")
 			state.fish_xp = int(state.get("fish_xp", 0)) + (3 if is_sp else 1)
 			spend_stamina(id, 6.0)
 			return ("Captura amazônica ★: %s!" if is_sp else "Pescou %s no igarapé!") % caught
-		if not hand.is_empty(): return ""
+		if not has_space_for(id, "Piranha"): return ""
 		var dur := maxf(2.0, 4.0 - 0.55 * float(fish_level() - 1))
 		state.jobs["pier"] = {"product": _pick_fish(false), "ready": state.time + dur, "duration": dur, "tended": false}
 		return "Linha lançada no igarapé..."
@@ -897,52 +1140,47 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 	# Biodiversity groves (Açaí, Castanha, Cupuaçu, Guaraná)
 	var grove_root := target.get_slice("/", 0)
 	if GROVES.has(grove_root):
-		if hand != "" or state.time < float(state.groves.get(target, 0.0)): return ""
 		var fruit: String = GROVES[grove_root]
-		hands[id] = fruit
-		if life_stage() == 3: state.special_hands[id] = true
-		else: state.special_hands.erase(id)
+		var sp_fruit := life_stage() == 3
+		if not has_space_for(id, fruit, sp_fruit) or state.time < float(state.groves.get(target, 0.0)): return ""
+		add_item(id, fruit, sp_fruit, true)
 		state.groves[target] = state.time + float(GROVE_INTERVAL[grove_root])
 		discover(fruit)
 		spend_stamina(id, 4.0)
-		return "%s colhido na floresta." % fruit
+		return "%s colhido na floresta (×%d)." % [fruit, inventory_count(id, fruit)]
 
 	# Firewood, shelter materials, and breu resin
 	if WOOD_SPOTS.has(target):
-		if hand != "" or state.time < float(state.woods.get(target, 0.0)): return ""
 		var mat: String = WOOD_SPOTS[target]
-		hands[id] = mat
-		state.special_hands.erase(id)
+		if not has_space_for(id, mat) or state.time < float(state.woods.get(target, 0.0)): return ""
+		add_item(id, mat, false, true)
 		state.woods[target] = state.time + WOOD_INTERVAL
 		discover(mat)
 		spend_stamina(id, 5.0)
-		return "%s recolhido." % mat
+		return "%s recolhido (×%d)." % [mat, inventory_count(id, mat)]
 
 	# Medicinal herbs
 	if HERB_SPOTS.has(target):
-		if hand != "" or state.time < float(state.herbs.get(target, 0.0)): return ""
 		var herb: String = HERB_SPOTS[target]
-		hands[id] = herb
-		if life_stage() == 3: state.special_hands[id] = true
-		else: state.special_hands.erase(id)
+		var sp_herb := life_stage() == 3
+		if not has_space_for(id, herb, sp_herb) or state.time < float(state.herbs.get(target, 0.0)): return ""
+		add_item(id, herb, sp_herb, true)
 		state.herbs[target] = state.time + HERB_INTERVAL
 		discover(herb)
-		return "%s colhida na mata." % herb
+		return "%s colhida na mata (×%d)." % [herb, inventory_count(id, herb)]
 
 	# Composting (built station)
 	if target == "compost":
 		if not station_built("compost"): return ""
 		if state.jobs.has("compost"):
 			var cjob: Dictionary = state.jobs["compost"]
-			if state.time < float(cjob.ready) or not hand.is_empty(): return ""
-			hands[id] = "Adubo"
-			state.special_hands.erase(id)
+			if state.time < float(cjob.ready) or not has_space_for(id, "Adubo"): return ""
+			add_item(id, "Adubo", false, true)
 			state.jobs.erase("compost")
 			return "Adubo orgânico pronto!"
 		var organic := hand == "Mistura desandada" or hand in CROPS or hand in HERBS or hand in GROVES.values()
 		if organic:
-			hands[id] = ""
-			state.special_hands.erase(id)
+			take_active_item(id)
 			state.jobs["compost"] = {"product": "Adubo", "ready": state.time + COMPOST_TIME, "duration": COMPOST_TIME, "tended": false}
 			return "Compostagem iniciada na mata."
 		return ""
@@ -953,8 +1191,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		if not plot_unlocked(index): return ""
 		var p: Dictionary = state.plots[index]
 		if hand == "Adubo" and (p.stage == 2 or p.stage == 3):
-			hands[id] = ""
-			state.special_hands.erase(id)
+			take_active_item(id)
 			p.fertilized = true
 			if p.stage == 3:
 				p.stage = 4
@@ -983,10 +1220,9 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 				p.ready = state.time + dur
 				return "Roçado regado."
 			4:
-				if tool != 0 or not hand.is_empty(): return ""
 				var harvested: String = CROPS[int(p.crop)]
-				hands[id] = harvested
-				state.special_hands.erase(id)
+				if tool != 0 or not has_space_for(id, harvested): return ""
+				add_item(id, harvested, false, true)
 				p.stage = 0
 				p.erase("fertilized")
 				discover(harvested)
@@ -1006,14 +1242,13 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 					job.ready = maxf(state.time + 0.5, float(job.ready) - 1.4)
 					return "No ponto! %s ficará especial ★" % job.product
 				return ""
-			if not hand.is_empty(): return ""
-			hands[id] = str(job.product)
+			var prod_st := str(job.product)
 			var is_sp := bool(job.get("tended", false)) or bool(job.get("special_in", false)) or life_stage() == 3
-			if is_sp: state.special_hands[id] = true
-			else: state.special_hands.erase(id)
-			discover(hands[id])
+			if not has_space_for(id, prod_st, is_sp): return ""
+			add_item(id, prod_st, is_sp, true)
+			discover(prod_st)
 			state.jobs.erase(target)
-			return ("%s especial pronto! ★" if is_sp else "%s pronto.") % hands[id]
+			return ("%s especial pronto! ★" if is_sp else "%s pronto.") % prod_st
 		if not recipes[target].has(hand): return ""
 		var recipe: Array = recipes[target][hand]
 		var prep_time := float(recipe[1]) * (0.8 if int(state.get("shelter_stage", 0)) >= 3 else 1.0)
@@ -1024,8 +1259,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			"tended": false,
 			"special_in": bool(state.special_hands.get(id, false))
 		}
-		hands[id] = ""
-		state.special_hands.erase(id)
+		take_active_item(id)
 		return "Preparo artesanal iniciado."
 
 	match target:
@@ -1034,25 +1268,25 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			var first: String = state.bowl
 			if first == "" and hand != "":
 				state.bowl = hand
-				hands[id] = ""
-				state.special_hands.erase(id)
+				take_active_item(id)
 				return "Ingrediente apoiado na cuia."
 			if first != "" and hand == "":
-				hands[id] = first
-				state.special_hands.erase(id)
+				if not has_space_for(id, first): return ""
+				add_item(id, first, false, true)
 				state.bowl = ""
 				return "Ingrediente retirado da cuia."
 			var pair := blend_key(first, hand)
 			if BLENDS.has(pair):
-				hands[id] = BLENDS[pair]
-				state.special_hands.erase(id)
+				var blended: String = BLENDS[pair]
+				take_active_item(id)
+				add_item(id, blended, false, true)
 				state.bowl = ""
-				discover(hands[id])
-				return "Mistura amazônica pronta: %s." % hands[id]
+				discover(blended)
+				return "Mistura amazônica pronta: %s." % blended
 			if first != "" and hand != "":
 				state.bowl = ""
-				hands[id] = "Mistura desandada"
-				state.special_hands.erase(id)
+				take_active_item(id)
+				add_item(id, "Mistura desandada", false, true)
 				return "Combinação incompatível! A mistura desandou."
 		"table":
 			if not hand.is_empty():
@@ -1060,17 +1294,18 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		"storage":
 			if not station_built("storage"): return ""
 			if not hand.is_empty():
+				var was_sp := bool(state.special_hands.get(id, false))
 				state.storage.append(hand)
-				if bool(state.special_hands.get(id, false)):
+				if was_sp:
 					_add_special_storage(hand)
-				hands[id] = ""
-				state.special_hands.erase(id)
+				take_active_item(id)
 				return "Guardado no cesto-baú do abrigo."
 			if not state.storage.is_empty():
-				var popped: String = state.storage.pop_back()
-				hands[id] = popped
-				if _pop_special_storage(popped): state.special_hands[id] = true
-				else: state.special_hands.erase(id)
+				var popped: String = state.storage[-1]
+				var is_sp := int(state.get("special_storage", {}).get(popped, 0)) > 0
+				if not has_space_for(id, popped, is_sp): return ""
+				state.storage.pop_back()
+				add_item(id, popped, _pop_special_storage(popped), true)
 				return "Retirado do abrigo."
 		"bed":
 			var day := Weather.day_index(state.time)
@@ -1135,8 +1370,8 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 			var j: Dictionary = state.jobs[target]
 			if state.time < float(j.ready) and not can_tend(target):
 				return "Assando %s · %d s" % [str(j.product).to_lower(), ceili(float(j.ready) - state.time)]
-			if state.time >= float(j.ready) and hand != "":
-				return "Guarde ou consuma o que está nas mãos para retirar " + str(j.product).to_lower()
+			if state.time >= float(j.ready) and not has_space_for(id, str(j.product)):
+				return "Mochila cheia (12/12) · abra com [I] para organizar"
 			return ""
 		if not campfire_lit(target) and hand not in ["Lenha", "Resina de breu"]:
 			return "Fogueira apagada · traga Lenha ou Resina de breu para acender"
@@ -1146,15 +1381,15 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 	if GROVES.has(grove_root):
 		var rem: float = float(state.groves.get(target, 0.0)) - state.time
 		if rem > 0.0: return "%s maturando · %d s" % [GROVES[grove_root], ceili(rem)]
-		if hand != "": return "Mãos ocupadas · esvazie para colher " + GROVES[grove_root].to_lower()
+		if not has_space_for(id, GROVES[grove_root], life_stage() == 3): return "Mochila cheia (12/12) · abra com [I] para organizar"
 	if WOOD_SPOTS.has(target):
 		var rem_w: float = float(state.woods.get(target, 0.0)) - state.time
 		if rem_w > 0.0: return "Recurso recompondo na mata · %d s" % ceili(rem_w)
-		if hand != "": return "Mãos ocupadas · esvazie para recolher " + WOOD_SPOTS[target].to_lower()
+		if not has_space_for(id, WOOD_SPOTS[target]): return "Mochila cheia (12/12) · abra com [I] para organizar"
 	if HERB_SPOTS.has(target):
 		var rem_h: float = float(state.herbs.get(target, 0.0)) - state.time
 		if rem_h > 0.0: return "Erva brotando na mata · %d s" % ceili(rem_h)
-		if hand != "": return "Mãos ocupadas · esvazie para colher erva medicinal"
+		if not has_space_for(id, HERB_SPOTS[target], life_stage() == 3): return "Mochila cheia (12/12) · abra com [I] para organizar"
 	if target == "stream_water":
 		if not has_tool(1): return "Construa primeiro a Cabaça d'água no Tronco de Criação"
 		if int(state.water) >= water_capacity(): return "Cabaça d'água cheia"
@@ -1162,10 +1397,10 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		if not has_tool(3): return "Construa primeiro a Vara de pesca no Tronco de Criação"
 		if state.jobs.has("pier"):
 			var pjob: Dictionary = state.jobs["pier"]
-			if state.time >= float(pjob.ready) and hand != "": return "Mãos ocupadas · esvazie para recolher o peixe"
+			if state.time >= float(pjob.ready) and not has_space_for(id, str(pjob.product)): return "Mochila cheia (12/12) · abra com [I]"
 			if state.time < float(pjob.ready) and not can_tend("pier"): return "Aguardando peixe no igarapé..."
 			return ""
-		if hand != "": return "Mãos ocupadas · esvazie para pescar"
+		if not has_space_for(id, "Piranha"): return "Mochila cheia (12/12) · abra com [I]"
 	if target == "mix" and not station_built("mix"):
 		return "Restaure o Abrigo (Nv. 1) para usar a cuia de mistura"
 	if target in ["stove", "pan"] and not station_built(target):
@@ -1182,7 +1417,7 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		if state.jobs.has("compost"):
 			var cj: Dictionary = state.jobs["compost"]
 			if state.time < float(cj.ready): return "Decompondo matéria orgânica · %d s" % ceili(float(cj.ready) - state.time)
-			if hand != "": return "Mãos ocupadas · esvazie para retirar o adubo"
+			if not has_space_for(id, "Adubo"): return "Mochila cheia (12/12) · abra com [I]"
 		elif hand == "":
 			return "Traga restos vegetais, frutos ou raízes para compostar"
 	if target.begins_with("plot"):
@@ -1194,7 +1429,7 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		if p.stage == 2 and not has_tool(1): return "Construa a Cabaça d'água para regar (ou aguarde chuva)"
 		if p.stage == 2 and int(state.water) <= 0: return "Encha a cabaça d'água no igarapé"
 		if p.stage == 3: return "Crescendo (%s) · estágio %d/3" % [CROPS[int(p.crop)], plot_growth_stage(p)]
-		if p.stage == 4 and hand != "": return "Mãos ocupadas · esvazie para colher"
+		if p.stage == 4 and not has_space_for(id, CROPS[int(p.crop)]): return "Mochila cheia (12/12) · abra com [I]"
 	return ""
 
 func hint_is_passive(id: int, target: String, tool: int = 0) -> bool:

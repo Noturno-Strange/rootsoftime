@@ -23,6 +23,8 @@ Guiado pelo livro, pela própria curiosidade e pelos ensinamentos do **Pajé Rao
 - `E` / `F` / `Espaço`: Interagir fisicamente no cenário (coletar, acender fogueira, cozinhar, falar com o Pajé, restaurar abrigo)
 - `1`–`5`: Equipar ferramenta construída (`1` Mãos/Cesto, `2` Cabaça d'água, `3` Mudas nativas — plantio direto, sem enxada, `4` Vara de pesca, `5` Arco indígena)
 - `Clique Esquerdo` (com Arco `[6]`): Disparar flecha na direção do cursor
+- `I` / `Tab`: Abrir a Mochila da Floresta (inventário empilhável nas folhas do Livro)
+- `Roda do mouse`: Carrossel de ícones (itens e ferramentas) acima da cabeça do personagem
 - `R`: Consumir alimento ou remédio/antídoto segurado nas mãos
 - `Q`: Alternar semente/muda de plantio amazônico
 - `Tab` / `J`: Abrir o **Livro da Floresta** (após descobri-lo na casa abandonada)

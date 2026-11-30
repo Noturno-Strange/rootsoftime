@@ -5,7 +5,7 @@ const PATH := "user://floresta.save"
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
 	var SurvivalScript := preload("res://systems/survival.gd")
-	if s.get("version") != 12: return false
+	if s.get("version") != 13: return false
 	for k: String in defaults:
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
 	if not is_finite(float(s.time)) or float(s.time) < 0.0: return false
@@ -61,12 +61,27 @@ static func write(survival: RefCounted) -> bool:
 	for peer: Variant in saved.vitals.keys():
 		if int(peer) != 1:
 			saved.vitals.erase(peer)
+	var invs: Dictionary = saved.get("inventories", {})
 	var smap: Dictionary = saved.get("special_storage", {})
-	for peer_id: Variant in survival.hands:
-		var item: String = str(survival.hands[peer_id])
+	for peer_id: Variant in invs.keys():
+		if int(peer_id) != 1:
+			for sl: Dictionary in invs[peer_id]:
+				for _c in range(int(sl.get("count", 0))):
+					saved.storage.append(str(sl.item))
+					if bool(sl.get("special", false)):
+						smap[str(sl.item)] = int(smap.get(str(sl.item), 0)) + 1
+			invs.erase(peer_id)
+	saved.inventories = invs
+	var sel_map: Dictionary = saved.get("selected_slot", {})
+	for peer_id: Variant in sel_map.keys():
+		if int(peer_id) != 1:
+			sel_map.erase(peer_id)
+	saved.selected_slot = sel_map
+	if int(survival.inventory_count(1)) == 0:
+		var item: String = str(survival.hands.get(1, ""))
 		if item != "":
 			saved.storage.append(item)
-			if bool(survival.state.get("special_hands", {}).get(peer_id, false)):
+			if bool(survival.state.get("special_hands", {}).get(1, false)):
 				smap[item] = int(smap.get(item, 0)) + 1
 	saved.special_storage = smap
 	saved.special_hands = {}

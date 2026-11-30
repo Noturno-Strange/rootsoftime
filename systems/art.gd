@@ -11,7 +11,9 @@ const PNG_SHEETS := {
 	"amazon_foods": preload("res://assets/amazon_foods.png"),
 	"amazon_shelter": preload("res://assets/amazon_shelter.png"),
 	"amazon_fauna_anim": preload("res://assets/amazon_fauna_anim.png"),
-	"amazon_survivors": preload("res://assets/amazon_survivors.png")
+	"amazon_survivors": preload("res://assets/amazon_survivors.png"),
+	"amazon_survivors_run": preload("res://assets/amazon_survivors_run.png"),
+	"campfire_painted": preload("res://assets/campfire_painted.png")
 }
 
 func _init() -> void:

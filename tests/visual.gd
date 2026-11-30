@@ -99,6 +99,17 @@ func run() -> void:
 	await snap("caderno")
 	world.hud.toggle()
 
+	# 8. Mochila da Floresta (Inventário nas folhas do livro) + Carrossel de ícones acima da cabeça
+	for demo_item in ["Lenha", "Lenha", "Lenha", "Açaí", "Açaí", "Castanha-do-pará", "Material de abrigo", "Material de abrigo", "Copaíba", "Tacacá"]:
+		world.farm.add_item(1, demo_item, demo_item == "Tacacá", false)
+	world.hud.open_inventory(world.farm, 1)
+	await create_timer(0.25).timeout
+	await snap("mochila")
+	world.hud.close_inventory()
+	world.hud.show_tool_wheel(0, survivor, world.farm, 1)
+	await create_timer(0.22).timeout
+	await snap("carrossel")
+
 	print("Percurso gráfico amazônico: ", "FALHOU" if failed else "OK")
 	world.queue_free()
 	await process_frame

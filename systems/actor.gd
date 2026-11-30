@@ -66,17 +66,21 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		return
 
 	shadow_sprite.visible = true
-	var moving := motion.length() > 5.0
+	var speed_len := motion.length()
+	var moving := speed_len > 5.0
+	var sprinting := speed_len > 185.0
 	if moving:
 		last_dir = motion.normalized()
-		step += delta * motion.length() * 0.058
+		step += delta * speed_len * (0.044 if sprinting else 0.058)
 
 	if shadow_sprite and shadow_sprite.texture:
 		shadow_sprite.scale = Vector2(36.0 * ratio, 12.0 * ratio) / shadow_sprite.texture.get_size()
 
 	# Mesmo personagem em todas as fases: Criança/Jovem usam a forma jovem; Adulto/Ancião usam a forma madura do mesmo personagem
 	var frame_idx := int(step) % 4 if moving else 1
-	var key := "surv%d_%s%d" % [char_idx, age_band, frame_idx]
+	var run_key := "surv%d_%s_run%d" % [char_idx, age_band, frame_idx]
+	var use_run: bool = sprinting and action_time <= 0.0 and art.textures.has(run_key)
+	var key := run_key if use_run else ("surv%d_%s%d" % [char_idx, age_band, frame_idx])
 
 	var acting := action_time > 0.0
 	var act_t := 0.0
@@ -104,11 +108,14 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 
 	figure.flip_h = last_dir.x < -0.12
 	var dir_sign := -1.0 if figure.flip_h else 1.0
-	figure.position = Vector2(0.0, -absf(sin(step)) * 1.3 if moving else 0.0)
+	var bounce := 2.4 if sprinting else 1.3
+	figure.position = Vector2(0.0, -absf(sin(step)) * bounce if moving else 0.0)
 
 	if acting:
 		var lean_amp := 0.09 if activity in ["build", "pour", "fish", "hunt"] else 0.06
 		figure.rotation = dir_sign * sin(act_t * PI) * lean_amp
+	elif sprinting and not use_run:
+		figure.rotation = dir_sign * 0.11
 	else:
 		figure.rotation = 0.0
 

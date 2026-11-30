@@ -29,8 +29,8 @@ const SITES := {
 	"pan": [Vector2(4295, 742), "home_pan", 68, 34],
 	"mix": [Vector2(4445, 742), "home_mix", 68, 30],
 	"table": [Vector2(4600, 712), "home_table", 80, 44],
-	"bed": [Vector2(4872, 650), "home_bed", 92, 44],
-	"forest_book": [Vector2(4726, 656), "home_diary", 48, 16]
+	"bed": [Vector2(4864, 634), "home_bed", 68, 38],
+	"forest_book": [Vector2(4726, 654), "home_diary", 54, 20]
 }
 
 var herbs_visuals: Dictionary = {}
@@ -39,6 +39,8 @@ var wood_visuals: Dictionary = {}
 var wood_shadows: Dictionary = {}
 var campfire_glows: Dictionary = {}
 var campfire_flames: Dictionary = {}
+var main_fire_patch: Sprite2D
+var main_fire_spot: Node2D
 var site_obstacles: Dictionary = {}
 var residents: Dictionary = {}
 var hut_exteriors: Array[Sprite2D] = []
@@ -307,6 +309,34 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		var size := tex.get_size() * float(d[2]) / tex.get_height()
 		scenery_reservations.append(Rect2(d[0] - Vector2(size.x / 2.0, size.y), size).grow(6))
 
+		if key == "campfire":
+			main_fire_spot = Node2D.new()
+			main_fire_spot.position = d[0] - Vector2(0, 12)
+			var pit := Polygon2D.new()
+			var pit_pts := PackedVector2Array()
+			for pi in range(12):
+				var ang := TAU * float(pi) / 12.0
+				pit_pts.append(Vector2(cos(ang) * 24.0, sin(ang) * 14.0))
+			pit.polygon = pit_pts
+			pit.color = Color(0.28, 0.21, 0.14, 0.36)
+			main_fire_spot.add_child(pit)
+			for peb: Array in [[Vector2(-18, -4), 6.0], [Vector2(17, -6), 5.5], [Vector2(-9, 10), 6.5], [Vector2(11, 9), 5.0], [Vector2(0, -11), 5.5]]:
+				var st_p := Polygon2D.new()
+				var s_pts := PackedVector2Array()
+				for si in range(7):
+					var sa := TAU * float(si) / 7.0
+					s_pts.append(peb[0] + Vector2(cos(sa) * float(peb[1]), sin(sa) * float(peb[1]) * 0.68))
+				st_p.polygon = s_pts
+				st_p.color = Color("#7d6245")
+				main_fire_spot.add_child(st_p)
+			soil_layer.add_child(main_fire_spot)
+
+			main_fire_patch = Sprite2D.new()
+			main_fire_patch.texture = art.textures["campfire_patch_unlit"]
+			main_fire_patch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			main_fire_patch.position = Vector2(506, 502)
+			main_fire_patch.visible = false
+			soil_layer.add_child(main_fire_patch)
 		if key in ["campfire", "camp_east", "camp_south"]:
 			var glow := Sprite2D.new()
 			glow.texture = glow_tex
@@ -529,6 +559,19 @@ func _build_biodiversity() -> void:
 	]:
 		place(rock_cfg[0], rock_cfg[1], rock_cfg[2], rock_cfg[3])
 
+	# Colisões invisíveis para as pedras pintadas no mapa base (ground.webp) perto da casa
+	for painted_rock: Array in [
+		[Vector2(114, 376), 54.0, 62.0],
+		[Vector2(80, 315), 34.0, 34.0],
+		[Vector2(106, 668), 40.0, 42.0],
+		[Vector2(656, 108), 64.0, 56.0],
+		[Vector2(588, 148), 34.0, 34.0]
+	]:
+		var pr := Node2D.new()
+		pr.position = painted_rock[0]
+		display.add_child(pr)
+		obstacle(pr, float(painted_rock[1]), float(painted_rock[2]))
+
 func plant_tree(key: String, pos: Vector2, height: float, trunk: float) -> void:
 	var tex: Texture2D = art.textures[key]
 	var size := tex.get_size() * height / tex.get_height()
@@ -607,11 +650,20 @@ func update_environment(survival: RefCounted) -> void:
 		var fire_visible: bool = built or fk == "campfire" or sh_st >= 1
 		visuals[fk].visible = fire_visible
 		var ill := visuals[fk].get_node("Illustration") as Sprite2D
-		if not built:
-			art.paint(ill, "campfire_unlit", float(SITES[fk][2]) * 0.82)
-			ill.modulate = Color(0.86, 0.82, 0.74, 0.48)
+		if fk == "campfire" and main_fire_patch:
+			ill.visible = false
+			main_fire_spot.visible = not built
+			main_fire_patch.visible = built
+			if built:
+				main_fire_patch.texture = art.textures["campfire_patch_lit" if lit else "campfire_patch_unlit"]
+			if site_obstacles.has(fk): site_obstacles[fk].disabled = not built
+		elif not built:
+			ill.visible = true
+			art.paint(ill, "campfire_unlit", float(SITES[fk][2]) * 0.84)
+			ill.modulate = Color(0.92, 0.88, 0.82)
 			if site_obstacles.has(fk): site_obstacles[fk].disabled = true
 		else:
+			ill.visible = true
 			art.paint(ill, "campfire_lit" if lit else "campfire_unlit", float(SITES[fk][2]))
 			ill.modulate = Color.WHITE
 			if site_obstacles.has(fk): site_obstacles[fk].disabled = false

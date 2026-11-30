@@ -140,6 +140,15 @@ func run() -> void:
 				check(fk.begins_with("surv%d_" % ap) and not "hoe" in fk and ("kid" in fk) == (ls <= 1), "Personagem %d fase %d mantém identidade (%s)" % [ap, ls, fk])
 		probe.free()
 	check(not world.art.textures.has("hoe"), "Atlas sem sprite de enxada")
+	check(world.art.textures.has("campfire_patch_lit") and world.art.textures.has("campfire_patch_unlit"), "Fogueira pintada integrada ao solo presente no atlas")
+	var run_probe = ActorScript.new()
+	run_probe.setup(world.art)
+	for ap_run in [0, 1, 3]:
+		run_probe.appearance = ap_run
+		run_probe.life_stage = 0
+		run_probe.pose(Vector2(240, 0), 0.12, "")
+		check("_run" in run_probe.facing_key and run_probe.facing_key.begins_with("surv%d_" % ap_run), "Corrida com pernas esticadas ativa para sobrevivente %d (%s)" % [ap_run, run_probe.facing_key])
+	run_probe.free()
 
 	# 7. Construção física das estações externas antes de cozinhar Tacacá
 	var cook := Survival.new()
@@ -207,7 +216,7 @@ func run() -> void:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
 
-	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v12
+	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v13
 	for k: String in world.land.anchors:
 		var origin: Vector2 = Layout.HOME_ENTRY if k in Layout.HOME_INDOOR else Layout.SPAWN
 		var route: PackedVector2Array = world.paths.route(origin, world.land.anchors[k])
@@ -219,7 +228,7 @@ func run() -> void:
 
 	s.hands[1] = "Tacacá"
 	s.state.special_hands[1] = true
-	check(Save.write(s), "Gravação atômica de floresta.save (v12)")
+	check(Save.write(s), "Gravação atômica de floresta.save (v13)")
 	var recovered := Save.recover(Survival.new().state)
 	check(int(recovered.shelter_stage) == 3 and recovered.storage.has("Tacacá") and int(recovered.special_storage.get("Tacacá", 0)) == 1, "Recuperação preserva abrigo, ferramentas, itens e qualidade ★")
 	check(Save.write(s), "Rotação de backup .bak")
@@ -291,6 +300,26 @@ func run() -> void:
 		rt.farm.act(1, "shelter_work")
 	check(int(rt.farm.state.shelter_stage) == 1, "Roteiro Passo 12b: abrigo evolui para Abrigo Coberto — fim do trecho inicial")
 	rt.queue_free()
+
+	# 13. Inventário Empilhável (Mochila da Floresta 12 espaços × 12) + Carrossel acima da cabeça
+	var bag := Survival.new()
+	check(not bag.act(1, "wood_clareira").is_empty(), "Mochila: coleta 1ª lenha")
+	check(not bag.act(1, "wood_norte").is_empty(), "Mochila: coleta 2ª lenha sem precisar esvaziar a mão")
+	check(not bag.act(1, "acaizal").is_empty(), "Mochila: coleta Açaí mesmo já carregando Lenha")
+	check(not bag.act(1, "herb_copaiba_1").is_empty(), "Mochila: coleta Copaíba na mesma viagem")
+	check(bag.inventory_count(1, "Lenha") == 2 and bag.inventory_count(1, "Açaí") == 1 and bag.inventory_count(1, "Copaíba") == 1, "Mochila empilha 2× Lenha + Açaí + Copaíba simultaneamente")
+	var centries: Array[Dictionary] = bag.carousel_entries(1)
+	check(centries.size() == 4, "Carrossel acima da cabeça reúne ferramenta inicial + 3 pilhas da mochila")
+	bag.swap_inventory_slots(1, 0, 5)
+	check(str(bag.ensure_inventory(1)[5].item) == "Lenha" and int(bag.ensure_inventory(1)[5].count) == 2, "Trocar/mover pilha de espaço na mochila")
+	bag.sort_inventory(1)
+	check(int(bag.ensure_inventory(1)[0].count) > 0 and int(bag.ensure_inventory(1)[1].count) > 0 and int(bag.ensure_inventory(1)[2].count) > 0, "Organizar (agrupar) compacta itens no início da mochila")
+	check("comeu açaí" in bag.consume_hand(1).to_lower() and bag.inventory_count(1, "Açaí") == 0, "Tecla [R] consome alimento da mochila mesmo com outro item ativo")
+	check("Descartou" in bag.drop_inventory_slot(1, 1) or "Descartou" in bag.drop_inventory_slot(1, 0), "Descartar 1 unidade da mochila funciona")
+	check(Save.write(bag), "Gravação atômica v13 preserva mochila empilhável")
+	var rec_bag := Survival.new()
+	rec_bag.state = Save.recover(rec_bag.state)
+	check(rec_bag.inventory_count(1) == bag.inventory_count(1), "Recuperação de save v13 restaura itens da mochila")
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

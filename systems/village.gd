@@ -63,6 +63,7 @@ func _ready() -> void:
 	test_mode = "--test" in OS.get_cmdline_user_args()
 	if not test_mode:
 		farm.state = Save.recover(farm.state)
+		farm.sync_hand_from_slot(1)
 	var session := multiplayer as SceneMultiplayer
 	session.server_relay = false
 	session.auth_callback = authenticate
@@ -145,6 +146,56 @@ func _ready() -> void:
 		else:
 			perform_storage_take(1, item_name)
 			hud.refresh_storage(farm, 1))
+	hud.inventory_open_requested.connect(func() -> void:
+		if hud.inventory_page.visible:
+			hud.close_inventory()
+		else:
+			hud.open_inventory(farm, multiplayer.get_unique_id()))
+	hud.inventory_select_requested.connect(func(slot_idx: int) -> void:
+		var me_id := multiplayer.get_unique_id()
+		if slot_idx >= 0:
+			hud.equip_tool(0)
+		farm.select_inventory_slot(me_id, slot_idx)
+		dirty = true
+		if hud.inventory_page.visible:
+			hud.refresh_inventory(farm, me_id))
+	hud.inventory_swap_requested.connect(func(a: int, b: int) -> void:
+		var me_id := multiplayer.get_unique_id()
+		farm.swap_inventory_slots(me_id, a, b)
+		dirty = true
+		sound.play(self, camera.position, "tool", -16)
+		if hud.inventory_page.visible:
+			hud.refresh_inventory(farm, me_id))
+	hud.inventory_consume_requested.connect(func(slot_idx: int) -> void:
+		var me_id := multiplayer.get_unique_id()
+		var msg := farm.consume_slot(me_id, slot_idx)
+		if not msg.is_empty():
+			dirty = true
+			feedback(me_id, "", msg, "heal")
+		if hud.inventory_page.visible:
+			hud.refresh_inventory(farm, me_id))
+	hud.inventory_drop_requested.connect(func(slot_idx: int) -> void:
+		var me_id := multiplayer.get_unique_id()
+		var msg := farm.drop_inventory_slot(me_id, slot_idx)
+		if not msg.is_empty():
+			dirty = true
+			hud.status(msg)
+			sound.play(self, camera.position, "wood", -16)
+		if hud.inventory_page.visible:
+			hud.refresh_inventory(farm, me_id))
+	hud.inventory_sort_requested.connect(func() -> void:
+		var me_id := multiplayer.get_unique_id()
+		farm.sort_inventory(me_id)
+		dirty = true
+		sound.play(self, camera.position, "confirm", -15)
+		if hud.inventory_page.visible:
+			hud.refresh_inventory(farm, me_id))
+	hud.inventory_tool_requested.connect(func(tool_idx: int) -> void:
+		var me_id := multiplayer.get_unique_id()
+		if farm.has_tool(tool_idx):
+			hud.equip_tool(tool_idx)
+			farm.select_inventory_slot(me_id, -1)
+			sound.play(self, camera.position, "tool", -16))
 	hud.settings_changed.connect(apply_settings)
 
 	settings.load("user://opcoes.cfg")
@@ -341,6 +392,7 @@ func start_new_game() -> void:
 	hud.equip_tool(0)
 	hud.page.hide()
 	hud.storage_page.hide()
+	hud.close_inventory()
 	hud.dialogue.hide()
 	land.refresh(farm)
 	land.update_environment(farm)
@@ -350,6 +402,7 @@ func continue_game() -> void:
 	if not test_mode and not connected and Save.has_save():
 		farm = Survival.new()
 		farm.state = Save.recover(farm.state)
+		farm.sync_hand_from_slot(1)
 		land.refresh(farm)
 		land.update_environment(farm)
 	hud.page.hide()
@@ -377,13 +430,20 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var modal_open := hud.page.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible
+		var modal_open := hud.page.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible
 		if rebinding:
 			rebinding = false
 			if event.keycode not in [KEY_ESCAPE, KEY_SHIFT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_R]:
 				interact_key = event.keycode
 				apply_settings()
 			hud.key_button.text = "Tecla de interação · " + OS.get_keycode_string(interact_key)
+			get_viewport().set_input_as_handled()
+		elif event.keycode in [KEY_I, KEY_TAB] and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not hud.seed_page.visible:
+			if hud.inventory_page.visible:
+				hud.close_inventory()
+			else:
+				hud.open_inventory(farm, multiplayer.get_unique_id())
+			sound.play(self, camera.position, "tool", -16)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_R and not modal_open:
 			use_consume()
@@ -402,17 +462,20 @@ func _input(event: InputEvent) -> void:
 					report_blocked("Ferramenta não construída · crie %s no Tronco de Criação!" % Survival.TOOL_NAMES[next_tool])
 				else:
 					hud.equip_tool(next_tool)
-					hud.show_tool_wheel(0, actors[multiplayer.get_unique_id()], farm)
+					if next_tool > 0:
+						farm.select_inventory_slot(multiplayer.get_unique_id(), -1)
+					hud.show_tool_wheel(0, actors[multiplayer.get_unique_id()], farm, multiplayer.get_unique_id())
 					sound.play(self, actors[multiplayer.get_unique_id()].position, "tool", -16)
 				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
-			if hud.storage_page.visible: hud.close_storage()
+			if hud.inventory_page.visible: hud.close_inventory()
+			elif hud.storage_page.visible: hud.close_storage()
 			elif hud.seed_page.visible: hud.close_seeds()
 			else: hud.toggle()
 			get_viewport().set_input_as_handled()
 		elif not modal_open and event.keycode in [interact_key, KEY_F]:
 			use_target()
-	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible:
+	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible and not hud.inventory_page.visible:
 		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 2 and farm.has_tool(2) and actors.has(multiplayer.get_unique_id()):
 			hud.cycle_seed(1)
 			var me_node := actors[multiplayer.get_unique_id()] as Node2D
@@ -425,12 +488,13 @@ func _input(event: InputEvent) -> void:
 				var z := clampf(camera.zoom.x - step * 0.1, 0.86, 1.75)
 				camera.zoom = Vector2.ONE * z
 			elif not hud.dialogue.visible and actors.has(multiplayer.get_unique_id()):
-				hud.cycle_tool(step, actors[multiplayer.get_unique_id()], farm)
-				sound.play(self, actors[multiplayer.get_unique_id()].position, "tool", -17)
+				var me_w := multiplayer.get_unique_id()
+				hud.cycle_tool(step, actors[me_w], farm, me_w)
+				sound.play(self, actors[me_w].position, "tool", -17)
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible:
+	if sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible or hud.inventory_page.visible:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var me := multiplayer.get_unique_id()
@@ -900,7 +964,7 @@ func _physics_process(dt: float) -> void:
 			if farm.near_any_lit_fire(avatar.position, land.anchors, 175.0) or land.inside_building("home", avatar.position):
 				warm_peers.append(peer)
 
-		if online or not (sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible):
+		if online or not (sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible):
 			var faint_events: Array = farm.tick(dt, warm_peers)
 			for fev: Dictionary in faint_events:
 				dirty = true
@@ -971,10 +1035,10 @@ func _physics_process(dt: float) -> void:
 
 	var season_idx := Weather.season_index(farm.state.time)
 	var is_night := Weather.is_night(farm.state.time)
-	ambience.update_mood(season_idx, is_night)
+	var is_raining := Weather.raining(farm.state.time)
+	ambience.update_mood(season_idx, is_night, is_raining, in_home)
 
 	weather.position = camera.position - Vector2(0, 200)
-	var is_raining := Weather.raining(farm.state.time)
 	var today := Weather.day_index(farm.state.time)
 	if Weather.rain_coming(farm.state.time) and rain_warned_day != today:
 		rain_warned_day = today

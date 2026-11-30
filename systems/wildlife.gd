@@ -214,10 +214,8 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 	survival.discover(str(target_ent.species))
 	var gained := ""
 	if not bool(target_ent.hostile):
-		if survival.hands.get(shooter_id, "") == "":
-			survival.hands[shooter_id] = "Carne de caça"
-			if survival.hunt_level() >= 2: survival.state.special_hands[shooter_id] = true
-			else: survival.state.special_hands.erase(shooter_id)
+		if survival.has_space_for(shooter_id, "Carne de caça", survival.hunt_level() >= 2):
+			survival.add_item(shooter_id, "Carne de caça", survival.hunt_level() >= 2, true)
 			gained = " · Carne de caça coletada!"
 		else:
 			survival.state.storage.append("Carne de caça")
