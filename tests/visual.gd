@@ -72,16 +72,24 @@ func run() -> void:
 	if not world.perform(1, "healer", 0) or world.farm.is_poisoned(1):
 		fail("shaman cure")
 
-	# 5. Construir ferramentas (incluindo Arco Indígena) e observar Onça-pintada animada na floresta
+	# 5. Construir ferramentas (Vara + Arco Indígena), testar pesca segurando vara e disparo com flecha
 	for _step in range(4):
 		world.farm.hands[1] = "Material de abrigo"
 		world.farm._handle_craft_bench(1)
 		world.farm.hands[1] = "Resina de breu"
 		world.farm._handle_craft_bench(1)
+	world.hud.equip_tool(3)
+	survivor.position = world.land.anchors["pier"] + Vector2(-18, 0)
+	world.perform(1, "pier", 3)
+	world.camera.reset_smoothing()
+	await create_timer(0.25).timeout
+	await snap("pesca")
 	world.hud.equip_tool(4)
 	survivor.position = Vector2(1305, 1520)
 	world.camera.reset_smoothing()
-	await create_timer(0.45).timeout
+	await create_timer(0.25).timeout
+	world.perform_hunt(1, Vector2.RIGHT)
+	await create_timer(0.12).timeout
 	await snap("horta")
 
 	# 6. Evolução construída do abrigo (Estágio 3), estações construídas e fase Adulto (92 px) à noite
@@ -117,6 +125,10 @@ func run() -> void:
 	world.hud.show_tool_wheel(0, survivor, world.farm, 1)
 	await create_timer(0.22).timeout
 	await snap("carrossel")
+	world.hud.toggle_avatar_picker()
+	await create_timer(0.2).timeout
+	await snap("troca_personagem")
+	world.hud.close_avatar_picker()
 
 	print("Percurso gráfico amazônico: ", "FALHOU" if failed else "OK")
 	world.queue_free()

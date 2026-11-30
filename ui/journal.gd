@@ -38,6 +38,12 @@ const SPEAKERS := {
 	"hunter_npc": "Caçador Cauã",
 	"craftsman": "Artesão Iuri"
 }
+const SPEAKER_ROLES := {
+	"healer": "Pajé e Curandeiro da Aldeia",
+	"elder": "Guardiã dos Saberes da Mata",
+	"hunter_npc": "Caçador da Floresta",
+	"craftsman": "Artesão Indígena"
+}
 
 var art := preload("res://systems/art.gd").new()
 const serif := preload("res://assets/lmromancaps10-regular.otf")
@@ -112,7 +118,11 @@ var avatar := 0
 var dialogue: PanelContainer
 var portrait := TextureRect.new()
 var speaker: Label
+var speaker_role: Label
 var speech: Label
+var avatar_btn: Button
+var avatar_picker: PanelContainer
+var picker_cards: Array[Button] = []
 
 var page: PanelContainer
 var tabs := TabContainer.new()
@@ -288,15 +298,22 @@ func _ready() -> void:
 	destination = label(status_col, "", 14, Color("#2f5630"))
 	task_detail = label(status_col, "", 13)
 
-	# Top-right: Mochila [I] + Livro da Floresta [Esc]
+	# Top-right: Personagem [C] + Mochila [I] + Livro da Floresta [Esc]
 	var tools := panel(base)
 	tools.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	tools.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	tools.offset_right = -16
 	tools.offset_top = 12
 	var top_btns := HBoxContainer.new()
-	top_btns.add_theme_constant_override("separation", 14)
+	top_btns.add_theme_constant_override("separation", 12)
 	tools.add_child(top_btns)
+	avatar_btn = button(top_btns, "Aruã · C", toggle_avatar_picker)
+	avatar_btn.expand_icon = true
+	avatar_btn.icon = art.textures[PORTRAITS[0]]
+	avatar_btn.add_theme_constant_override("icon_max_width", 22)
+	avatar_btn.tooltip_text = "Trocar de personagem durante a partida (C)"
+	var sep_dot0 := label(top_btns, "·", 16, Color("#7a5c3a"), true)
+	sep_dot0.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var bag_btn := button(top_btns, "Mochila · I", func() -> void: inventory_open_requested.emit())
 	bag_btn.tooltip_text = "Abrir Mochila / Inventário (I ou Tab)"
 	var sep_dot := label(top_btns, "·", 16, Color("#7a5c3a"), true)
@@ -346,16 +363,20 @@ func _ready() -> void:
 		l.add_theme_constant_override("outline_size", 5)
 
 	build_dialogue()
+	_build_avatar_picker()
 	_build_forest_book()
 
 	var update_hud_widgets := func() -> void:
-		var modal := page.visible or storage_page.visible or seed_page.visible or inventory_page.visible
-		for widget in [almanac, status_card, tools, bottom_left, context]:
+		var modal := page.visible or storage_page.visible or seed_page.visible or inventory_page.visible or (avatar_picker != null and avatar_picker.visible)
+		for widget in [almanac, status_card, tools, bottom_left]:
 			widget.visible = not modal
+		context.visible = (not modal) and (not dialogue.visible)
 	page.visibility_changed.connect(update_hud_widgets)
 	storage_page.visibility_changed.connect(update_hud_widgets)
 	seed_page.visibility_changed.connect(update_hud_widgets)
 	inventory_page.visibility_changed.connect(update_hud_widgets)
+	dialogue.visibility_changed.connect(update_hud_widgets)
+	avatar_picker.visibility_changed.connect(update_hud_widgets)
 
 	_build_title_screen(theme)
 	_build_intro_and_curtain(theme)
@@ -922,6 +943,7 @@ func show_title_screen(_has_saved: bool = true) -> void:
 	if mc: mc.show()
 	slot_delete_armed = -1
 	dialogue.hide()
+	if avatar_picker: avatar_picker.hide()
 	page.hide()
 	storage_page.hide()
 	seed_page.hide()
@@ -947,6 +969,14 @@ func show_avatar(index: int) -> void:
 	avatar = clampi(index, 0, NAMES.size() - 1)
 	for i in range(cards.size()):
 		cards[i].set_pressed_no_signal(i == avatar)
+	if avatar_btn:
+		avatar_btn.text = "%s · C" % NAMES[avatar]
+		avatar_btn.icon = art.textures[PORTRAITS[avatar]]
+	for i in range(picker_cards.size()):
+		var picked := i == avatar
+		var sb := _inv_slot_style(Color("#fff3cf") if picked else Color("#efe0c4"), Color("#c88d1e") if picked else Color("#8f6a3f"), 3 if picked else 2)
+		for st_name in ["normal", "hover", "pressed"]:
+			picker_cards[i].add_theme_stylebox_override(st_name, sb)
 	if tabs.current_tab == 4:
 		spread_art.texture = art.textures[PORTRAITS[avatar]]
 		spread_caption.text = NAMES[avatar]
@@ -970,6 +1000,7 @@ func enter_village(tab: int) -> void:
 
 func toggle() -> void:
 	dialogue.hide()
+	if avatar_picker: avatar_picker.hide()
 	page.visible = not page.visible
 	if not page.visible:
 		base.get_viewport().gui_release_focus()
@@ -1235,7 +1266,7 @@ func _process(_delta: float) -> void:
 		update_wheel_position()
 
 func update_wheel_position() -> void:
-	if not is_instance_valid(wheel_actor) or page.visible or dialogue.visible or cover.visible or storage_page.visible or seed_page.visible or (inventory_page and inventory_page.visible):
+	if not is_instance_valid(wheel_actor) or page.visible or dialogue.visible or cover.visible or storage_page.visible or seed_page.visible or (inventory_page and inventory_page.visible) or (avatar_picker and avatar_picker.visible):
 		wheel_panel.hide()
 		return
 	var head := wheel_actor.get_global_transform_with_canvas() * Vector2(0, -88)
@@ -1455,26 +1486,65 @@ func book_leaf(spread: HBoxContainer) -> ScrollContainer:
 
 func build_dialogue() -> void:
 	dialogue = panel(base)
-	dialogue.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	dialogue.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	dialogue.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	dialogue.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	dialogue.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	dialogue.offset_right = -16
-	dialogue.offset_bottom = -16
-	dialogue.custom_minimum_size.x = 328
-	var lines := VBoxContainer.new()
-	dialogue.add_child(lines)
-	var heading := HBoxContainer.new()
-	lines.add_child(heading)
-	portrait.custom_minimum_size = Vector2(42, 44)
+	dialogue.offset_bottom = -20
+	dialogue.custom_minimum_size = Vector2(760, 168)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 18)
+	dialogue.add_child(hbox)
+
+	# Moldura clássica de retrato RPG à esquerda
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(134, 134)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var frame_sb := StyleBoxFlat.new()
+	frame_sb.bg_color = Color("#241b13")
+	frame_sb.border_color = Color("#c89f5d")
+	frame_sb.set_border_width_all(3)
+	frame_sb.set_corner_radius_all(8)
+	frame_sb.set_content_margin_all(5)
+	frame_sb.shadow_color = Color(0.08, 0.05, 0.02, 0.35)
+	frame_sb.shadow_size = 3
+	frame.add_theme_stylebox_override("panel", frame_sb)
+	hbox.add_child(frame)
+
+	portrait.custom_minimum_size = Vector2(122, 122)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	heading.add_child(portrait)
-	speaker = label(heading, "", 18, Color("#73341d"), true)
-	speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	frame.add_child(portrait)
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 6)
+	hbox.add_child(right)
+
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 10)
+	right.add_child(heading)
+	speaker = label(heading, "", 22, Color("#6e2916"), true)
+	speaker_role = label(heading, "", 14, Color("#6e5638"))
+	speaker_role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	speaker_role.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var close := button(heading, "×", close_dialogue)
+	close.custom_minimum_size = Vector2(30, 28)
 	close.tooltip_text = "Fechar conversa (Esc)"
-	speech = label(lines, "", 15)
+
+	var divider := ColorRect.new()
+	divider.custom_minimum_size.y = 2
+	divider.color = Color("#b8955d", 0.72)
+	right.add_child(divider)
+
+	speech = label(right, "", 18, INK)
 	speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	speech.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	var prompt_lbl := label(right, "[E / Espaço] Continuar", 13, Color("#6e5638"), true)
+	prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
 	dialogue.hide()
 
 func close_dialogue() -> void:
@@ -1483,20 +1553,102 @@ func close_dialogue() -> void:
 
 func show_dialogue(key: String, message: String) -> void:
 	if not SPEAKERS.has(key): return
-	var sprite_map := {"healer": "healer", "elder": "cook", "hunter_npc": "gardener", "craftsman": "weaver"}
-	var src_key: String = sprite_map.get(key, "healer")
-	var original: AtlasTexture = art.textures[src_key]
-	var head := AtlasTexture.new()
-	head.atlas = original.atlas
-	var h := original.region.size.y * 0.34
-	head.region = Rect2(original.region.position, Vector2(original.region.size.x, h))
-	head.filter_clip = true
-	portrait.texture = head
+	var pkey := key + "_portrait"
+	if art.textures.has(pkey):
+		portrait.texture = art.textures[pkey]
+	else:
+		var sprite_map := {"healer": "healer", "elder": "cook", "hunter_npc": "gardener", "craftsman": "weaver"}
+		var src_key: String = sprite_map.get(key, "healer")
+		var original: AtlasTexture = art.textures[src_key]
+		var head := AtlasTexture.new()
+		head.atlas = original.atlas
+		head.region = Rect2(original.region.position, Vector2(original.region.size.x, original.region.size.y * 0.34))
+		head.filter_clip = true
+		portrait.texture = head
 	speaker.text = SPEAKERS[key]
+	speaker_role.text = "·  " + str(SPEAKER_ROLES.get(key, "Morador da Aldeia"))
 	speech.text = message.substr(message.find(" · ") + 3) if " · " in message else message
 	news.text = ""
 	dialogue.show()
 	dialogue.move_to_front()
+
+func _build_avatar_picker() -> void:
+	avatar_picker = panel(base)
+	avatar_picker.custom_minimum_size = Vector2(680, 320)
+	avatar_picker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	avatar_picker.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	avatar_picker.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	avatar_picker.add_child(col)
+
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	var title := label(head, "Trocar Sobrevivente em Jogo", 24, Color("#54311c"), true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close_b := button(head, "Fechar · Esc", close_avatar_picker)
+	close_b.add_theme_color_override("font_color", CREAM)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	col.add_child(row)
+
+	picker_cards.clear()
+	for i in range(NAMES.size()):
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(150, 206)
+		btn.focus_mode = Control.FOCUS_NONE
+		var idx_copy := i
+		btn.pressed.connect(func() -> void:
+			show_avatar(idx_copy)
+			settings_changed.emit()
+			close_avatar_picker())
+		row.add_child(btn)
+
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 6)
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		btn.add_child(vb)
+
+		var pic := TextureRect.new()
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.texture = art.textures[PORTRAITS[i]]
+		pic.custom_minimum_size = Vector2(82, 108)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		vb.add_child(pic)
+
+		var nm := label(vb, NAMES[i], 18, Color("#4e2c16"), true)
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var bio := label(vb, BIOS[i], 12, Color("#5a4630"))
+		bio.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bio.custom_minimum_size = Vector2(130, 34)
+		bio.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		picker_cards.append(btn)
+
+	avatar_picker.hide()
+
+func toggle_avatar_picker() -> void:
+	if page.visible or storage_page.visible or seed_page.visible or inventory_page.visible or dialogue.visible:
+		return
+	avatar_picker.visible = not avatar_picker.visible
+	if avatar_picker.visible:
+		show_avatar(avatar)
+		avatar_picker.move_to_front()
+	else:
+		base.get_viewport().gui_release_focus()
+
+func close_avatar_picker() -> void:
+	if avatar_picker:
+		avatar_picker.hide()
+	base.get_viewport().gui_release_focus()
 
 func _inv_slot_style(bg: Color, border: Color, bw: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -1710,6 +1862,7 @@ func _update_inv_swap_banner() -> void:
 func open_inventory(survival: RefCounted, me: int) -> void:
 	page.hide()
 	dialogue.hide()
+	if avatar_picker: avatar_picker.hide()
 	storage_page.hide()
 	seed_page.hide()
 	wheel_panel.hide()

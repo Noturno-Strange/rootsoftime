@@ -229,8 +229,17 @@ func _ready() -> void:
 	else:
 		hud.status("Floresta Amazônica · construa suas ferramentas, acenda a fogueira e sobreviva.")
 	land.refresh(farm)
-	land.update_environment(farm)
+	_update_env()
 	_refresh_title_slots()
+
+func _update_env() -> void:
+	var rod_tip := Vector2.ZERO
+	for peer_f: int in actors:
+		var av_f: Actor = actors[peer_f]
+		if av_f.fishing_active:
+			rod_tip = av_f.get_rod_tip_world()
+			break
+	land.update_environment(farm, rod_tip)
 
 func apply_display() -> void:
 	var full: bool = hud.fullscreen.button_pressed
@@ -263,6 +272,7 @@ func apply_settings() -> void:
 		choose_survivor.rpc_id(1, hud.avatar)
 	elif actors.has(1):
 		actors[1].appearance = hud.avatar
+		actors[1].facing_key = ""
 		farm.state.avatar = hud.avatar
 	settings.set_value("camera", "steady", hud.steady.button_pressed)
 	settings.set_value("audio", "mute", hud.quiet.button_pressed)
@@ -408,7 +418,7 @@ func load_save_slot(slot_idx: int) -> void:
 	hud.page.hide()
 	hud.close_inventory()
 	land.refresh(farm)
-	land.update_environment(farm)
+	_update_env()
 	hud.status("Jornada carregada (Slot %d · %s)." % [Save.active_slot + 1, hud.NAMES[av]])
 
 func start_new_slot(slot_idx: int, avatar_idx: int) -> void:
@@ -446,7 +456,7 @@ func start_new_game() -> void:
 	hud.close_inventory()
 	hud.dialogue.hide()
 	land.refresh(farm)
-	land.update_environment(farm)
+	_update_env()
 	hud.status("Nova jornada na Amazônia · entre na casa abandonada para achar o Livro!")
 
 func continue_game() -> void:
@@ -455,7 +465,7 @@ func continue_game() -> void:
 		farm.state = Save.recover(farm.state)
 		farm.sync_hand_from_slot(1)
 		land.refresh(farm)
-		land.update_environment(farm)
+		_update_env()
 	hud.page.hide()
 
 func return_to_title() -> void:
@@ -482,15 +492,20 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var modal_open := hud.page.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible
+		var picker_open := hud.avatar_picker != null and hud.avatar_picker.visible
+		var modal_open := hud.page.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible or picker_open
 		if rebinding:
 			rebinding = false
-			if event.keycode not in [KEY_ESCAPE, KEY_SHIFT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_R]:
+			if event.keycode not in [KEY_ESCAPE, KEY_SHIFT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_R, KEY_C]:
 				interact_key = event.keycode
 				apply_settings()
 			hud.key_button.text = "Tecla de interação · " + OS.get_keycode_string(interact_key)
 			get_viewport().set_input_as_handled()
-		elif event.keycode in [KEY_I, KEY_TAB] and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not hud.seed_page.visible:
+		elif event.keycode == KEY_C and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not hud.seed_page.visible and not hud.inventory_page.visible:
+			hud.toggle_avatar_picker()
+			sound.play(self, camera.position, "tool", -16)
+			get_viewport().set_input_as_handled()
+		elif event.keycode in [KEY_I, KEY_TAB] and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not hud.seed_page.visible and not picker_open:
 			if hud.inventory_page.visible:
 				hud.close_inventory()
 			else:
@@ -520,14 +535,15 @@ func _input(event: InputEvent) -> void:
 					sound.play(self, actors[multiplayer.get_unique_id()].position, "tool", -16)
 				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
-			if hud.inventory_page.visible: hud.close_inventory()
+			if hud.avatar_picker and hud.avatar_picker.visible: hud.close_avatar_picker()
+			elif hud.inventory_page.visible: hud.close_inventory()
 			elif hud.storage_page.visible: hud.close_storage()
 			elif hud.seed_page.visible: hud.close_seeds()
 			else: hud.toggle()
 			get_viewport().set_input_as_handled()
 		elif not modal_open and event.keycode in [interact_key, KEY_F]:
 			use_target()
-	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible and not hud.inventory_page.visible:
+	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible and not hud.inventory_page.visible and not (hud.avatar_picker and hud.avatar_picker.visible):
 		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 2 and farm.has_tool(2) and actors.has(multiplayer.get_unique_id()):
 			hud.cycle_seed(1)
 			var me_node := actors[multiplayer.get_unique_id()] as Node2D
@@ -546,7 +562,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible or hud.inventory_page.visible:
+	if sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible or hud.inventory_page.visible or (hud.avatar_picker and hud.avatar_picker.visible):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var me := multiplayer.get_unique_id()
@@ -609,9 +625,11 @@ func perform_hunt(id: int, aim: Vector2) -> bool:
 
 @rpc("authority", "call_remote", "reliable")
 func show_arrow_shot(id: int, from_pt: Vector2, to_pt: Vector2, hit: bool, msg: String) -> void:
+	var dir := (to_pt - from_pt).normalized()
 	if actors.has(id):
 		var w: Actor = actors[id]
-		w.last_dir = (to_pt - from_pt).normalized()
+		w.last_dir = dir
+		w.aim_angle = dir.angle() if dir.x >= 0.0 else (PI - dir.angle())
 		w.activity = "hunt"
 		w.action_duration = 0.50
 		w.action_time = 0.50
@@ -622,16 +640,27 @@ func show_arrow_shot(id: int, from_pt: Vector2, to_pt: Vector2, hit: bool, msg: 
 			spawn_float_text(to_pt - Vector2(0, 32), "Acertou!", Color("#ffdf73"))
 	if DisplayServer.get_name() != "headless":
 		var streak := Line2D.new()
-		streak.width = 2.2
-		streak.default_color = Color("#f5e3a4", 0.92)
-		streak.points = PackedVector2Array([from_pt, from_pt.lerp(to_pt, 0.25)])
+		streak.width = 2.0
+		streak.default_color = Color("#f5e3a4", 0.72)
+		streak.points = PackedVector2Array([from_pt, from_pt.lerp(to_pt, 0.15)])
 		add_child(streak)
-		var tw := streak.create_tween()
+		var arrow_spr := Sprite2D.new()
+		if art.textures.has("arrow"):
+			arrow_spr.texture = art.textures["arrow"]
+			arrow_spr.scale = Vector2.ONE * (28.0 / maxf(1.0, float(arrow_spr.texture.get_width())))
+		arrow_spr.rotation = dir.angle()
+		arrow_spr.position = from_pt
+		arrow_spr.z_index = 40
+		add_child(arrow_spr)
+		var tw := arrow_spr.create_tween().set_parallel(true)
 		tw.tween_method(func(t: float) -> void:
-			var a := from_pt.lerp(to_pt, maxf(0.0, t - 0.22))
+			var a := from_pt.lerp(to_pt, maxf(0.0, t - 0.18))
 			var b := from_pt.lerp(to_pt, t)
-			streak.points = PackedVector2Array([a, b]), 0.15, 1.0, 0.16)
-		tw.tween_callback(streak.queue_free)
+			streak.points = PackedVector2Array([a, b])
+			arrow_spr.position = b, 0.08, 1.0, 0.18)
+		tw.chain().tween_callback(func() -> void:
+			streak.queue_free()
+			arrow_spr.queue_free())
 
 func use_target() -> void:
 	if joining: return
@@ -780,7 +809,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if online:
 		feedback.rpc(id, key, text, kind)
 	land.refresh(farm)
-	land.update_environment(farm)
+	_update_env()
 	return true
 
 @rpc("authority", "call_remote", "reliable")
@@ -891,7 +920,7 @@ func receive_world(s: Dictionary, hands_map: Dictionary) -> void:
 	farm.state = s
 	farm.hands = hands_map
 	land.refresh(farm)
-	land.update_environment(farm)
+	_update_env()
 	if hud.storage_page.visible:
 		hud.refresh_storage(farm, multiplayer.get_unique_id())
 
@@ -908,7 +937,9 @@ func receive(positions: Dictionary, styles: Dictionary, fauna_snap: Array, clock
 			remove_actor(id)
 	for peer: int in styles:
 		if actors.has(peer):
-			actors[peer].appearance = styles[peer]
+			if actors[peer].appearance != styles[peer]:
+				actors[peer].appearance = styles[peer]
+				actors[peer].facing_key = ""
 	destinations = positions
 	wildlife.apply_net(fauna_snap, clock)
 
@@ -917,6 +948,7 @@ func choose_survivor(index: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if multiplayer.is_server() and actors.has(id) and index >= 0 and index < hud.NAMES.size():
 		actors[id].appearance = index
+		actors[id].facing_key = ""
 
 func chat_submit(message: String) -> void:
 	if connected: send_chat.rpc_id(1, message)
@@ -946,7 +978,7 @@ func show_chat(line: String) -> void:
 		hud.status(line)
 
 func local_direction() -> Vector2:
-	if hud.dialogue.visible or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible or (not get_window().has_focus() and not test_mode):
+	if hud.dialogue.visible or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible or (hud.avatar_picker and hud.avatar_picker.visible) or (not get_window().has_focus() and not test_mode):
 		return Vector2.ZERO
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
@@ -973,6 +1005,8 @@ func _physics_process(dt: float) -> void:
 			avatar.wounded = farm.is_wounded(peer)
 			var old := avatar.position
 			avatar.position = avatar.position.lerp(destinations[peer], 1.0 - exp(-19.0 * dt))
+			avatar.fishing_active = farm.state.jobs.has("pier") and land.anchors.has("pier") and avatar.position.distance_to(land.anchors["pier"]) < 72.0
+			avatar.fishing_biting = avatar.fishing_active and farm.can_tend("pier")
 			avatar.pose((avatar.position - old) / maxf(dt, 0.001), dt, farm.hands.get(peer, ""))
 		for ent: Dictionary in wildlife.entities:
 			var vel: Vector2 = ent.vel
@@ -1005,12 +1039,14 @@ func _physics_process(dt: float) -> void:
 			avatar.move_and_slide()
 
 			var was_in := land.inside_building("home", avatar.position)
-			if not was_in and absf(avatar.position.x - (Layout.SITES.home[0].x + float(land.doorways.home))) < 24.0 and avatar.position.y < Layout.SITES.home[0].y - 2.0 and avatar.position.y > Layout.SITES.home[0].y - 38.0:
+			if not was_in and absf(avatar.position.x - (Layout.SITES.home[0].x + float(land.doorways.home))) < 34.0 and avatar.position.y < Layout.SITES.home[0].y + 2.0 and avatar.position.y > Layout.SITES.home[0].y - 46.0:
 				avatar.position = Layout.HOME_ENTRY
 			elif was_in and avatar.position.y > 790.0 and absf(avatar.position.x - Layout.HOME_ROOM_ORIGIN.x) < 42.0:
 				avatar.position = Layout.HOME_PORCH
 			var clamp_box: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", avatar.position) else Layout.BOUNDS
 			avatar.position = avatar.position.clamp(clamp_box.position, clamp_box.end)
+			avatar.fishing_active = farm.state.jobs.has("pier") and land.anchors.has("pier") and avatar.position.distance_to(land.anchors["pier"]) < 72.0
+			avatar.fishing_biting = avatar.fishing_active and farm.can_tend("pier")
 			avatar.pose(avatar.get_real_velocity(), dt, farm.hands.get(peer, ""))
 
 			if farm.near_any_lit_fire(avatar.position, land.anchors, 175.0) or land.inside_building("home", avatar.position):
@@ -1099,7 +1135,7 @@ func _physics_process(dt: float) -> void:
 	weather.emitting = is_raining and not in_home
 	weather.modulate = Color(0.86, 0.96, 0.94, 0.78)
 
-	land.update_environment(farm)
+	_update_env()
 	land.reveal_rooms(viewer, dt)
 
 	target = land.nearest(viewer)
@@ -1233,7 +1269,7 @@ func update_goal(id: int) -> void:
 		if in_home and not target_in_home:
 			world_anchor = Layout.HOME_ROOM_ORIGIN + Vector2(0, -18)
 		elif not in_home and target_in_home:
-			world_anchor = Layout.SITES.home[0] + Vector2(float(land.doorways.get("home", 0.0)), 6.0)
+			world_anchor = Layout.SITES.home[0] + Vector2(float(land.doorways.get("home", -63.0)), -12.0)
 
 	var point: Vector2 = get_canvas_transform() * world_anchor
 	var safe := point.clamp(Vector2(20, 92), get_viewport_rect().size - Vector2(48, 90))

@@ -28,7 +28,7 @@ void fragment() {
 	vec2 safe_b = vec2(0.28, 0.41) + t_b * vec2(0.22, 0.20);
 	vec3 soil = mix(texture(earth, safe_b).rgb, texture(earth, safe_a).rgb, blend);
 	float grain = texture(earth, safe_a).g;
-	float edges = min(orchard-26.0,fair-32.0)+(grain-0.55)*24.0+3.5*sin(p.x*0.073+p.y*0.048);
-	float ends = smoothstep(0.0,110.0,p.x-1050.0)*smoothstep(0.0,125.0,1720.0-p.x)*smoothstep(0.0,110.0,1180.0-p.y);
-	COLOR = light_tint * vec4(soil,(1.0-smoothstep(-8.0,14.0,edges))*ends*0.92);
+	float edges = min(orchard-26.0,fair-32.0)+(grain-0.55)*16.0+2.5*sin(p.x*0.095+p.y*0.068);
+	float ends = smoothstep(0.0,64.0,p.x-1050.0)*smoothstep(0.0,72.0,1720.0-p.x)*smoothstep(0.0,64.0,1180.0-p.y);
+	COLOR = light_tint * vec4(soil,(1.0-smoothstep(-2.5,4.0,edges))*ends*0.92);
 }

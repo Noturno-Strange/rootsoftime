@@ -1057,18 +1057,18 @@
     135
   ],
   "campfire_lit": [
-    "amazon_props",
-    55,
-    28,
-    265,
-    240
+    "campfire_clean",
+    8,
+    8,
+    320,
+    276
   ],
   "campfire_unlit": [
-    "amazon_props",
-    384,
-    70,
+    "campfire_clean",
+    336,
+    84,
     320,
-    198
+    200
   ],
   "firewood": [
     "amazon_props",
@@ -1590,171 +1590,171 @@
   ],
   "surv0_kid_run0": [
     "amazon_survivors_run",
-    27,
-    14,
-    135,
-    172
+    8,
+    8,
+    186,
+    176
   ],
   "surv0_kid_run1": [
     "amazon_survivors_run",
-    211,
-    14,
-    148,
-    172
+    194,
+    8,
+    186,
+    176
   ],
   "surv0_kid_run2": [
     "amazon_survivors_run",
-    408,
-    14,
-    133,
-    172
+    380,
+    8,
+    186,
+    176
   ],
   "surv0_kid_run3": [
     "amazon_survivors_run",
-    600,
-    14,
-    130,
-    172
+    566,
+    8,
+    186,
+    176
   ],
   "surv0_adult_run0": [
     "amazon_survivors_run",
-    19,
+    8,
     192,
-    151,
-    184
+    186,
+    190
   ],
   "surv0_adult_run1": [
     "amazon_survivors_run",
-    208,
+    194,
     192,
-    154,
-    184
+    186,
+    190
   ],
   "surv0_adult_run2": [
     "amazon_survivors_run",
-    407,
+    380,
     192,
-    136,
-    184
+    186,
+    190
   ],
   "surv0_adult_run3": [
     "amazon_survivors_run",
-    590,
+    566,
     192,
-    149,
-    184
+    186,
+    190
   ],
   "surv1_kid_run0": [
     "amazon_survivors_run",
-    18,
-    394,
-    154,
-    172
+    8,
+    390,
+    186,
+    176
   ],
   "surv1_kid_run1": [
     "amazon_survivors_run",
-    196,
-    402,
-    178,
-    164
+    194,
+    390,
+    186,
+    176
   ],
   "surv1_kid_run2": [
     "amazon_survivors_run",
-    423,
-    394,
-    104,
-    172
+    380,
+    390,
+    186,
+    176
   ],
   "surv1_kid_run3": [
     "amazon_survivors_run",
-    610,
-    394,
-    110,
-    172
+    566,
+    390,
+    186,
+    176
   ],
   "surv1_adult_run0": [
     "amazon_survivors_run",
-    19,
-    572,
-    152,
-    184
+    8,
+    574,
+    186,
+    190
   ],
   "surv1_adult_run1": [
     "amazon_survivors_run",
-    196,
-    603,
-    178,
-    153
+    194,
+    574,
+    186,
+    190
   ],
   "surv1_adult_run2": [
     "amazon_survivors_run",
-    419,
-    572,
-    112,
-    184
+    380,
+    574,
+    186,
+    190
   ],
   "surv1_adult_run3": [
     "amazon_survivors_run",
-    604,
-    572,
-    122,
-    184
+    566,
+    574,
+    186,
+    190
   ],
   "surv3_kid_run0": [
     "amazon_survivors_run",
-    33,
-    774,
-    123,
-    172
+    8,
+    1154,
+    186,
+    176
   ],
   "surv3_kid_run1": [
     "amazon_survivors_run",
-    200,
-    774,
-    169,
-    172
+    194,
+    1154,
+    186,
+    176
   ],
   "surv3_kid_run2": [
     "amazon_survivors_run",
-    411,
-    774,
-    128,
-    172
+    380,
+    1154,
+    186,
+    176
   ],
   "surv3_kid_run3": [
     "amazon_survivors_run",
-    606,
-    774,
-    117,
-    172
+    566,
+    1154,
+    186,
+    176
   ],
   "surv3_adult_run0": [
     "amazon_survivors_run",
-    29,
-    952,
-    131,
-    184
+    8,
+    1338,
+    186,
+    190
   ],
   "surv3_adult_run1": [
     "amazon_survivors_run",
-    196,
-    955,
-    178,
-    181
+    194,
+    1338,
+    186,
+    190
   ],
   "surv3_adult_run2": [
     "amazon_survivors_run",
-    406,
-    952,
-    137,
-    184
+    380,
+    1338,
+    186,
+    190
   ],
   "surv3_adult_run3": [
     "amazon_survivors_run",
-    602,
-    952,
-    126,
-    184
+    566,
+    1338,
+    186,
+    190
   ],
   "banana_bunch": [
     "amazon_props",
@@ -1783,5 +1783,544 @@
     1090,
     180,
     86
+  ],
+  "healer_portrait": [
+    "npc_portraits",
+    0,
+    0,
+    256,
+    256
+  ],
+  "elder_portrait": [
+    "npc_portraits",
+    256,
+    0,
+    256,
+    256
+  ],
+  "hunter_npc_portrait": [
+    "npc_portraits",
+    512,
+    0,
+    256,
+    256
+  ],
+  "craftsman_portrait": [
+    "npc_portraits",
+    768,
+    0,
+    256,
+    256
+  ],
+  "surv2_kid_run0": [
+    "amazon_survivors_run",
+    8,
+    772,
+    186,
+    176
+  ],
+  "surv2_kid_run1": [
+    "amazon_survivors_run",
+    194,
+    772,
+    186,
+    176
+  ],
+  "surv2_kid_run2": [
+    "amazon_survivors_run",
+    380,
+    772,
+    186,
+    176
+  ],
+  "surv2_kid_run3": [
+    "amazon_survivors_run",
+    566,
+    772,
+    186,
+    176
+  ],
+  "surv2_adult_run0": [
+    "amazon_survivors_run",
+    8,
+    956,
+    186,
+    190
+  ],
+  "surv2_adult_run1": [
+    "amazon_survivors_run",
+    194,
+    956,
+    186,
+    190
+  ],
+  "surv2_adult_run2": [
+    "amazon_survivors_run",
+    380,
+    956,
+    186,
+    190
+  ],
+  "surv2_adult_run3": [
+    "amazon_survivors_run",
+    566,
+    956,
+    186,
+    190
+  ],
+  "surv0_kid_bow0": [
+    "amazon_actions",
+    8,
+    8,
+    212,
+    196
+  ],
+  "surv0_kid_bow1": [
+    "amazon_actions",
+    220,
+    8,
+    212,
+    196
+  ],
+  "surv0_kid_bow2": [
+    "amazon_actions",
+    432,
+    8,
+    212,
+    196
+  ],
+  "surv0_kid_bow3": [
+    "amazon_actions",
+    644,
+    8,
+    212,
+    196
+  ],
+  "surv0_kid_fish0": [
+    "amazon_actions",
+    856,
+    8,
+    212,
+    196
+  ],
+  "surv0_kid_fish1": [
+    "amazon_actions",
+    1068,
+    8,
+    212,
+    196
+  ],
+  "surv0_kid_fish2": [
+    "amazon_actions",
+    1280,
+    8,
+    212,
+    196
+  ],
+  "surv0_kid_fish3": [
+    "amazon_actions",
+    1492,
+    8,
+    212,
+    196
+  ],
+  "surv0_adult_bow0": [
+    "amazon_actions",
+    8,
+    212,
+    212,
+    232
+  ],
+  "surv0_adult_bow1": [
+    "amazon_actions",
+    220,
+    212,
+    212,
+    232
+  ],
+  "surv0_adult_bow2": [
+    "amazon_actions",
+    432,
+    212,
+    212,
+    232
+  ],
+  "surv0_adult_bow3": [
+    "amazon_actions",
+    644,
+    212,
+    212,
+    232
+  ],
+  "surv0_adult_fish0": [
+    "amazon_actions",
+    856,
+    212,
+    212,
+    232
+  ],
+  "surv0_adult_fish1": [
+    "amazon_actions",
+    1068,
+    212,
+    212,
+    232
+  ],
+  "surv0_adult_fish2": [
+    "amazon_actions",
+    1280,
+    212,
+    212,
+    232
+  ],
+  "surv0_adult_fish3": [
+    "amazon_actions",
+    1492,
+    212,
+    212,
+    232
+  ],
+  "surv1_kid_bow0": [
+    "amazon_actions",
+    8,
+    452,
+    212,
+    196
+  ],
+  "surv1_kid_bow1": [
+    "amazon_actions",
+    220,
+    452,
+    212,
+    196
+  ],
+  "surv1_kid_bow2": [
+    "amazon_actions",
+    432,
+    452,
+    212,
+    196
+  ],
+  "surv1_kid_bow3": [
+    "amazon_actions",
+    644,
+    452,
+    212,
+    196
+  ],
+  "surv1_kid_fish0": [
+    "amazon_actions",
+    856,
+    452,
+    212,
+    196
+  ],
+  "surv1_kid_fish1": [
+    "amazon_actions",
+    1068,
+    452,
+    212,
+    196
+  ],
+  "surv1_kid_fish2": [
+    "amazon_actions",
+    1280,
+    452,
+    212,
+    196
+  ],
+  "surv1_kid_fish3": [
+    "amazon_actions",
+    1492,
+    452,
+    212,
+    196
+  ],
+  "surv1_adult_bow0": [
+    "amazon_actions",
+    8,
+    656,
+    212,
+    232
+  ],
+  "surv1_adult_bow1": [
+    "amazon_actions",
+    220,
+    656,
+    212,
+    232
+  ],
+  "surv1_adult_bow2": [
+    "amazon_actions",
+    432,
+    656,
+    212,
+    232
+  ],
+  "surv1_adult_bow3": [
+    "amazon_actions",
+    644,
+    656,
+    212,
+    232
+  ],
+  "surv1_adult_fish0": [
+    "amazon_actions",
+    856,
+    656,
+    212,
+    232
+  ],
+  "surv1_adult_fish1": [
+    "amazon_actions",
+    1068,
+    656,
+    212,
+    232
+  ],
+  "surv1_adult_fish2": [
+    "amazon_actions",
+    1280,
+    656,
+    212,
+    232
+  ],
+  "surv1_adult_fish3": [
+    "amazon_actions",
+    1492,
+    656,
+    212,
+    232
+  ],
+  "surv2_kid_bow0": [
+    "amazon_actions",
+    8,
+    896,
+    212,
+    196
+  ],
+  "surv2_kid_bow1": [
+    "amazon_actions",
+    220,
+    896,
+    212,
+    196
+  ],
+  "surv2_kid_bow2": [
+    "amazon_actions",
+    432,
+    896,
+    212,
+    196
+  ],
+  "surv2_kid_bow3": [
+    "amazon_actions",
+    644,
+    896,
+    212,
+    196
+  ],
+  "surv2_kid_fish0": [
+    "amazon_actions",
+    856,
+    896,
+    212,
+    196
+  ],
+  "surv2_kid_fish1": [
+    "amazon_actions",
+    1068,
+    896,
+    212,
+    196
+  ],
+  "surv2_kid_fish2": [
+    "amazon_actions",
+    1280,
+    896,
+    212,
+    196
+  ],
+  "surv2_kid_fish3": [
+    "amazon_actions",
+    1492,
+    896,
+    212,
+    196
+  ],
+  "surv2_adult_bow0": [
+    "amazon_actions",
+    8,
+    1100,
+    212,
+    232
+  ],
+  "surv2_adult_bow1": [
+    "amazon_actions",
+    220,
+    1100,
+    212,
+    232
+  ],
+  "surv2_adult_bow2": [
+    "amazon_actions",
+    432,
+    1100,
+    212,
+    232
+  ],
+  "surv2_adult_bow3": [
+    "amazon_actions",
+    644,
+    1100,
+    212,
+    232
+  ],
+  "surv2_adult_fish0": [
+    "amazon_actions",
+    856,
+    1100,
+    212,
+    232
+  ],
+  "surv2_adult_fish1": [
+    "amazon_actions",
+    1068,
+    1100,
+    212,
+    232
+  ],
+  "surv2_adult_fish2": [
+    "amazon_actions",
+    1280,
+    1100,
+    212,
+    232
+  ],
+  "surv2_adult_fish3": [
+    "amazon_actions",
+    1492,
+    1100,
+    212,
+    232
+  ],
+  "surv3_kid_bow0": [
+    "amazon_actions",
+    8,
+    1340,
+    212,
+    196
+  ],
+  "surv3_kid_bow1": [
+    "amazon_actions",
+    220,
+    1340,
+    212,
+    196
+  ],
+  "surv3_kid_bow2": [
+    "amazon_actions",
+    432,
+    1340,
+    212,
+    196
+  ],
+  "surv3_kid_bow3": [
+    "amazon_actions",
+    644,
+    1340,
+    212,
+    196
+  ],
+  "surv3_kid_fish0": [
+    "amazon_actions",
+    856,
+    1340,
+    212,
+    196
+  ],
+  "surv3_kid_fish1": [
+    "amazon_actions",
+    1068,
+    1340,
+    212,
+    196
+  ],
+  "surv3_kid_fish2": [
+    "amazon_actions",
+    1280,
+    1340,
+    212,
+    196
+  ],
+  "surv3_kid_fish3": [
+    "amazon_actions",
+    1492,
+    1340,
+    212,
+    196
+  ],
+  "surv3_adult_bow0": [
+    "amazon_actions",
+    8,
+    1544,
+    212,
+    232
+  ],
+  "surv3_adult_bow1": [
+    "amazon_actions",
+    220,
+    1544,
+    212,
+    232
+  ],
+  "surv3_adult_bow2": [
+    "amazon_actions",
+    432,
+    1544,
+    212,
+    232
+  ],
+  "surv3_adult_bow3": [
+    "amazon_actions",
+    644,
+    1544,
+    212,
+    232
+  ],
+  "surv3_adult_fish0": [
+    "amazon_actions",
+    856,
+    1544,
+    212,
+    232
+  ],
+  "surv3_adult_fish1": [
+    "amazon_actions",
+    1068,
+    1544,
+    212,
+    232
+  ],
+  "surv3_adult_fish2": [
+    "amazon_actions",
+    1280,
+    1544,
+    212,
+    232
+  ],
+  "surv3_adult_fish3": [
+    "amazon_actions",
+    1492,
+    1544,
+    212,
+    232
+  ],
+  "arrow": [
+    "amazon_actions",
+    16,
+    1796,
+    125,
+    21
   ]
 }

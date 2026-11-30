@@ -140,18 +140,50 @@ func run() -> void:
 				check(fk.begins_with("surv%d_" % ap) and not "hoe" in fk and ("kid" in fk) == (ls <= 1), "Personagem %d fase %d mantém identidade (%s)" % [ap, ls, fk])
 		probe.free()
 	check(not world.art.textures.has("hoe"), "Atlas sem sprite de enxada")
-	check(world.art.textures.has("campfire_patch_lit") and world.art.textures.has("campfire_patch_unlit"), "Fogueira pintada integrada ao solo presente no atlas")
+	check(world.art.textures.has("campfire_lit") and world.art.textures.has("campfire_unlit") and world.art.textures.has("arrow"), "Fogueiras limpas e flecha presentes no atlas")
+	for npc_k: String in ["healer", "elder", "hunter_npc", "craftsman"]:
+		check(world.art.textures.has(npc_k + "_portrait"), "Retrato dedicado de NPC presente: " + npc_k)
+	world.hud.show_dialogue("healer", "Pajé Raoni · Teste RPG")
+	check(world.hud.dialogue.visible and world.hud.portrait.texture == world.hud.art.textures["healer_portrait"] and "Curandeiro" in world.hud.speaker_role.text, "Diálogo estilo RPG exibe retrato e papel do Pajé")
+	world.hud.close_dialogue()
+
+	# Verificar corrida completa dos 4 personagens (criança e adulto), arco e pesca contínua
 	var run_probe = ActorScript.new()
 	run_probe.setup(world.art)
-	for ap_run in [0, 1, 3]:
-		run_probe.appearance = ap_run
-		run_probe.life_stage = 0
-		var seen_run := false
-		for _rs in range(4):
-			run_probe.pose(Vector2(240, 0), 0.12, "")
-			if "_run" in run_probe.facing_key: seen_run = true
-		check(seen_run and run_probe.facing_key.begins_with("surv%d_" % ap_run), "Corrida com pernas esticadas ativa para sobrevivente %d (%s)" % [ap_run, run_probe.facing_key])
+	for ap_run in [0, 1, 2, 3]:
+		for ls_run in [0, 2]:
+			run_probe.appearance = ap_run
+			run_probe.life_stage = ls_run
+			var seen_run := false
+			for _rs in range(4):
+				run_probe.pose(Vector2(240, 0), 0.12, "")
+				if "_run" in run_probe.facing_key: seen_run = true
+			check(seen_run and run_probe.facing_key.begins_with("surv%d_" % ap_run), "Corrida com passada ativa para sobrevivente %d fase %d (%s)" % [ap_run, ls_run, run_probe.facing_key])
+			run_probe.activity = "hunt"
+			run_probe.action_duration = 0.5
+			run_probe.action_time = 0.35
+			run_probe.pose(Vector2.ZERO, 0.016, "")
+			check("_bow" in run_probe.facing_key, "Animação de arco e flecha nativa para sobrevivente %d fase %d (%s)" % [ap_run, ls_run, run_probe.facing_key])
+			run_probe.action_time = 0.0
+			run_probe.activity = ""
+			run_probe.fishing_active = true
+			run_probe.fishing_biting = false
+			run_probe.pose(Vector2.ZERO, 0.016, "")
+			check("_fish2" in run_probe.facing_key, "Pesca mantém personagem segurando vara (%s)" % run_probe.facing_key)
+			run_probe.fishing_biting = true
+			run_probe.pose(Vector2.ZERO, 0.016, "")
+			check("_fish3" in run_probe.facing_key, "Fisgada muda vara para posição de puxar (%s)" % run_probe.facing_key)
+			run_probe.fishing_active = false
+			run_probe.fishing_biting = false
 	run_probe.free()
+
+	# Verificar alinhamento da porta da cabana e troca rápida de personagem em jogo
+	check(absf((Layout.SITES.home[0].x + float(world.land.doorways.home)) - Layout.HOME_PORCH.x) <= 2.0, "Entrada da cabana alinhada exatamente com os degraus/porta")
+	check(not world.land.visuals["campfire"].has_node("Shadow"), "Fogueira sem sombra circular genérica em volta")
+	world.hud.toggle_avatar_picker()
+	check(world.hud.avatar_picker.visible, "Seletor rápido de personagem abre em jogo sem voltar ao menu")
+	world.hud.picker_cards[2].pressed.emit()
+	check(not world.hud.avatar_picker.visible and world.actors[1].appearance == 2 and int(world.farm.state.avatar) == 2, "Troca de personagem em jogo atualiza sobrevivente imediatamente")
 
 	# 7. Construção física das estações externas antes de cozinhar Tacacá
 	var cook := Survival.new()

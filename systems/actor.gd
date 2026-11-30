@@ -16,6 +16,9 @@ var wounded := false
 var activity := ""
 var action_time := 0.0
 var action_duration := 0.65
+var fishing_active := false
+var fishing_biting := false
+var aim_angle := 0.0
 var sleeping := false
 var sleep_time := 0.0
 var held := ""
@@ -78,32 +81,39 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 
 	# Mesmo personagem em todas as fases: Criança/Jovem usam a forma jovem; Adulto/Ancião usam a forma madura do mesmo personagem
 	var frame_idx := int(step) % 4 if moving else 1
-	# Tainá (1), Iara (3) e Aruã adulto (0 adult) têm 4 quadros alternados de corrida;
-	# Aruã criança (0 kid) combina passada esticada + troca de pernas para não deslizar estático;
-	# Cauê (2) usa passada energética inclinada até a cota gerar seus quadros próprios.
 	var run_key := "surv%d_%s_run%d" % [char_idx, age_band, frame_idx]
-	var has_full_run: bool = (char_idx in [1, 3]) or (char_idx == 0 and age_band == "adult")
-	var use_run: bool = sprinting and action_time <= 0.0 and has_full_run and art.textures.has(run_key)
+	var use_run: bool = sprinting and action_time <= 0.0 and art.textures.has(run_key)
 	var key := "surv%d_%s%d" % [char_idx, age_band, frame_idx]
 	if use_run:
 		key = run_key
-	elif sprinting and action_time <= 0.0 and char_idx == 0 and age_band == "kid":
-		# Alterna 4 tempos reais: passada esticada -> troca esquerda -> passada esticada 2 -> troca direita
-		var hybrid: String = ["surv0_kid_run0", "surv0_kid0", "surv0_kid_run2", "surv0_kid2"][frame_idx]
-		if art.textures.has(hybrid):
-			key = hybrid
-			use_run = true
+		target_h *= 1.03 if age_band == "kid" else 1.02
 
 	var acting := action_time > 0.0
 	var act_t := 0.0
 	var act_frame := 0
+	var uses_native_action := false
 	if acting:
 		action_time = maxf(0.0, action_time - delta)
 		var td := maxf(action_duration, 0.2)
 		act_t = clampf((td - action_time) / td, 0.0, 1.0)
 		act_frame = clampi(int(act_t * 4.0), 0, 3)
-		if activity in ["pick", "seed", "harvest", "fertilize", "build"]:
+		if activity in ["hunt", "fish"]:
+			var act_suf := "bow" if activity == "hunt" else "fish"
+			var nat_key := "surv%d_%s_%s%d" % [char_idx, age_band, act_suf, act_frame]
+			if art.textures.has(nat_key):
+				key = nat_key
+				target_h *= (196.0 / 180.0) if age_band == "kid" else (232.0 / 216.0)
+				uses_native_action = true
+		if not uses_native_action and activity in ["pick", "seed", "harvest", "fertilize", "build"]:
 			target_h *= [1.0, 0.91, 0.84, 0.96][act_frame]
+	elif fishing_active and not moving:
+		var f_frame := 3 if fishing_biting else 2
+		var f_key := "surv%d_%s_fish%d" % [char_idx, age_band, f_frame]
+		if art.textures.has(f_key):
+			key = f_key
+			target_h *= (196.0 / 180.0) if age_band == "kid" else (232.0 / 216.0)
+			last_dir = Vector2.RIGHT
+			uses_native_action = true
 
 	if figure.centered or facing_key != key or not is_equal_approx(figure.scale.y * figure.texture.get_height(), target_h):
 		art.paint(figure, key, target_h)
@@ -120,18 +130,21 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 
 	figure.flip_h = last_dir.x < -0.12
 	var dir_sign := -1.0 if figure.flip_h else 1.0
-	var bounce := 2.4 if sprinting else 1.3
-	figure.position = Vector2(0.0, -absf(sin(step)) * bounce if moving else 0.0)
+	var bounce := 2.2 if sprinting else 1.3
+	var fish_tug := sin(float(Time.get_ticks_msec()) * 0.014) * 1.2 if (fishing_active and fishing_biting and not moving) else 0.0
+	figure.position = Vector2(0.0, (-absf(sin(step)) * bounce if moving else 0.0) + fish_tug)
 
-	if acting:
+	if acting and not uses_native_action:
 		var lean_amp := 0.09 if activity in ["build", "pour", "fish", "hunt"] else 0.06
 		figure.rotation = dir_sign * sin(act_t * PI) * lean_amp
-	elif sprinting and not has_full_run:
-		figure.rotation = dir_sign * (0.14 + 0.03 * sin(step * 2.0))
+	elif acting and activity == "hunt" and uses_native_action:
+		figure.rotation = clampf(aim_angle, -0.32, 0.32) * 0.35
+	elif fishing_active and fishing_biting and not moving:
+		figure.rotation = -0.03 + 0.025 * sin(float(Time.get_ticks_msec()) * 0.018)
 	else:
 		figure.rotation = 0.0
 
-	if acting:
+	if acting and not uses_native_action:
 		var prop_key: String = {
 			"build": "firewood",
 			"seed": "seedling",
@@ -170,6 +183,12 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 			art.paint(cargo, icon_k, 16.0 * maxf(0.82, ratio))
 			cargo.centered = true
 			cargo.offset = Vector2.ZERO
-	cargo.visible = item != "" and not acting
+	cargo.visible = item != "" and not acting and not fishing_active
 	if cargo.visible:
 		cargo.position = Vector2(13.0 * ratio * dir_sign, -35.0 * ratio + figure.position.y)
+
+func get_rod_tip_world() -> Vector2:
+	var st_idx := clampi(life_stage, 0, Survival.LIFE_SCALES.size() - 1)
+	var ratio: float = Survival.LIFE_SCALES[st_idx] / 92.0
+	var tip := Vector2(54.0, -76.0) if fishing_biting else Vector2(58.0, -78.0)
+	return position + tip * ratio + figure.position

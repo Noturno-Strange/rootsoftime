@@ -4,7 +4,7 @@ const Survival = preload("res://systems/survival.gd")
 const HOME_INDOOR := ["stove", "table", "pan", "mix", "bed", "forest_book"]
 const HOME_ROOM_ORIGIN := Vector2(4600, 820)
 const HOME_ENTRY := Vector2(4600, 768)
-const HOME_PORCH := Vector2(365, 405)
+const HOME_PORCH := Vector2(302, 404)
 const HOME_FLOOR_RECT := Rect2(4195, 612, 810, 188)
 const PLOT_STEP := Vector2(92.0, 84.0)
 const SPAWN := Vector2(610, 680)
@@ -73,8 +73,8 @@ func _make_glow_texture() -> ImageTexture:
 	for y in range(sz):
 		for x in range(sz):
 			var d := Vector2(x, y).distance_to(c) / (sz * 0.5)
-			var a := pow(clampf(1.0 - d, 0.0, 1.0), 2.2)
-			img.set_pixel(x, y, Color(1.0, 0.68, 0.26, a * 0.48))
+			var a := pow(clampf(1.0 - d, 0.0, 1.0), 2.4)
+			img.set_pixel(x, y, Color(1.0, 0.68, 0.24, a * 0.28))
 	return ImageTexture.create_from_image(img)
 
 var moss_tex: ImageTexture
@@ -193,9 +193,9 @@ func building_cabin(d: Array) -> Node2D:
 	inside.visible = true
 
 	var extent := width / 2.0 - 14.0
-	var door := -width * 0.10
+	var door := -63.0
 	doorways["home"] = door
-	var opening := 28.0
+	var opening := 34.0
 	var left := door - opening + extent
 	var right := extent - door - opening
 	var walls := [
@@ -254,7 +254,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	clearing.scale = Vector2(WORLD_SIZE.x - 1280.0, 1024.0) / clearing.texture.get_size()
 	var clear_mat := ShaderMaterial.new()
 	clear_mat.shader = preload("res://systems/terrain_blend.gdshader")
-	clear_mat.set_shader_parameter("fade_left", 0.14)
+	clear_mat.set_shader_parameter("fade_left", 0.055)
 	clearing.material = clear_mat
 	root.add_child(clearing)
 
@@ -265,8 +265,8 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	south.scale = Vector2(WORLD_SIZE.x, WORLD_SIZE.y - 850.0) / south.texture.get_size()
 	var south_mat := ShaderMaterial.new()
 	south_mat.shader = preload("res://systems/terrain_blend.gdshader")
-	south_mat.set_shader_parameter("fade_top", 0.13)
-	south_mat.set_shader_parameter("force_opaque_after_top", 0.145)
+	south_mat.set_shader_parameter("fade_top", 0.045)
+	south_mat.set_shader_parameter("force_opaque_after_top", 0.06)
 	south.material = south_mat
 	root.add_child(south)
 
@@ -319,18 +319,21 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 			_build_simple_campfire(key, d[0])
 			var glow := Sprite2D.new()
 			glow.texture = glow_tex
-			glow.scale = Vector2(4.2, 2.8)
-			glow.position = d[0] - Vector2(0, 10)
+			var add_mat := CanvasItemMaterial.new()
+			add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			glow.material = add_mat
+			glow.scale = Vector2(3.4, 2.2)
+			glow.position = d[0] - Vector2(0, 14)
 			glow.visible = false
 			soil_layer.add_child(glow)
 			campfire_glows[key] = glow
 
 			var sparks := CPUParticles2D.new()
-			sparks.position = Vector2(0, -24)
+			sparks.position = Vector2(0, -28)
 			sparks.amount = 10
 			sparks.lifetime = 0.75
 			sparks.direction = Vector2.UP
-			sparks.spread = 32
+			sparks.spread = 28
 			sparks.gravity = Vector2(0, -42)
 			sparks.initial_velocity_min = 14
 			sparks.initial_velocity_max = 32
@@ -382,12 +385,12 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	_build_biodiversity()
 
 func _build_simple_campfire(key: String, pos: Vector2) -> void:
-	# 1. Marcador simples no chão antes de construir (terra limpa discreta + 3 gravetos cruzados)
+	# Marcador discreto no chão antes de construir (terra limpa + gravetos cruzados, sem sombra redonda)
 	var marker := Node2D.new()
 	marker.position = pos - Vector2(0, 6)
 	var ring := Line2D.new()
-	ring.width = 1.8
-	ring.default_color = Color("#6b5132", 0.58)
+	ring.width = 1.6
+	ring.default_color = Color("#6b5132", 0.50)
 	for ri in range(17):
 		var a := TAU * float(ri) / 16.0
 		ring.add_point(Vector2(cos(a) * 16.0, sin(a) * 9.5))
@@ -401,59 +404,6 @@ func _build_simple_campfire(key: String, pos: Vector2) -> void:
 	soil_layer.add_child(marker)
 	campfire_markers[key] = marker
 
-	# 2. Fogueira simples de sobrevivência (pequena cinza + lenha cruzada compacta, sem anel gigante de pedras)
-	var sticks := Node2D.new()
-	sticks.position = Vector2(0, -6)
-	var ash := Polygon2D.new()
-	var ash_pts := PackedVector2Array()
-	for ai in range(14):
-		var a := TAU * float(ai) / 14.0
-		ash_pts.append(Vector2(cos(a) * 18.0, sin(a) * 10.5))
-	ash.polygon = ash_pts
-	ash.color = Color(0.18, 0.14, 0.10, 0.68)
-	sticks.add_child(ash)
-	var log_defs := [
-		[PackedVector2Array([Vector2(-15, 4), Vector2(-12, 8), Vector2(13, -4), Vector2(10, -8)]), Color("#5e3c20")],
-		[PackedVector2Array([Vector2(-12, -5), Vector2(-15, -1), Vector2(11, 8), Vector2(14, 4)]), Color("#4b2e17")],
-		[PackedVector2Array([Vector2(-4, 7), Vector2(2, 8), Vector2(6, -9), Vector2(0, -10)]), Color("#6c4727")],
-		[PackedVector2Array([Vector2(-7, -7), Vector2(-2, -9), Vector2(5, 7), Vector2(0, 9)]), Color("#53341b")]
-	]
-	for ld: Array in log_defs:
-		var lp := Polygon2D.new()
-		lp.polygon = ld[0]
-		lp.color = ld[1]
-		sticks.add_child(lp)
-	sticks.visible = false
-	visuals[key].add_child(sticks)
-	campfire_sticks[key] = sticks
-
-	# 3. Chamas vivas em 3 camadas animadas (laranja, âmbar, núcleo dourado + brasas)
-	var fl := Node2D.new()
-	fl.position = Vector2(0, -10)
-	var outer := Polygon2D.new()
-	outer.name = "Outer"
-	outer.polygon = PackedVector2Array([Vector2(-10, 4), Vector2(-12, -4), Vector2(-4, -18), Vector2(0, -26), Vector2(5, -16), Vector2(12, -5), Vector2(9, 4)])
-	outer.color = Color("#e85d1a", 0.90)
-	fl.add_child(outer)
-	var mid := Polygon2D.new()
-	mid.name = "Mid"
-	mid.polygon = PackedVector2Array([Vector2(-7, 3), Vector2(-8, -3), Vector2(-2, -14), Vector2(1, -20), Vector2(5, -11), Vector2(7, -2), Vector2(6, 3)])
-	mid.color = Color("#ff9e24", 0.94)
-	fl.add_child(mid)
-	var core := Polygon2D.new()
-	core.name = "Core"
-	core.polygon = PackedVector2Array([Vector2(-4, 2), Vector2(-3, -6), Vector2(0, -12), Vector2(3, -5), Vector2(4, 2)])
-	core.color = Color("#fff0a8", 0.96)
-	fl.add_child(core)
-	for ep: Vector2 in [Vector2(-8, 6), Vector2(7, 5), Vector2(-2, 7), Vector2(4, 3)]:
-		var em := Polygon2D.new()
-		em.polygon = PackedVector2Array([ep + Vector2(-2, -1), ep + Vector2(2, -1), ep + Vector2(2, 1.5), ep + Vector2(-2, 1.5)])
-		em.color = Color("#ff7b24", 0.92)
-		fl.add_child(em)
-	fl.visible = false
-	visuals[key].add_child(fl)
-	campfire_live_flames[key] = fl
-
 func _build_indigenous_village() -> void:
 	for hut_cfg: Array in [
 		["village_hut", Vector2(2105, 360), 178, 78],
@@ -462,12 +412,28 @@ func _build_indigenous_village() -> void:
 	]:
 		place(hut_cfg[0], hut_cfg[1], hut_cfg[2], hut_cfg[3])
 
-	var village_fire := place("campfire_lit", Vector2(2195, 545), 34, 14)
+	var village_fire := place("campfire_lit", Vector2(2195, 545), 54, 16)
 	var vglow := Sprite2D.new()
 	vglow.texture = _make_glow_texture()
-	vglow.scale = Vector2(3.8, 2.5)
-	vglow.position = village_fire.position - Vector2(0, 10)
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	vglow.material = add_mat
+	vglow.scale = Vector2(3.2, 2.1)
+	vglow.position = village_fire.position - Vector2(0, 14)
 	soil_layer.add_child(vglow)
+	var vsparks := CPUParticles2D.new()
+	vsparks.position = Vector2(0, -28)
+	vsparks.amount = 10
+	vsparks.lifetime = 0.75
+	vsparks.direction = Vector2.UP
+	vsparks.spread = 26
+	vsparks.gravity = Vector2(0, -40)
+	vsparks.initial_velocity_min = 14
+	vsparks.initial_velocity_max = 30
+	vsparks.scale_amount_min = 1.4
+	vsparks.scale_amount_max = 2.8
+	vsparks.color = Color("#ffb347")
+	village_fire.add_child(vsparks)
 
 	for npc_cfg: Array in [
 		["healer", "healer", Vector2(2335, 492)],
@@ -661,7 +627,7 @@ func nearest(pos: Vector2) -> String:
 			target = key
 	return target
 
-func update_environment(survival: RefCounted) -> void:
+func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.ZERO) -> void:
 	var now: float = float(survival.state.time)
 	if pier_line and pier_bobber:
 		var fishing: bool = survival.state.jobs.has("pier")
@@ -674,7 +640,11 @@ func update_environment(survival: RefCounted) -> void:
 			var bob_pos := Vector2(104, -22 + bob_y)
 			pier_bobber.position = bob_pos
 			pier_bobber.color = Color("#ffde59") if biting else Color("#d8432e")
-			pier_line.points = PackedVector2Array([Vector2(40, -90), Vector2(74, -52 + bob_y * 0.35), bob_pos])
+			var line_start := Vector2(40, -90)
+			if rod_tip_world != Vector2.ZERO and visuals.has("pier"):
+				line_start = (visuals["pier"] as Node2D).to_local(rod_tip_world)
+			var mid_pt := line_start.lerp(bob_pos, 0.5) + Vector2(0, 12.0 + bob_y * 0.25)
+			pier_line.points = PackedVector2Array([line_start, mid_pt, bob_pos])
 			if pier_ripple:
 				pier_ripple.visible = biting
 				if biting:
@@ -697,7 +667,7 @@ func update_environment(survival: RefCounted) -> void:
 		wood_visuals[wk].visible = w_ready
 		wood_shadows[wk].visible = w_ready
 
-	# Fogueiras simples de sobrevivência: marcador discreto no chão -> lenha cruzada -> chamas vivas animadas
+	# Fogueiras pintadas de sobrevivência sem sombra redonda em volta
 	var sh_st := int(survival.state.get("shelter_stage", 0))
 	for fk: String in survival.state.campfires:
 		if not visuals.has(fk): continue
@@ -706,26 +676,27 @@ func update_environment(survival: RefCounted) -> void:
 		var fire_visible: bool = built or fk == "campfire" or sh_st >= 1
 		visuals[fk].visible = fire_visible
 		var ill := visuals[fk].get_node("Illustration") as Sprite2D
-		ill.visible = false
+		ill.visible = built
+		if built:
+			var f_key := "campfire_lit" if lit else "campfire_unlit"
+			var f_h := 56.0 if lit else 42.0
+			if ill.texture != art.textures[f_key] or not is_equal_approx(ill.scale.y * ill.texture.get_height(), f_h):
+				art.paint(ill, f_key, f_h)
+			if lit:
+				var ph := now * 11.0 + float(fk.hash() % 11)
+				ill.modulate = Color(1.0 + 0.04 * sin(ph), 1.0 + 0.02 * cos(ph * 1.3), 1.0)
+			else:
+				ill.modulate = Color.WHITE
 		if campfire_markers.has(fk):
 			campfire_markers[fk].visible = fire_visible and not built
-		if campfire_sticks.has(fk):
-			campfire_sticks[fk].visible = built
-		if campfire_live_flames.has(fk):
-			var fl: Node2D = campfire_live_flames[fk]
-			fl.visible = built and lit
-			if built and lit:
-				var ph := now * 13.0 + float(fk.hash() % 11)
-				fl.scale = Vector2(1.0 + 0.08 * sin(ph * 1.1), 1.0 + 0.14 * sin(ph * 1.7))
-				fl.skew = 0.07 * sin(ph * 0.9)
 		if site_obstacles.has(fk):
 			site_obstacles[fk].disabled = not built
 		if campfire_glows.has(fk):
 			var g: Sprite2D = campfire_glows[fk]
 			g.visible = lit
 			if lit:
-				var flick := 1.0 + 0.07 * sin(now * 11.0 + float(fk.hash() % 7))
-				g.scale = Vector2(3.6, 2.5) * flick
+				var flick := 1.0 + 0.06 * sin(now * 11.0 + float(fk.hash() % 7))
+				g.scale = Vector2(3.2, 2.0) * flick
 		if campfire_flames.has(fk):
 			campfire_flames[fk].emitting = lit
 
