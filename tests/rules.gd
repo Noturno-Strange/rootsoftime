@@ -185,21 +185,30 @@ func run() -> void:
 	world.hud.picker_cards[2].pressed.emit()
 	check(not world.hud.avatar_picker.visible and world.actors[1].appearance == 2 and int(world.farm.state.avatar) == 2, "Troca de personagem em jogo atualiza sobrevivente imediatamente")
 
-	# 7. Construção física das estações externas antes de cozinhar Tacacá
+	# 7. Remoção das estações legadas, Forno de barro (Argila), Cuia d'água e hidratação no riacho/lago
+	for legacy_k: String in ["storage", "wash", "grater", "press", "sieve", "compost"]:
+		check(not Layout.SITES.has(legacy_k) and not Survival.BUILD_COSTS.has(legacy_k), "Estação legada removida do cenário e construções: " + legacy_k)
+	check(Layout.SITES.has("oven") and Survival.BUILD_COSTS.has("oven"), "Forno de barro mantido no cenário e construções")
+	check(Survival.TOOL_ICONS[1] == "water_gourd" and world.art.textures.has("water_gourd"), "Ferramenta de água usa ícone próprio da cuia amazônica (sem regador)")
+
 	var cook := Survival.new()
 	cook.act(1, "forest_book")
 	cook.state.shelter_stage = 2
 	cook.hands[1] = "Mandioca"
-	check(cook.act(1, "wash").is_empty(), "Impede usar Tanque antes de construí-lo")
-	for st_build in ["wash", "grater"]:
-		cook.hands[1] = "Material de abrigo"
-		check("Construído" in cook.act(1, st_build) and cook.station_built(st_build), "Construir fisicamente " + st_build)
+	check(cook.act(1, "oven").is_empty(), "Impede usar Forno de barro antes de construí-lo com argila")
+	for _clay in range(2):
+		cook.hands[1] = "Argila"
+		cook.act(1, "oven")
+	check(cook.station_built("oven"), "Forno de barro construído fisicamente com 2× Argila")
 	cook.hands[1] = "Mandioca"
-	for st_step in ["wash", "grater"]:
-		check(not cook.act(1, st_step).is_empty(), "Iniciar " + st_step)
-		cook.tick(5.0)
-		check(not cook.act(1, st_step).is_empty(), "Concluir " + st_step)
-	check(cook.hands[1] == "Massa de mandioca", "Obter Massa de mandioca")
+	check(not cook.act(1, "oven").is_empty(), "Assar Mandioca no Forno de barro para obter Farinha d'água")
+	cook.tick(5.0)
+	check(not cook.act(1, "oven").is_empty() and cook.hands[1] == "Farinha d'água", "Farinha d'água pronta direto no Forno de barro")
+	cook.act(1, "mix")
+	cook.hands[1] = "Açaí"
+	cook.act(1, "mix")
+	check(cook.hands[1] == "Tigela de açaí", "Misturar Farinha d'água + Açaí na cuia")
+	cook.hands[1] = "Mandioca"
 	check(not cook.act(1, "stove").is_empty(), "Ferver Tucupi no fogão de barro")
 	cook.tick(6.0)
 	cook.act(1, "stove")
@@ -208,10 +217,22 @@ func run() -> void:
 	cook.hands[1] = "Jambu"
 	cook.act(1, "mix")
 	check(cook.hands[1] == "Base de tacacá", "Misturar Tucupi + Jambu na cuia")
-	cook.act(1, "stove")
+	cook.act(1, "oven")
 	cook.tick(7.0)
-	cook.act(1, "stove")
-	check(cook.hands[1] == "Tacacá", "Tacacá amazônico pronto")
+	cook.act(1, "oven")
+	check(cook.hands[1] == "Tacacá", "Tacacá amazônico pronto no Forno de barro")
+
+	# Hidratação no riacho (com mãos livres), no lago (pier com Cabaça) e consumo da Cabaça
+	var sip := Survival.new()
+	var sv := sip.ensure_peer(1)
+	sv.stamina = 20.0
+	sv.hp = 60.0
+	check("água fresca" in sip.act(1, "stream_water", 0) and float(sv.stamina) > 40.0 and float(sv.hp) > 65.0, "Beber água fresca direto no riacho com mãos livres restaura vigor e saúde")
+	sip.unlock_tool(1)
+	sip.state.water = 0
+	check("abastecida" in sip.act(1, "pier", 1) and int(sip.state.water) == sip.water_capacity(), "Pegar água no lago (trapiche) abastece a Cabaça d'água")
+	sv.stamina = 18.0
+	check("cabaça" in sip.drink_from_gourd(1) and int(sip.state.water) == sip.water_capacity() - 1 and float(sv.stamina) > 40.0, "Beber da Cabaça d'água consome dose e restaura vigor")
 
 	# 8. Fauna Animada (Onça 4 quadros), Fuga na Infância e Caça após construir o Arco
 	check(world.wildlife.entities.size() >= 8, "Fauna amazônica instanciada no mundo")

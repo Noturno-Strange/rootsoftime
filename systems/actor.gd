@@ -150,7 +150,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		var prop_key: String = {
 			"build": "firewood",
 			"seed": "seedling",
-			"pour": "can",
+			"pour": "water_gourd",
 			"fertilize": "soil",
 			"harvest": "basket",
 			"fish": "fishing_rod",

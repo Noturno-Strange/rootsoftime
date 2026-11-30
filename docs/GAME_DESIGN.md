@@ -31,13 +31,13 @@ O mapa representa um recorte rico e coeso da Amazônia brasileira, interligado p
 
 1. **Clareira da Casa Abandonada (Abrigo Central):**
    - Antiga casa de madeira/taipa parcialmente arruinada no início da jornada.
-   - Espaço para fogueira de chão, bancada rústica, fumeiro/forno de barro, cestos de estoque, rede/cama e pequenos canteiros agroflorestais (roçado de mandioca, pimenta, ervas).
+   - Espaço para fogueira de chão, tronco de criação, forno de barro de argila e pequenos canteiros agroflorestais (roçado de mandioca, pimenta, ervas).
    - Mesa do **Livro da Floresta** no interior protegido da chuva.
 2. **Mata de Terra Firme (Exploração e Coleta):**
    - Floresta densa com castanheiras, açaizeiros, cupuaçuzeiros, pupunheiras, guaranazeiros, buritizeiros e ervas de sub-bosque.
    - Presença de fauna silvestre (cutias, pacas, queixadas, aves) e perigos naturais (jararacas, surucucus, lacraias gigantes, espinheiros).
 3. **Igarapé e Várzea (Água, Pesca e Barro):**
-   - Curso d'água amazônico com píer rústico/margem de pesca (pirarucu jovem, tambaqui, tucunaré, piranha), coleta de água limpa, argila e fibras ribeirinhas (cipó-titica, palha).
+   - Curso d'água amazônico com píer rústico/margem de pesca (pirarucu jovem, tambaqui, tucunaré, piranha), água potável para beber e abastecer a cuia/cabaça d'água no riacho e no lago, argila para o forno de barro e fibras ribeirinhas (cipó-titica, palha).
 4. **Aldeia Indígena:**
    - Malocas tradicionais integradas à floresta, terreiro comunitário e horta medicinal.
    - **Pajé:** recebe ervas medicinais, prepara antídotos e emplastros, cura envenenamentos graves e ensina conhecimentos ancestrais de plantas e receitas.
@@ -99,8 +99,8 @@ A fauna reage de forma orgânica à presença, barulho e fogo:
 ### 4.6. Construção, Restauração e Melhoria do Abrigo
 A antiga casa abandonada evolui visualmente no próprio cenário em etapas permanentes:
 - **Estado 0 — Ruína Abandonada:** telhado furado (goteiras na chuva), mato alto ao redor, apenas um canto seco com a mesa do Livro e espaço para fogueira externa.
-- **Estado 1 — Abrigo Limpo e Coberto:** telhado remendado com palha, rede/cama funcional para dormir sem goteiras, cesto/baú vedado e fogueira protegida por cobertura.
-- **Estado 2 — Casa da Floresta Restaurada:** paredes firmes de madeira, fogão a lenha de barro interno, bancada de preparo culinário, prensa/tipiti de mandioca e jirau de secagem.
+- **Estado 1 — Abrigo Limpo e Coberto:** telhado remendado com palha, rede/cama funcional para dormir sem goteiras, cuia de mistura e fogueira protegida por cobertura.
+- **Estado 2 — Casa da Floresta Restaurada:** paredes firmes de madeira, fogão a lenha de barro interno, chapa e mesa de preparo culinário.
 - **Estado 3 — Morada Amazônica Completa:** varanda iluminada por lamparinas de resina, estufa/canteiro medicinal protegido, oficina de caça/pesca, fumeiro (moquém) e ampliação para acolher confortavelmente até 4 companheiros.
 
 ### 4.7. Crescer e Envelhecer ao Longo da Jornada

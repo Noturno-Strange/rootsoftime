@@ -10,7 +10,7 @@ const LIFE_MAX_STAMINA := [80, 100, 120, 95]
 const INV_SLOTS := 12
 const MAX_STACK := 12
 const TOOL_NAMES := ["Mãos / Cesto", "Cabaça d'água", "Mudas nativas", "Vara de pesca", "Arco indígena"]
-const TOOL_ICONS := ["basket", "can", "seedling", "fishing_rod", "hunting_bow"]
+const TOOL_ICONS := ["basket", "water_gourd", "seedling", "fishing_rod", "hunting_bow"]
 const ACTION_DURATION := {
 	"build": 0.75, "seed": 0.58, "pour": 0.60, "fertilize": 0.58,
 	"harvest": 0.65, "fish": 0.85, "cook": 0.65, "pick": 0.52, "hunt": 0.55
@@ -24,15 +24,9 @@ const TOOL_CRAFT_STEPS := [
 	{"name": "Arco indígena [5]", "unlocks": [4], "cost": 3}
 ]
 
-# Estruturas externas que começam não construídas e exigem recursos da floresta
+# Estrutura externa construída fisicamente com Argila do igarapé
 const BUILD_COSTS := {
-	"storage": ["Cesto-baú do abrigo", 1],
-	"oven": ["Forno de barro", 2],
-	"wash": ["Tanque de mandioca", 1],
-	"grater": ["Ralador artesanal", 1],
-	"press": ["Tipiti de palha", 1],
-	"sieve": ["Peneira de fibra", 1],
-	"compost": ["Composteira da mata", 1]
+	"oven": ["Forno de barro", 2]
 }
 
 const CROPS := ["Mandioca", "Jambu", "Pimenta-de-cheiro", "Cará"]
@@ -125,7 +119,7 @@ const MEALS := [
 ]
 
 const BLENDS := {
-	"Farinha d'água|Polpa de açaí": "Tigela de açaí",
+	"Açaí|Farinha d'água": "Tigela de açaí",
 	"Jambu|Tucupi fervido": "Base de tacacá",
 	"Pimenta-de-cheiro|Tambaqui": "Peixe temperado",
 	"Andiroba|Copaíba": "Ervas de cura"
@@ -556,8 +550,6 @@ func unlock_tool(tool_idx: int) -> void:
 		state.unlocked_tools = ut
 
 func station_built(key: String) -> bool:
-	if key == "storage" and int(state.get("shelter_stage", 0)) >= 1:
-		return true
 	if BUILD_COSTS.has(key):
 		var cur := int(state.get("built_stations", {}).get(key, 0))
 		return cur >= int(BUILD_COSTS[key][1])
@@ -569,7 +561,7 @@ func station_built(key: String) -> bool:
 
 func station_stake_visible(key: String) -> bool:
 	if BUILD_COSTS.has(key):
-		return bool(state.get("book_found", false)) and int(state.get("shelter_stage", 0)) >= 1
+		return bool(state.get("book_found", false))
 	return true
 
 func campfire_built(fire_key: String = "campfire") -> bool:
@@ -743,6 +735,25 @@ func consume_hand(id: int) -> String:
 		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
 		return "Você comeu %s fresco da mata." % hand.to_lower()
 	return ""
+
+func drink_stream_water(id: int, filled_gourd: bool = false) -> String:
+	var v := ensure_peer(id)
+	v.stamina = minf(float(max_stamina()), float(v.stamina) + 28.0)
+	v.hp = minf(float(max_hp()), float(v.hp) + 8.0)
+	v.hunger = minf(100.0, float(v.hunger) + 6.0)
+	if filled_gourd:
+		return "Você bebeu água fresca e encheu sua cabaça no igarapé!"
+	return "Você bebeu água fresca do igarapé · vigor e disposição renovados!"
+
+func drink_from_gourd(id: int) -> String:
+	if not has_tool(1) or int(state.water) <= 0:
+		return ""
+	state.water = int(state.water) - 1
+	var v := ensure_peer(id)
+	v.stamina = minf(float(max_stamina()), float(v.stamina) + 26.0)
+	v.hp = minf(float(max_hp()), float(v.hp) + 6.0)
+	v.hunger = minf(100.0, float(v.hunger) + 5.0)
+	return "Você bebeu água fresca da cabaça · vigor renovado! (%d/%d)" % [int(state.water), water_capacity()]
 
 func spend_stamina(id: int, cost: float) -> void:
 	var v := ensure_peer(id)
@@ -1126,14 +1137,22 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return "Artesão Iuri · Bela comida! Troquei seu preparo por %s." % reward.to_lower()
 		return "Artesão Iuri · Traga peixe moqueado, beiju, tigela de açaí ou castanha torrada para trocarmos por materiais de abrigo e resina."
 
-	# Water stream source (igarapé)
+	# Water stream source (igarapé) — permite beber diretamente ou abastecer a cabaça
 	if target == "stream_water":
-		if not has_tool(1) or tool != 1 or int(state.water) >= water_capacity(): return ""
-		state.water = water_capacity()
-		return "Cabaça abastecida nas águas limpas do igarapé."
+		if has_tool(1) and int(state.water) < water_capacity():
+			state.water = water_capacity()
+			if tool == 1:
+				return "Cabaça abastecida nas águas limpas do igarapé."
+			return drink_stream_water(id, true)
+		return drink_stream_water(id, false)
 
-	# Fishing on the igarapé
+	# Lake / Pier: pegar ou beber água com Cabaça [2], ou pescar com Vara [4]
 	if target == "pier":
+		if tool == 1 and has_tool(1):
+			if int(state.water) < water_capacity():
+				state.water = water_capacity()
+				return "Cabaça abastecida nas águas limpas do lago."
+			return drink_stream_water(id, false)
 		if not has_tool(3) or tool != 3: return ""
 		if state.jobs.has("pier"):
 			var job: Dictionary = state.jobs["pier"]
@@ -1189,22 +1208,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		state.herbs[target] = state.time + HERB_INTERVAL
 		discover(herb)
 		return "%s colhida na mata (×%d)." % [herb, inventory_count(id, herb)]
-
-	# Composting (built station)
-	if target == "compost":
-		if not station_built("compost"): return ""
-		if state.jobs.has("compost"):
-			var cjob: Dictionary = state.jobs["compost"]
-			if state.time < float(cjob.ready) or not has_space_for(id, "Adubo"): return ""
-			add_item(id, "Adubo", false, true)
-			state.jobs.erase("compost")
-			return "Adubo orgânico pronto!"
-		var organic := hand == "Mistura desandada" or hand in CROPS or hand in HERBS or hand in GROVES.values()
-		if organic:
-			take_active_item(id)
-			state.jobs["compost"] = {"product": "Adubo", "ready": state.time + COMPOST_TIME, "duration": COMPOST_TIME, "tended": false}
-			return "Compostagem iniciada na mata."
-		return ""
 
 	# Agroforestry roçado plots (direct planting with Mudas nativas — sem enxada agrícola!)
 	if target.begins_with("plot"):
@@ -1312,22 +1315,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		"table":
 			if not hand.is_empty():
 				return consume_hand(id)
-		"storage":
-			if not station_built("storage"): return ""
-			if not hand.is_empty():
-				var was_sp := bool(state.special_hands.get(id, false))
-				state.storage.append(hand)
-				if was_sp:
-					_add_special_storage(hand)
-				take_active_item(id)
-				return "Guardado no cesto-baú do abrigo."
-			if not state.storage.is_empty():
-				var popped: String = state.storage[-1]
-				var is_sp := int(state.get("special_storage", {}).get(popped, 0)) > 0
-				if not has_space_for(id, popped, is_sp): return ""
-				state.storage.pop_back()
-				add_item(id, popped, _pop_special_storage(popped), true)
-				return "Retirado do abrigo."
 		"bed":
 			var day := Weather.day_index(state.time)
 			var next_morning := Weather.time_at(day, Weather.DAY_START_MINUTE)
@@ -1349,7 +1336,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 	return ""
 
 func required_tool(target: String) -> int:
-	if target == "stream_water": return 1
 	if target == "pier": return 3
 	if not target.begins_with("plot"): return -1
 	var index := target.trim_prefix("plot").to_int()
@@ -1414,10 +1400,9 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		var rem_h: float = float(state.herbs.get(target, 0.0)) - state.time
 		if rem_h > 0.0: return "Erva brotando na mata · %d s" % ceili(rem_h)
 		if not has_space_for(id, HERB_SPOTS[target], life_stage() == 3): return "Mochila cheia (12/12) · abra com [I] para organizar"
-	if target == "stream_water":
-		if not has_tool(1): return "Construa primeiro a Cabaça d'água no Tronco de Criação"
-		if int(state.water) >= water_capacity(): return "Cabaça d'água cheia"
 	if target == "pier":
+		if _tool == 1 and has_tool(1):
+			return ""
 		if not has_tool(3): return "Construa primeiro a Vara de pesca no Tronco de Criação"
 		if state.jobs.has("pier"):
 			var pjob: Dictionary = state.jobs["pier"]
@@ -1429,21 +1414,12 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		return "Restaure o Abrigo (Nv. 1) para usar a cuia de mistura"
 	if target in ["stove", "pan"] and not station_built(target):
 		return "Restaure o abrigo até Casa Restaurada (Nv. 2) para construir a cozinha interna"
-	if target == "storage" and hand.is_empty() and state.storage.is_empty():
-		return "Cesto-baú do abrigo vazio"
 	if target == "mix" and state.bowl == "" and hand == "":
 		return "Cuia de mistura vazia · traga um ingrediente"
 	if target == "table":
 		if hand.is_empty(): return "Traga um alimento ou remédio para consumir (ou pressione R)"
 		if not MEAL_VALUES.has(hand) and not RAW_FOODS.has(hand) and not REMEDIES.has(hand):
 			return "Este item precisa ser preparado antes de consumir"
-	if target == "compost":
-		if state.jobs.has("compost"):
-			var cj: Dictionary = state.jobs["compost"]
-			if state.time < float(cj.ready): return "Decompondo matéria orgânica · %d s" % ceili(float(cj.ready) - state.time)
-			if not has_space_for(id, "Adubo"): return "Mochila cheia (12/12) · abra com [I]"
-		elif hand == "":
-			return "Traga restos vegetais, frutos ou raízes para compostar"
 	if target.begins_with("plot"):
 		var idx := target.trim_prefix("plot").to_int()
 		if not has_tool(2): return "Prepare as Mudas nativas no Tronco de Criação para cultivar na clareira"
@@ -1510,8 +1486,16 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 			return "Trocar %s por %s" % [hand, VILLAGE_TRADES["craftsman"][hand]]
 		return "Conversar com o Artesão Iuri (trocas indígenas)"
 	if target == "stream_water":
-		return "Encher cabaça no igarapé · %d/%d" % [int(state.water), water_capacity()]
+		if tool == 1 and has_tool(1) and int(state.water) < water_capacity():
+			return "Encher cabaça no igarapé · %d/%d" % [int(state.water), water_capacity()]
+		if has_tool(1) and int(state.water) < water_capacity():
+			return "Beber água e encher cabaça no igarapé"
+		return "Beber água fresca do igarapé"
 	if target == "pier":
+		if tool == 1 and has_tool(1):
+			if int(state.water) < water_capacity():
+				return "Encher cabaça no lago · %d/%d" % [int(state.water), water_capacity()]
+			return "Beber água fresca do lago"
 		if state.jobs.has("pier"):
 			if can_tend("pier"): return "Puxar fisgada agora! ★"
 			return "Recolher peixe pescado"
@@ -1523,9 +1507,6 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		return "Recolher %s" % WOOD_SPOTS[target].to_lower()
 	if HERB_SPOTS.has(target):
 		return "Colher %s (erva medicinal)" % HERB_SPOTS[target].to_lower()
-	if target == "compost":
-		if state.jobs.has("compost"): return "Retirar adubo orgânico"
-		return "Compostar %s" % hand.to_lower()
 	if target.begins_with("plot"):
 		var idx := target.trim_prefix("plot").to_int()
 		var p: Dictionary = state.plots[idx]
@@ -1539,13 +1520,9 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 			return ("Retirar " if state.time >= float(rjob.ready) else "Preparando ") + str(rjob.product).to_lower()
 		if recipes[target].has(hand): return "Preparar " + str(recipes[target][hand][0])
 		return {
-			"wash": "Tanque d'água · lavar mandioca",
-			"grater": "Ralador · mandioca lavada ou guaraná",
-			"press": "Tipiti · massa, açaí ou cupuaçu",
-			"sieve": "Peneira · goma de mandioca",
 			"pan": "Chapa de barro · beiju, castanha ou peixe",
-			"stove": "Fogão de barro · tacacá, caldeirada, tucupi, farinha",
-			"oven": "Moquém / Forno · caça, pirarucu ou macaxeira"
+			"stove": "Fogão de barro · tacacá, caldeirada, tucupi e curas",
+			"oven": "Forno de barro · assar caça, pirarucu, mandioca, caldos e curas"
 		}.get(target, target)
 	match target:
 		"mix":
@@ -1556,5 +1533,4 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 			return "Mistura incompatível"
 		"table": return "Consumir %s" % hand
 		"bed": return "Deitar na rede e descansar até o amanhecer"
-		"storage": return ("Guardar " + hand) if hand != "" else ("Abrir cesto-baú · %d itens" % state.storage.size())
 	return ""

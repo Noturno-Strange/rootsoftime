@@ -474,9 +474,8 @@ func _build_forest_book() -> void:
 		recipe_filter.add_item(category)
 	var surv := Survival.new()
 	var station_names := {
-		"campfire": "Fogueira", "wash": "Tanque", "grater": "Ralador",
-		"press": "Tipiti/Prensa", "sieve": "Peneira", "pan": "Chapa",
-		"stove": "Fogão de barro", "oven": "Moquém/Forno"
+		"campfire": "Fogueira", "pan": "Chapa",
+		"stove": "Fogão de barro", "oven": "Forno de barro"
 	}
 	catalog.assign(Survival.MEALS)
 	for rem_k: String in Survival.REMEDIES:
@@ -1068,7 +1067,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		carry_icon.texture = art.textures.get(TOOL_ICONS[clampi(tool_id, 0, TOOL_ICONS.size() - 1)])
 		carry_icon.modulate = Color.WHITE if tool_id > 0 else Color(0.86, 0.82, 0.74, 0.90)
 		match tool_id:
-			1: carry.text = "Cabaça · %d/%d" % [int(s.water), survival.water_capacity()]
+			1: carry.text = ("Cabaça · %d/%d  [R beber]" % [int(s.water), survival.water_capacity()]) if int(s.water) > 0 else ("Cabaça · 0/%d (encha no igarapé)" % survival.water_capacity())
 			2: carry.text = "Mudas · %s [Q]" % Survival.CROPS[seed_id]
 			3: carry.text = "Vara de pesca · Nv.%d" % survival.fish_level()
 			4: carry.text = "Arco · Caça Nv.%d [Clique]" % survival.hunt_level()
@@ -1081,8 +1080,9 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	if not passive and not hint.text.is_empty():
 		hint.text = "[%s]  %s" % [key, hint.text]
 	var is_building_station: bool = Survival.BUILD_COSTS.has(target) and not survival.station_built(target)
+	var using_gourd_on_lake: bool = target == "pier" and tool_id == 1 and bool(survival.has_tool(1))
 	var applying_fertilizer := target.begins_with("plot") and item == "Adubo"
-	var needed: int = -1 if is_building_station else survival.required_tool(target)
+	var needed: int = -1 if (is_building_station or using_gourd_on_lake) else survival.required_tool(target)
 	if not passive and not applying_fertilizer and needed >= 0 and needed != tool_id and survival.has_tool(needed):
 		hint.text = "[%d / Roda] Equipar %s · %s" % [needed + 1, TOOL_NAMES[needed], survival.prompt(me, target, tool_id, seed_id)]
 	hint.visible = not hint.text.is_empty() and not dialogue.visible

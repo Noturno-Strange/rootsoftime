@@ -12,8 +12,7 @@ const PORT := 31842
 const MAX_PLAYERS := 4
 const DISPLAY_HEIGHT := {
 	"campfire": 0.48, "camp_east": 0.48, "camp_south": 0.48,
-	"stove": 0.62, "press": 0.39, "wash": 0.69, "grater": 0.43,
-	"sieve": 0.59, "pan": 0.60, "oven": 0.40, "pier": 0.55
+	"stove": 0.62, "pan": 0.60, "oven": 0.40, "pier": 0.55
 }
 
 var farm := Survival.new()
@@ -76,7 +75,7 @@ func _ready() -> void:
 
 	add_child(tint)
 
-	var station_keys: Array = ["campfire", "camp_east", "camp_south", "wash", "grater", "press", "sieve", "pan", "stove", "oven", "pier"]
+	var station_keys: Array = ["campfire", "camp_east", "camp_south", "pan", "stove", "oven", "pier"]
 	for k: String in station_keys:
 		if not land.visuals.has(k): continue
 		var s: Sprite2D = art.sprite("fishing_rod" if k == "pier" else "tacaca_bowl", 22)
@@ -590,10 +589,36 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func use_consume() -> void:
 	var me := multiplayer.get_unique_id()
+	if hud.tool_id == 1 and farm.has_tool(1):
+		if connected:
+			request_drink.rpc_id(1)
+		else:
+			perform_drink(me)
+		return
 	if connected:
 		request_consume.rpc_id(1)
 	else:
 		perform_consume(me)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_drink() -> void:
+	if not multiplayer.is_server(): return
+	perform_drink(multiplayer.get_remote_sender_id())
+
+func perform_drink(id: int) -> bool:
+	var msg := farm.drink_from_gourd(id)
+	if msg.is_empty():
+		var reason := "Cabaça vazia · encha no igarapé ou lago para beber"
+		if id == multiplayer.get_unique_id(): report_blocked(reason)
+		elif online: report_blocked.rpc_id(id, reason)
+		return false
+	dirty = true
+	if actors.has(id):
+		feedback(id, "", msg, "water")
+		if online: feedback.rpc(id, "", msg, "water")
+		if multiplayer.get_unique_id() == id:
+			spawn_float_text(actors[id].position - Vector2(0, 52), "Água fresca!", Color("#7ecce8"))
+	return true
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_consume() -> void:
@@ -677,16 +702,6 @@ func use_target() -> void:
 			return
 		use_consume()
 		return
-	if target == "storage" and farm.station_built("storage"):
-		if not farm.hands.get(me, "").is_empty():
-			if connected: request_action.rpc_id(1, "storage", farm.prompt(me, "storage", hud.tool_id, hud.seed_id), hud.tool_id, hud.seed_id)
-			else: perform(1, "storage", hud.tool_id, hud.seed_id)
-			return
-		if farm.state.storage.is_empty():
-			report_blocked("Cesto-baú do abrigo vazio")
-		else:
-			hud.open_storage(farm, me)
-		return
 	if target.begins_with("plot") and hud.tool_id == 2 and farm.has_tool(2):
 		var p_idx := target.trim_prefix("plot").to_int()
 		if farm.plot_unlocked(p_idx) and int(farm.state.plots[p_idx].stage) <= 1:
@@ -752,8 +767,9 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if not actors.has(id) or not land.anchors.has(key): return false
 	if key in Layout.HOME_INDOOR and not land.inside_building("home", actors[id].position): return false
 	var is_building_station := Survival.BUILD_COSTS.has(key) and not farm.station_built(key)
+	var using_gourd_on_lake: bool = key == "pier" and tool == 1 and farm.has_tool(1)
 	var applying_fertilizer: bool = key.begins_with("plot") and str(farm.hands.get(id, "")) == "Adubo"
-	var needed := -1 if is_building_station else farm.required_tool(key)
+	var needed := -1 if (is_building_station or using_gourd_on_lake) else farm.required_tool(key)
 	if not applying_fertilizer and needed >= 0 and (tool != needed or not farm.has_tool(needed)):
 		var reason_tool := farm.prompt(id, key, tool, seed_type)
 		if id == multiplayer.get_unique_id(): report_blocked(reason_tool)
@@ -787,7 +803,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 		kind = "unlock" if "evoluído" in text else "chop"
 	elif key == "forest_book":
 		kind = "discover"
-	elif key == "stream_water" or "regado" in text:
+	elif key == "stream_water" or "regado" in text or "água fresca" in text or "abastecida" in text:
 		kind = "water"
 	elif key == "pier":
 		kind = "discover" if ("★" in text or "Pirarucu" in text) else "fish"
@@ -805,7 +821,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	elif Survival.GROVES.has(key.get_slice("/", 0)) or key.begins_with("plot"):
 		if "plantadas" in text: kind = "seed"
 		else: kind = "harvest"
-	elif key in ["wash", "grater", "press", "sieve", "pan", "stove", "oven"]:
+	elif key in ["pan", "stove", "oven"]:
 		kind = "sizzle" if "ponto" in text else "mill"
 	if "Estação inadequada" in text or "desandou" in text or "Chuva forte!" in text:
 		kind = "fail"
