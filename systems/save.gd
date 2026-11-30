@@ -1,16 +1,23 @@
 extends RefCounted
 
-const PATH := "user://floresta.save"
+const Weather = preload("res://systems/weather.gd")
+const SLOT_COUNT := 3
+static var active_slot := 0
+
+static func slot_path(slot: int = -1) -> String:
+	var s := active_slot if slot < 0 else clampi(slot, 0, SLOT_COUNT - 1)
+	return "user://floresta_slot%d.save" % (s + 1)
 
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
 	var SurvivalScript := preload("res://systems/survival.gd")
-	if s.get("version") != 13: return false
+	if s.get("version") != 14: return false
 	for k: String in defaults:
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
 	if not is_finite(float(s.time)) or float(s.time) < 0.0: return false
 	if int(s.shelter_stage) < 0 or int(s.shelter_stage) > 3: return false
 	if int(s.age_stage) < 0 or int(s.age_stage) > 3: return false
+	if int(s.avatar) < 0 or int(s.avatar) > 3: return false
 	if int(s.water) < 0 or int(s.water) > 6: return false
 	for t: Variant in s.unlocked_tools:
 		if not t is int or int(t) < 0 or int(t) >= SurvivalScript.TOOL_NAMES.size():
@@ -38,25 +45,62 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		if not is_finite(float(s.woods[wspot])): return false
 	return true
 
-static func has_save() -> bool:
-	return FileAccess.file_exists(PATH) or FileAccess.file_exists(PATH + ".bak")
+static func has_save(slot: int = -1) -> bool:
+	if slot < 0:
+		return any_save()
+	var path := slot_path(slot)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
-static func erase_save() -> void:
+static func any_save() -> bool:
+	for i in range(SLOT_COUNT):
+		var path := slot_path(i)
+		if FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak"):
+			return true
+	return false
+
+static func erase_save(slot: int = -1) -> void:
 	var dir := DirAccess.open("user://")
 	if not dir: return
-	for fname: String in ["floresta.save", "floresta.save.bak", "floresta.save.tmp"]:
+	var s := active_slot if slot < 0 else clampi(slot, 0, SLOT_COUNT - 1)
+	var base := "floresta_slot%d.save" % (s + 1)
+	for fname: String in [base, base + ".bak", base + ".tmp"]:
 		if dir.file_exists(fname): dir.remove(fname)
 
-static func recover(defaults: Dictionary) -> Dictionary:
-	for path: String in [PATH, PATH + ".bak"]:
-		if FileAccess.file_exists(path):
-			var f := FileAccess.open(path, FileAccess.READ)
+static func recover(defaults: Dictionary, slot: int = -1) -> Dictionary:
+	var path := slot_path(slot)
+	for p: String in [path, path + ".bak"]:
+		if FileAccess.file_exists(p):
+			var f := FileAccess.open(p, FileAccess.READ)
 			if f:
 				var data: Variant = f.get_var(false)
 				if valid(data, defaults): return data
 	return defaults
 
-static func write(survival: RefCounted) -> bool:
+static func slot_summary(slot: int, defaults: Dictionary) -> Dictionary:
+	var path := slot_path(slot)
+	for p: String in [path, path + ".bak"]:
+		if FileAccess.file_exists(p):
+			var f := FileAccess.open(p, FileAccess.READ)
+			if f:
+				var data: Variant = f.get_var(false)
+				if valid(data, defaults):
+					return {
+						"exists": true,
+						"slot": slot,
+						"avatar": int(data.get("avatar", 0)),
+						"playtime": float(data.get("playtime", 0.0)),
+						"day": Weather.day_index(float(data.get("time", 0.0))) + 1,
+						"season": Weather.season_name(float(data.get("time", 0.0))),
+						"age_stage": int(data.get("age_stage", 0)),
+						"shelter_stage": int(data.get("shelter_stage", 0)),
+						"book_count": int(data.get("book", []).size())
+					}
+	return {"exists": false, "slot": slot}
+
+static func write(survival: RefCounted, slot: int = -1) -> bool:
+	var s := active_slot if slot < 0 else clampi(slot, 0, SLOT_COUNT - 1)
+	var path := slot_path(s)
+	var base := "floresta_slot%d.save" % (s + 1)
 	var saved: Dictionary = survival.state.duplicate(true)
 	for peer: Variant in saved.vitals.keys():
 		if int(peer) != 1:
@@ -85,7 +129,7 @@ static func write(survival: RefCounted) -> bool:
 				smap[item] = int(smap.get(item, 0)) + 1
 	saved.special_storage = smap
 	saved.special_hands = {}
-	var out := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
+	var out := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if not out: return false
 	out.store_var(saved)
 	out.flush()
@@ -93,8 +137,8 @@ static func write(survival: RefCounted) -> bool:
 	out.close()
 	if not ok: return false
 	var dir := DirAccess.open("user://")
-	if dir.file_exists("floresta.save"):
-		var prev := FileAccess.open(PATH, FileAccess.READ)
+	if dir.file_exists(base):
+		var prev := FileAccess.open(path, FileAccess.READ)
 		if prev and valid(prev.get_var(false), survival.state):
-			if DirAccess.copy_absolute(PATH, PATH + ".bak") != OK: return false
-	return dir.rename("floresta.save.tmp", "floresta.save") == OK
+			if DirAccess.copy_absolute(path, path + ".bak") != OK: return false
+	return dir.rename(base + ".tmp", base) == OK

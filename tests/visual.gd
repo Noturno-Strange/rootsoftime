@@ -22,10 +22,18 @@ func run() -> void:
 	root.add_child(world)
 	await create_timer(0.4).timeout
 
-	# 1. Tela inicial amazônica
-	world.hud.show_title_screen(false)
+	# 1. Tela inicial estilo Memory Card PS1 (3 slots com retrato e tempo de jogo) + Seleção de Personagem
+	world.hud.refresh_save_slots([
+		{"exists": true, "slot": 0, "avatar": 0, "playtime": 862.0, "day": 2, "season": "Cheia", "age_stage": 0, "shelter_stage": 1, "book_count": 8},
+		{"exists": false, "slot": 1},
+		{"exists": false, "slot": 2}
+	])
+	world.hud.show_title_screen(true)
 	await create_timer(0.2).timeout
 	await snap("tela")
+	world.hud.open_char_select(1)
+	await create_timer(0.2).timeout
+	await snap("selecao")
 	world.hud.enter_village(-1)
 	await create_timer(0.2).timeout
 

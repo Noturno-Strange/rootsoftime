@@ -1755,5 +1755,33 @@
     952,
     126,
     184
+  ],
+  "banana_bunch": [
+    "amazon_props",
+    250,
+    1040,
+    180,
+    180
+  ],
+  "banana_roasted": [
+    "amazon_props",
+    450,
+    1040,
+    180,
+    180
+  ],
+  "clay_lump": [
+    "amazon_props",
+    650,
+    1055,
+    180,
+    150
+  ],
+  "grass_tuft": [
+    "amazon_props",
+    840,
+    1090,
+    180,
+    86
   ]
 }

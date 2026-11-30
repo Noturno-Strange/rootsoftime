@@ -135,6 +135,9 @@ func _ready() -> void:
 	hud.new_game_requested.connect(start_new_game)
 	hud.continue_game_requested.connect(continue_game)
 	hud.title_screen_requested.connect(return_to_title)
+	hud.slot_load_requested.connect(load_save_slot)
+	hud.slot_new_requested.connect(start_new_slot)
+	hud.slot_delete_requested.connect(delete_save_slot)
 	hud.seed_picked.connect(func(plot_key: String, crop_idx: int) -> void:
 		if connected:
 			request_action.rpc_id(1, plot_key, farm.prompt(multiplayer.get_unique_id(), plot_key, 2, crop_idx), 2, crop_idx)
@@ -227,6 +230,7 @@ func _ready() -> void:
 		hud.status("Floresta Amazônica · construa suas ferramentas, acenda a fogueira e sobreviva.")
 	land.refresh(farm)
 	land.update_environment(farm)
+	_refresh_title_slots()
 
 func apply_display() -> void:
 	var full: bool = hud.fullscreen.button_pressed
@@ -259,6 +263,7 @@ func apply_settings() -> void:
 		choose_survivor.rpc_id(1, hud.avatar)
 	elif actors.has(1):
 		actors[1].appearance = hud.avatar
+		farm.state.avatar = hud.avatar
 	settings.set_value("camera", "steady", hud.steady.button_pressed)
 	settings.set_value("audio", "mute", hud.quiet.button_pressed)
 	settings.set_value("input", "interact", interact_key)
@@ -377,6 +382,51 @@ func peer_out(id: int) -> void:
 		dirty = true
 		farm.participants = actors.size()
 
+func _refresh_title_slots() -> void:
+	var defaults := Survival.new().state
+	var list: Array = []
+	for i in range(Save.SLOT_COUNT):
+		list.append(Save.slot_summary(i, defaults))
+	hud.refresh_save_slots(list)
+
+func load_save_slot(slot_idx: int) -> void:
+	if connected or online or joining:
+		leave_game()
+	Save.active_slot = clampi(slot_idx, 0, Save.SLOT_COUNT - 1)
+	farm = Survival.new()
+	if not test_mode:
+		farm.state = Save.recover(farm.state, Save.active_slot)
+		farm.sync_hand_from_slot(1)
+	var av := clampi(int(farm.state.get("avatar", 0)), 0, hud.NAMES.size() - 1)
+	hud.show_avatar(av)
+	if actors.has(1):
+		actors[1].appearance = av
+		actors[1].position = Layout.SPAWN
+	camera.position = Layout.SPAWN
+	camera.reset_smoothing()
+	hud.equip_tool(0)
+	hud.page.hide()
+	hud.close_inventory()
+	land.refresh(farm)
+	land.update_environment(farm)
+	hud.status("Jornada carregada (Slot %d · %s)." % [Save.active_slot + 1, hud.NAMES[av]])
+
+func start_new_slot(slot_idx: int, avatar_idx: int) -> void:
+	Save.active_slot = clampi(slot_idx, 0, Save.SLOT_COUNT - 1)
+	hud.show_avatar(avatar_idx)
+	start_new_game()
+	farm.state.avatar = clampi(avatar_idx, 0, hud.NAMES.size() - 1)
+	if actors.has(1):
+		actors[1].appearance = int(farm.state.avatar)
+	if not test_mode:
+		Save.write(farm, Save.active_slot)
+	_refresh_title_slots()
+
+func delete_save_slot(slot_idx: int) -> void:
+	if not test_mode:
+		Save.erase_save(slot_idx)
+	_refresh_title_slots()
+
 func start_new_game() -> void:
 	if connected or online or joining:
 		leave_game()
@@ -387,6 +437,7 @@ func start_new_game() -> void:
 	if actors.has(1):
 		actors[1].position = Layout.SPAWN
 		actors[1].appearance = hud.avatar
+		farm.state.avatar = hud.avatar
 	camera.position = Layout.SPAWN
 	camera.reset_smoothing()
 	hud.equip_tool(0)
@@ -412,6 +463,7 @@ func return_to_title() -> void:
 		Save.write(farm)
 	if connected or online or joining:
 		leave_game()
+	_refresh_title_slots()
 	hud.show_title_screen(Save.has_save())
 
 func _input(event: InputEvent) -> void:

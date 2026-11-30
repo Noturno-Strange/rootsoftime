@@ -78,9 +78,21 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 
 	# Mesmo personagem em todas as fases: Criança/Jovem usam a forma jovem; Adulto/Ancião usam a forma madura do mesmo personagem
 	var frame_idx := int(step) % 4 if moving else 1
+	# Tainá (1), Iara (3) e Aruã adulto (0 adult) têm 4 quadros alternados de corrida;
+	# Aruã criança (0 kid) combina passada esticada + troca de pernas para não deslizar estático;
+	# Cauê (2) usa passada energética inclinada até a cota gerar seus quadros próprios.
 	var run_key := "surv%d_%s_run%d" % [char_idx, age_band, frame_idx]
-	var use_run: bool = sprinting and action_time <= 0.0 and art.textures.has(run_key)
-	var key := run_key if use_run else ("surv%d_%s%d" % [char_idx, age_band, frame_idx])
+	var has_full_run: bool = (char_idx in [1, 3]) or (char_idx == 0 and age_band == "adult")
+	var use_run: bool = sprinting and action_time <= 0.0 and has_full_run and art.textures.has(run_key)
+	var key := "surv%d_%s%d" % [char_idx, age_band, frame_idx]
+	if use_run:
+		key = run_key
+	elif sprinting and action_time <= 0.0 and char_idx == 0 and age_band == "kid":
+		# Alterna 4 tempos reais: passada esticada -> troca esquerda -> passada esticada 2 -> troca direita
+		var hybrid: String = ["surv0_kid_run0", "surv0_kid0", "surv0_kid_run2", "surv0_kid2"][frame_idx]
+		if art.textures.has(hybrid):
+			key = hybrid
+			use_run = true
 
 	var acting := action_time > 0.0
 	var act_t := 0.0
@@ -114,8 +126,8 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	if acting:
 		var lean_amp := 0.09 if activity in ["build", "pour", "fish", "hunt"] else 0.06
 		figure.rotation = dir_sign * sin(act_t * PI) * lean_amp
-	elif sprinting and not use_run:
-		figure.rotation = dir_sign * 0.11
+	elif sprinting and not has_full_run:
+		figure.rotation = dir_sign * (0.14 + 0.03 * sin(step * 2.0))
 	else:
 		figure.rotation = 0.0
 

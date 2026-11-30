@@ -27,7 +27,7 @@ const TOOL_CRAFT_STEPS := [
 # Estruturas externas que começam não construídas e exigem recursos da floresta
 const BUILD_COSTS := {
 	"storage": ["Cesto-baú do abrigo", 1],
-	"oven": ["Moquém / Forno de barro", 2],
+	"oven": ["Forno de barro", 2],
 	"wash": ["Tanque de mandioca", 1],
 	"grater": ["Ralador artesanal", 1],
 	"press": ["Tipiti de palha", 1],
@@ -46,13 +46,15 @@ const GROVES := {
 	"acaizal": "Açaí",
 	"castanhal": "Castanha-do-pará",
 	"cupuacuzal": "Cupuaçu",
-	"guaranazal": "Guaraná"
+	"guaranazal": "Guaraná",
+	"bananal": "Banana-da-terra"
 }
 const GROVE_INTERVAL := {
 	"acaizal": 26.0,
 	"castanhal": 30.0,
 	"cupuacuzal": 28.0,
-	"guaranazal": 32.0
+	"guaranazal": 32.0,
+	"bananal": 24.0
 }
 
 const WOOD_SPOTS := {
@@ -64,7 +66,10 @@ const WOOD_SPOTS := {
 	"shelter_pile_2": "Material de abrigo",
 	"shelter_pile_3": "Material de abrigo",
 	"breu_tree_1": "Resina de breu",
-	"breu_tree_2": "Resina de breu"
+	"breu_tree_2": "Resina de breu",
+	"clay_igarape_1": "Argila",
+	"clay_igarape_2": "Argila",
+	"clay_igarape_3": "Argila"
 }
 const WOOD_INTERVAL := 22.0
 
@@ -87,7 +92,8 @@ const RAW_FOODS := {
 	"Cupuaçu": [18, 10],
 	"Castanha-do-pará": [20, 10],
 	"Guaraná": [8, 26],
-	"Cará": [14, 6]
+	"Cará": [14, 6],
+	"Banana-da-terra": [18, 12]
 }
 const MEAL_VALUES := {
 	"Peixe moqueado": [42, 22, 12],
@@ -102,7 +108,8 @@ const MEAL_VALUES := {
 	"Elixir de guaraná": [18, 65, 12],
 	"Tucupi fervido": [20, 12, 4],
 	"Tacacá": [58, 42, 26],
-	"Caldeirada de tambaqui": [64, 38, 28]
+	"Caldeirada de tambaqui": [64, 38, 28],
+	"Banana assada": [36, 24, 10]
 }
 const REMEDIES := {
 	"Chá antiveneno": {"cure_poison": true, "heal": 14, "stamina": 15},
@@ -114,7 +121,7 @@ const REMEDIES := {
 const MEALS := [
 	"Peixe moqueado", "Caça moqueada", "Pirarucu na brasa", "Macaxeira assada",
 	"Castanha torrada", "Farinha d'água", "Beiju de folha", "Tigela de açaí",
-	"Creme de cupuaçu", "Elixir de guaraná", "Tucupi fervido", "Tacacá", "Caldeirada de tambaqui"
+	"Creme de cupuaçu", "Elixir de guaraná", "Tucupi fervido", "Tacacá", "Caldeirada de tambaqui", "Banana assada"
 ]
 
 const BLENDS := {
@@ -190,6 +197,9 @@ const ICON := {
 	"Caça moqueada": "food_28",
 	"Lenha": "firewood",
 	"Resina de breu": "breu_resin",
+	"Argila": "clay_lump",
+	"Banana-da-terra": "banana_bunch",
+	"Banana assada": "banana_roasted",
 	"Material de abrigo": "shelter_bundle",
 	"Adubo": "soil",
 	"Mistura desandada": "ruined_dish",
@@ -205,6 +215,9 @@ const COMPENDIUM := {
 	"Cupuaçu": ["Fruto aromático de terra firme", "Sua polpa cremosa rende doces e cremes nutritivos no fogão."],
 	"Castanha-do-pará": ["Semente da grande castanheira", "Pode ser comida crua ou torrada na fogueira/chapa."],
 	"Guaraná": ["Fruto energético amazônico", "Rale as sementes e ferva para preparar o Elixir de Guaraná."],
+	"Banana-da-terra": ["Fruto das bananeiras da mata", "Nutritiva crua com [R] ou assada diretamente na brasa da fogueira."],
+	"Banana assada": ["Banana-da-terra assada na brasa", "Refeição simples de sobrevivência que aquece e recupera vigor."],
+	"Argila": ["Barro úmido do igarapé", "Colhida nas margens do igarapé · essencial para moldar o Forno de barro."],
 	"Mandioca": ["Raiz base da alimentação", "Asse na fogueira ou lave, rale, prense e peneire para goma, beiju e tucupi."],
 	"Jambu": ["Erva amazônica que adormece a boca", "Ingrediente essencial do Tacacá e de chás contra peçonha leve."],
 	"Pimenta-de-cheiro": ["Pimenta aromática de roçado", "Cultivada na Vazante; tempera o tambaqui para a caldeirada."],
@@ -251,7 +264,9 @@ func _empty_inventory() -> Array:
 
 func _init() -> void:
 	state = {
-		"version": 13,
+		"version": 14,
+		"avatar": 0,
+		"playtime": 0.0,
 		"inventories": {1: _empty_inventory()},
 		"selected_slot": {1: -1},
 		"time": 0.0,
@@ -763,6 +778,8 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true) -> Arr
 	var raining_now := Weather.raining(state.time)
 	var rain_at: float = state.time + Weather.seconds_until_rain(state.time)
 	state.time += delta
+	if allow_faint:
+		state.playtime = float(state.get("playtime", 0.0)) + minf(delta, 5.0)
 
 	for fk: String in state.campfires:
 		var cf: Dictionary = state.campfires[fk]
@@ -920,10 +937,13 @@ func _handle_station_build(id: int, target: String) -> String:
 	if not bool(state.get("book_found", false)):
 		return ""
 	var hand: String = hands.get(id, "")
-	if hand not in ["Lenha", "Material de abrigo"]:
+	if target == "oven":
+		if hand != "Argila":
+			return ""
+	elif hand not in ["Lenha", "Material de abrigo"]:
 		return ""
 	var cfg: Array = BUILD_COSTS[target]
-	var gain := 2 if hand == "Material de abrigo" else 1
+	var gain := 1 if target == "oven" else (2 if hand == "Material de abrigo" else 1)
 	take_active_item(id)
 	spend_stamina(id, 6.0)
 	var bmap: Dictionary = state.get("built_stations", {})
@@ -1353,7 +1373,10 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 			return "Encontre o Livro da Floresta para aprender a construir esta estação"
 		var bcfg: Array = BUILD_COSTS[target]
 		var bcur := int(state.get("built_stations", {}).get(target, 0))
-		if hand not in ["Lenha", "Material de abrigo"]:
+		if target == "oven":
+			if hand != "Argila":
+				return "Construir Forno de barro (%d/%d) · colha Argila na margem do igarapé" % [bcur, int(bcfg[1])]
+		elif hand not in ["Lenha", "Material de abrigo"]:
 			return "Construir %s (%d/%d) · traga Material de abrigo ou Lenha" % [str(bcfg[0]), bcur, int(bcfg[1])]
 		return ""
 	if target == "shelter_work":

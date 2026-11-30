@@ -146,8 +146,11 @@ func run() -> void:
 	for ap_run in [0, 1, 3]:
 		run_probe.appearance = ap_run
 		run_probe.life_stage = 0
-		run_probe.pose(Vector2(240, 0), 0.12, "")
-		check("_run" in run_probe.facing_key and run_probe.facing_key.begins_with("surv%d_" % ap_run), "Corrida com pernas esticadas ativa para sobrevivente %d (%s)" % [ap_run, run_probe.facing_key])
+		var seen_run := false
+		for _rs in range(4):
+			run_probe.pose(Vector2(240, 0), 0.12, "")
+			if "_run" in run_probe.facing_key: seen_run = true
+		check(seen_run and run_probe.facing_key.begins_with("surv%d_" % ap_run), "Corrida com pernas esticadas ativa para sobrevivente %d (%s)" % [ap_run, run_probe.facing_key])
 	run_probe.free()
 
 	# 7. Construção física das estações externas antes de cozinhar Tacacá
@@ -216,7 +219,7 @@ func run() -> void:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
 
-	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v13
+	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v14
 	for k: String in world.land.anchors:
 		var origin: Vector2 = Layout.HOME_ENTRY if k in Layout.HOME_INDOOR else Layout.SPAWN
 		var route: PackedVector2Array = world.paths.route(origin, world.land.anchors[k])
@@ -228,11 +231,11 @@ func run() -> void:
 
 	s.hands[1] = "Tacacá"
 	s.state.special_hands[1] = true
-	check(Save.write(s), "Gravação atômica de floresta.save (v13)")
+	check(Save.write(s), "Gravação atômica de floresta.save (v14)")
 	var recovered := Save.recover(Survival.new().state)
 	check(int(recovered.shelter_stage) == 3 and recovered.storage.has("Tacacá") and int(recovered.special_storage.get("Tacacá", 0)) == 1, "Recuperação preserva abrigo, ferramentas, itens e qualidade ★")
 	check(Save.write(s), "Rotação de backup .bak")
-	var corrupt := FileAccess.open(Save.PATH, FileAccess.WRITE)
+	var corrupt := FileAccess.open(Save.slot_path(), FileAccess.WRITE)
 	corrupt.store_var({"version": 0})
 	corrupt.close()
 	check(int(Save.recover(Survival.new().state).shelter_stage) == 3, "Recuperação automática pelo .bak após corrupção")
@@ -316,10 +319,39 @@ func run() -> void:
 	check(int(bag.ensure_inventory(1)[0].count) > 0 and int(bag.ensure_inventory(1)[1].count) > 0 and int(bag.ensure_inventory(1)[2].count) > 0, "Organizar (agrupar) compacta itens no início da mochila")
 	check("comeu açaí" in bag.consume_hand(1).to_lower() and bag.inventory_count(1, "Açaí") == 0, "Tecla [R] consome alimento da mochila mesmo com outro item ativo")
 	check("Descartou" in bag.drop_inventory_slot(1, 1) or "Descartou" in bag.drop_inventory_slot(1, 0), "Descartar 1 unidade da mochila funciona")
-	check(Save.write(bag), "Gravação atômica v13 preserva mochila empilhável")
+	check(Save.write(bag), "Gravação atômica v14 preserva mochila empilhável")
 	var rec_bag := Survival.new()
 	rec_bag.state = Save.recover(rec_bag.state)
-	check(rec_bag.inventory_count(1) == bag.inventory_count(1), "Recuperação de save v13 restaura itens da mochila")
+	check(rec_bag.inventory_count(1) == bag.inventory_count(1), "Recuperação de save v14 restaura itens da mochila")
+
+	# 14. Bananeiras colhíveis (Banana-da-terra + assada), Argila no igarapé -> Forno de barro e Cartão de Memória PS1 (3 slots)
+	var nat := Survival.new()
+	nat.act(1, "forest_book")
+	check(not nat.act(1, "bananal").is_empty() and nat.inventory_count(1, "Banana-da-terra") == 1, "Bananeiras da mata permitem colher Banana-da-terra")
+	nat.hands[1] = "Lenha"
+	nat.act(1, "campfire")
+	nat.hands[1] = "Lenha"
+	nat.act(1, "campfire")
+	nat.select_inventory_slot(1, 0)
+	check("Assando" in nat.act(1, "campfire"), "Assar Banana-da-terra na fogueira simples")
+	nat.tick(4.0)
+	check("Banana assada" in nat.act(1, "campfire"), "Retirar Banana assada pronta da fogueira")
+	check(not nat.act(1, "clay_igarape_1").is_empty() and nat.inventory_count(1, "Argila") == 1, "Colher Argila na margem do igarapé")
+	check(not nat.act(1, "clay_igarape_2").is_empty() and nat.inventory_count(1, "Argila") == 2, "Empilhar 2× Argila na mochila")
+	nat.select_inventory_slot(1, nat.selected_slot_of(1))
+	for si in range(Survival.INV_SLOTS):
+		if str(nat.ensure_inventory(1)[si].item) == "Argila":
+			nat.select_inventory_slot(1, si)
+			break
+	check("Construindo" in nat.act(1, "oven"), "Aplicar 1ª Argila no Forno de barro")
+	check("Construído" in nat.act(1, "oven") and nat.station_built("oven"), "Construir Forno de barro com 2× Argila do igarapé")
+	nat.state.avatar = 1
+	nat.state.playtime = 325.0
+	check(Save.write(nat, 1), "Gravar jornada no Slot 2 do Cartão de Memória")
+	var sum2 := Save.slot_summary(1, Survival.new().state)
+	check(bool(sum2.exists) and int(sum2.avatar) == 1 and int(sum2.playtime) >= 325, "Resumo do Slot 2 exibe personagem (Tainá) e tempo de jogo")
+	Save.erase_save(1)
+	check(not Save.has_save(1), "Apagar Slot 2 limpa o registro do Cartão de Memória")
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

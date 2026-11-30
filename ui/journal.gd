@@ -20,6 +20,9 @@ signal inventory_consume_requested(slot_idx: int)
 signal inventory_drop_requested(slot_idx: int)
 signal inventory_sort_requested
 signal inventory_tool_requested(tool_idx: int)
+signal slot_load_requested(slot_idx: int)
+signal slot_new_requested(slot_idx: int, avatar_idx: int)
+signal slot_delete_requested(slot_idx: int)
 
 const Survival = preload("res://systems/survival.gd")
 const Weather = preload("res://systems/weather.gd")
@@ -45,6 +48,19 @@ const CREAM := Color("#efe0c4")
 var base := Control.new()
 var cover := Control.new()
 var continue_btn: Button
+var slot_list_box: VBoxContainer
+var slot_delete_armed := -1
+var char_select_panel: PanelContainer
+var char_select_title: Label
+var char_cards: Array[Button] = []
+var char_pending_slot := 0
+var char_chosen := 0
+const BIOS := [
+	"Ágil nas trilhas da mata",
+	"Conhecedora de frutos e ervas",
+	"Observador do igarapé",
+	"Espírito firme na cheia"
+]
 
 var date_label: Label
 var objective: Label
@@ -586,6 +602,13 @@ func _build_forest_book() -> void:
 	build_seed_page(binding)
 	build_inventory_page(binding)
 
+func _format_playtime(secs: float) -> String:
+	var total := maxi(0, int(secs))
+	var h := total / 3600
+	var m := (total % 3600) / 60
+	var sc := total % 60
+	return "%02d:%02d:%02d" % [h, m, sc]
+
 func _build_title_screen(theme: Theme) -> void:
 	add_child(cover)
 	cover.theme = theme
@@ -597,52 +620,211 @@ func _build_title_screen(theme: Theme) -> void:
 	cover.add_child(scene)
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	# Painel principal estilo Memory Card PS1 (3 slots de jornada + retrato + tempo de jogo)
 	var menu_panel := PanelContainer.new()
-	menu_panel.add_theme_stylebox_override("panel", box(Color(0.11, 0.17, 0.11, 0.86), Color("#b8955d"), 22))
-	menu_panel.position = Vector2(54, 92)
-	menu_panel.custom_minimum_size = Vector2(356, 480)
+	menu_panel.name = "MemoryCardPanel"
+	menu_panel.add_theme_stylebox_override("panel", box(Color(0.09, 0.14, 0.10, 0.90), Color("#c9a362"), 20))
+	menu_panel.position = Vector2(44, 42)
+	menu_panel.custom_minimum_size = Vector2(560, 560)
 	scene.add_child(menu_panel)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
+	col.add_theme_constant_override("separation", 10)
 	menu_panel.add_child(col)
 	var t_lbl := label(col, "ROOTS OF TIME", 30, Color("#f6e4b8"), true)
 	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub_lbl := label(col, "Crônicas da Amazônia", 17, Color("#cfe3b5"), true)
+	var sub_lbl := label(col, "Crônicas da Amazônia · Registros de Jornada", 15, Color("#cfe3b5"), true)
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var lore_lbl := label(col, "Uma criança na floresta, uma casa esquecida pelo tempo e um livro ancestral de receitas, ervas e vida.", 14, CREAM)
-	lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lore_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var entries := [
-		["Continuar jornada", func() -> void:
-			var is_first := continue_btn != null and "Iniciar" in continue_btn.text
-			continue_game_requested.emit()
-			if is_first and "--test" not in OS.get_cmdline_user_args():
-				show_intro()
-			else:
-				enter_village(-1)],
-		["Nova jornada", func() -> void:
-			new_game_requested.emit()
-			if "--test" not in OS.get_cmdline_user_args():
-				show_intro()
-			else:
-				enter_village(-1)],
-		["Cooperativo P2P", func() -> void: enter_village(3)],
-		["Personagem e Opções", func() -> void: sections.current_tab = 0; enter_village(4)],
-		["Sair", exit_game]
-	]
-	for idx in range(entries.size()):
-		var b := button(col, entries[idx][0], entries[idx][1])
-		b.custom_minimum_size.y = 44
-		b.add_theme_color_override("font_color", CREAM)
-		if idx == 0:
-			continue_btn = b
+	slot_list_box = VBoxContainer.new()
+	slot_list_box.add_theme_constant_override("separation", 10)
+	slot_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(slot_list_box)
 
+	var util_row := HBoxContainer.new()
+	util_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	util_row.add_theme_constant_override("separation", 12)
+	col.add_child(util_row)
+	var opt_btn := button(util_row, "Opções", func() -> void: sections.current_tab = 1; enter_village(4))
+	opt_btn.custom_minimum_size = Vector2(160, 38)
+	opt_btn.add_theme_color_override("font_color", CREAM)
+	var quit_btn := button(util_row, "Sair", exit_game)
+	quit_btn.custom_minimum_size = Vector2(140, 38)
+	quit_btn.add_theme_color_override("font_color", CREAM)
+
+	# Painel de seleção dos 4 sobreviventes ao iniciar Nova Jornada num slot
+	char_select_panel = PanelContainer.new()
+	char_select_panel.add_theme_stylebox_override("panel", box(Color(0.09, 0.14, 0.10, 0.94), Color("#d4ad64"), 22))
+	char_select_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	char_select_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	char_select_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	char_select_panel.custom_minimum_size = Vector2(780, 440)
+	char_select_panel.visible = false
+	scene.add_child(char_select_panel)
+
+	var ccol := VBoxContainer.new()
+	ccol.add_theme_constant_override("separation", 14)
+	char_select_panel.add_child(ccol)
+	char_select_title = label(ccol, "Escolha seu Sobrevivente · Slot 1", 26, Color("#f6e4b8"), true)
+	char_select_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var csub := label(ccol, "Você acompanhará o mesmo personagem da infância até a velhice na floresta amazônica.", 15, CREAM)
+	csub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var crow := HBoxContainer.new()
+	crow.alignment = BoxContainer.ALIGNMENT_CENTER
+	crow.add_theme_constant_override("separation", 14)
+	ccol.add_child(crow)
+	char_cards.clear()
+	for ci in range(NAMES.size()):
+		var cb := Button.new()
+		cb.custom_minimum_size = Vector2(166, 224)
+		cb.focus_mode = Control.FOCUS_NONE
+		var ci_copy := ci
+		cb.pressed.connect(func() -> void: _select_char_card(ci_copy))
+		crow.add_child(cb)
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 6)
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cb.add_child(vb)
+		var pic := TextureRect.new()
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.texture = art.textures[PORTRAITS[ci]]
+		pic.custom_minimum_size = Vector2(92, 118)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		vb.add_child(pic)
+		var nm_l := label(vb, NAMES[ci], 19, Color("#f7e7be"), true)
+		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var bio_l := label(vb, BIOS[ci], 12, Color("#d4e0c8"))
+		bio_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bio_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bio_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		char_cards.append(cb)
+
+	var cfoot := HBoxContainer.new()
+	cfoot.alignment = BoxContainer.ALIGNMENT_CENTER
+	cfoot.add_theme_constant_override("separation", 18)
+	ccol.add_child(cfoot)
+	var back_c := button(cfoot, "← Voltar aos Registros", func() -> void:
+		char_select_panel.hide()
+		menu_panel.show())
+	back_c.custom_minimum_size = Vector2(210, 42)
+	back_c.add_theme_color_override("font_color", CREAM)
+	var go_c := button(cfoot, "Iniciar Jornada →", func() -> void:
+		char_select_panel.hide()
+		menu_panel.show()
+		slot_new_requested.emit(char_pending_slot, char_chosen)
+		if "--test" not in OS.get_cmdline_user_args():
+			show_intro()
+		else:
+			enter_village(-1))
+	go_c.custom_minimum_size = Vector2(220, 42)
+	go_c.add_theme_color_override("font_color", Color("#fff4cf"))
+	_select_char_card(0)
+
+	refresh_save_slots([{"exists": false, "slot": 0}, {"exists": false, "slot": 1}, {"exists": false, "slot": 2}])
 	cover.visible = "--test" not in OS.get_cmdline_user_args()
 	base.visible = not cover.visible
-	if cover.visible and continue_btn:
-		continue_btn.grab_focus()
+
+func _select_char_card(idx: int) -> void:
+	char_chosen = clampi(idx, 0, NAMES.size() - 1)
+	for i in range(char_cards.size()):
+		var picked := i == char_chosen
+		var sb := box(Color(0.20, 0.30, 0.18, 0.96) if picked else Color(0.14, 0.20, 0.14, 0.86), Color("#f2c968") if picked else Color("#7d643e"), 10)
+		sb.set_border_width_all(3 if picked else 2)
+		for st_name in ["normal", "hover", "pressed"]:
+			char_cards[i].add_theme_stylebox_override(st_name, sb)
+
+func open_char_select(slot_idx: int) -> void:
+	char_pending_slot = slot_idx
+	char_select_title.text = "Escolha seu Sobrevivente · Slot %d" % (slot_idx + 1)
+	_select_char_card(avatar)
+	var mc := cover.find_child("MemoryCardPanel", true, false) as Control
+	if mc: mc.hide()
+	char_select_panel.show()
+
+func refresh_save_slots(summaries: Array) -> void:
+	if not slot_list_box: return
+	continue_btn = null
+	for ch in slot_list_box.get_children():
+		slot_list_box.remove_child(ch)
+		ch.queue_free()
+	for s_info: Dictionary in summaries:
+		var slot_idx := int(s_info.get("slot", 0))
+		var exists := bool(s_info.get("exists", false))
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(510, 122)
+		card.add_theme_stylebox_override("panel", box(Color(0.14, 0.21, 0.14, 0.92) if exists else Color(0.11, 0.16, 0.12, 0.72), Color("#d4ad64") if exists else Color("#6e5c3f"), 12))
+		slot_list_box.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		card.add_child(row)
+
+		# Moldura de retrato estilo Memory Card
+		var pframe := PanelContainer.new()
+		pframe.custom_minimum_size = Vector2(74, 92)
+		pframe.add_theme_stylebox_override("panel", box(Color("#243322") if exists else Color("#192218"), Color("#b8955d") if exists else Color("#584a34"), 4))
+		row.add_child(pframe)
+		var pic := TextureRect.new()
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if exists:
+			var av := clampi(int(s_info.get("avatar", 0)), 0, PORTRAITS.size() - 1)
+			var ls := int(s_info.get("age_stage", 0))
+			pic.texture = art.textures[ADULT_PORTRAITS[av] if ls >= 2 else PORTRAITS[av]]
+		else:
+			pic.texture = art.textures["basket"]
+			pic.modulate = Color(0.6, 0.56, 0.48, 0.35)
+		pframe.add_child(pic)
+
+		var info_col := VBoxContainer.new()
+		info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_col.alignment = BoxContainer.ALIGNMENT_CENTER
+		info_col.add_theme_constant_override("separation", 3)
+		row.add_child(info_col)
+		if exists:
+			var av := clampi(int(s_info.get("avatar", 0)), 0, NAMES.size() - 1)
+			var ls := clampi(int(s_info.get("age_stage", 0)), 0, Survival.LIFE_STAGES.size() - 1)
+			var sh := clampi(int(s_info.get("shelter_stage", 0)), 0, Survival.SHELTER_STAGES.size() - 1)
+			label(info_col, "SLOT %d  ·  %s (%s)" % [slot_idx + 1, NAMES[av], Survival.LIFE_STAGES[ls]], 17, Color("#f7e6bd"), true)
+			label(info_col, "Tempo: %s   ·   %s · Dia %02d" % [_format_playtime(float(s_info.get("playtime", 0.0))), str(s_info.get("season", "Cheia")), int(s_info.get("day", 1))], 14, Color("#d4e4c4"))
+			label(info_col, "Abrigo: %s  ·  %d saberes" % [Survival.SHELTER_STAGES[sh], int(s_info.get("book_count", 0))], 13, Color("#c8bfa8"))
+		else:
+			label(info_col, "SLOT %d  ·  Espaço livre" % (slot_idx + 1), 17, Color("#c9bda4"), true)
+			label(info_col, "Nenhum registro salvo neste cartão", 13, Color("#9aa38e"))
+
+		var btn_col := VBoxContainer.new()
+		btn_col.alignment = BoxContainer.ALIGNMENT_CENTER
+		btn_col.add_theme_constant_override("separation", 6)
+		row.add_child(btn_col)
+		if exists:
+			var load_b := button(btn_col, "Carregar", func() -> void:
+				slot_delete_armed = -1
+				slot_load_requested.emit(slot_idx)
+				enter_village(-1))
+			load_b.custom_minimum_size = Vector2(124, 36)
+			load_b.add_theme_color_override("font_color", Color("#fff4cf"))
+			if continue_btn == null: continue_btn = load_b
+			var armed := slot_delete_armed == slot_idx
+			var del_b := button(btn_col, "Confirmar?" if armed else "Apagar", func() -> void:
+				if slot_delete_armed == slot_idx:
+					slot_delete_armed = -1
+					slot_delete_requested.emit(slot_idx)
+				else:
+					slot_delete_armed = slot_idx
+					refresh_save_slots(summaries))
+			del_b.custom_minimum_size = Vector2(124, 30)
+			del_b.add_theme_color_override("font_color", Color("#ffb399") if armed else Color("#d2c4aa"))
+		else:
+			var new_b := button(btn_col, "+ Nova Jornada", func() -> void:
+				slot_delete_armed = -1
+				open_char_select(slot_idx))
+			new_b.custom_minimum_size = Vector2(138, 40)
+			new_b.add_theme_color_override("font_color", CREAM)
+			if continue_btn == null: continue_btn = new_b
 
 func _build_intro_and_curtain(theme: Theme) -> void:
 	sleep_curtain = ColorRect.new()
@@ -733,8 +915,12 @@ func fade_sleep(to_alpha: float, dur: float) -> Tween:
 	tw.tween_property(sleep_curtain, "modulate:a", to_alpha, dur)
 	return tw
 
-func show_title_screen(has_saved: bool = true) -> void:
+func show_title_screen(_has_saved: bool = true) -> void:
 	if intro_layer: intro_layer.hide()
+	if char_select_panel: char_select_panel.hide()
+	var mc := cover.find_child("MemoryCardPanel", true, false) as Control
+	if mc: mc.show()
+	slot_delete_armed = -1
 	dialogue.hide()
 	page.hide()
 	storage_page.hide()
@@ -744,7 +930,6 @@ func show_title_screen(has_saved: bool = true) -> void:
 	base.hide()
 	cover.show()
 	if continue_btn:
-		continue_btn.text = "Continuar jornada" if has_saved else "Iniciar na floresta"
 		continue_btn.grab_focus()
 
 func section(title: String) -> VBoxContainer:
