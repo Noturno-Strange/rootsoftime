@@ -384,7 +384,7 @@ func _input(event: InputEvent) -> void:
 				sound.play(self, me_node.position, "tool", -16)
 				spawn_float_text(me_node.position - Vector2(0, 68), "Muda: " + Survival.CROPS[hud.seed_id], Color("#f6e49b"))
 				get_viewport().set_input_as_handled()
-		elif event.keycode >= KEY_1 and event.keycode <= KEY_6 and not modal_open:
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_5 and not modal_open:
 			var next_tool: int = int(event.keycode) - KEY_1
 			if next_tool < hud.TOOL_NAMES.size() and actors.has(multiplayer.get_unique_id()):
 				if not farm.has_tool(next_tool):
@@ -426,7 +426,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not actors.has(me): return
 		var world_mouse := get_global_mouse_position()
 		var actor_pos: Vector2 = (actors[me] as Node2D).position
-		if hud.tool_id == 5 and farm.has_tool(5) and not land.inside_building("home", actor_pos):
+		if hud.tool_id == 4 and farm.has_tool(4) and not land.inside_building("home", actor_pos):
 			var aim: Vector2 = world_mouse - actor_pos
 			if connected:
 				request_hunt.rpc_id(1, aim)
@@ -468,7 +468,7 @@ func request_hunt(aim: Vector2) -> void:
 	perform_hunt(multiplayer.get_remote_sender_id(), aim)
 
 func perform_hunt(id: int, aim: Vector2) -> bool:
-	if not actors.has(id) or not farm.has_tool(5): return false
+	if not actors.has(id) or not farm.has_tool(4): return false
 	if land.inside_building("home", actors[id].position): return false
 	if Time.get_ticks_msec() - int(last_actions.get(id, -1000)) < 480: return false
 	last_actions[id] = Time.get_ticks_msec()
@@ -510,7 +510,7 @@ func use_target() -> void:
 	if joining: return
 	var me := multiplayer.get_unique_id()
 	if target.is_empty():
-		if hud.tool_id == 5 and farm.has_tool(5) and actors.has(me) and not land.inside_building("home", actors[me].position):
+		if hud.tool_id == 4 and farm.has_tool(4) and actors.has(me) and not land.inside_building("home", actors[me].position):
 			var aim: Vector2 = actors[me].last_dir
 			if connected: request_hunt.rpc_id(1, aim)
 			else: perform_hunt(1, aim)
@@ -529,7 +529,7 @@ func use_target() -> void:
 		return
 	if target.begins_with("plot") and hud.tool_id == 2 and farm.has_tool(2):
 		var p_idx := target.trim_prefix("plot").to_int()
-		if farm.plot_unlocked(p_idx) and int(farm.state.plots[p_idx].stage) == 1:
+		if farm.plot_unlocked(p_idx) and int(farm.state.plots[p_idx].stage) <= 1:
 			hud.open_seeds(farm, target)
 			return
 	if connected:
@@ -622,8 +622,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	elif Survival.HERB_SPOTS.has(key):
 		kind = "herb"
 	elif Survival.GROVES.has(key.get_slice("/", 0)) or key.begins_with("plot"):
-		if "aberto" in text: kind = "hoe"
-		elif "plantadas" in text: kind = "seed"
+		if "plantadas" in text: kind = "seed"
 		else: kind = "harvest"
 	elif key in ["wash", "grater", "press", "sieve", "pan", "stove", "oven"]:
 		kind = "sizzle" if "ponto" in text else "mill"
@@ -677,7 +676,7 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 			act_kind = "fish"
 			worker.last_dir = Vector2.RIGHT
 		elif kind == "water": act_kind = "pour"
-		elif kind in ["hoe", "chop"]: act_kind = "hoe"
+		elif kind == "chop": act_kind = "build"
 		elif kind == "seed": act_kind = "seed"
 		elif kind in ["harvest", "herb"]: act_kind = "harvest"
 		elif kind in ["meal", "sizzle", "mill", "fire"]: act_kind = "cook"
@@ -723,7 +722,7 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 			"fire": Color("#ff9c3b"), "unlock": Color("#ffed94"), "chop": Color("#d8a465"),
 			"harvest": Color("#9ad462"), "herb": Color("#7de06e"), "heal": Color("#b8f5a2"),
 			"water": Color("#7ecce8"), "fish": Color("#8ae2ff"), "discover": Color("#ffe894"),
-			"hoe": Color("#9c6d43"), "sizzle": Color("#ffbe4f"), "hurt": Color("#ff5b45")
+			"seed": Color("#9c6d43"), "sizzle": Color("#ffbe4f"), "hurt": Color("#ff5b45")
 		}.get(kind, Color("#e7c276"))
 		add_child(dust)
 		dust.finished.connect(dust.queue_free)

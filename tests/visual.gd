@@ -70,7 +70,7 @@ func run() -> void:
 		world.farm._handle_craft_bench(1)
 		world.farm.hands[1] = "Resina de breu"
 		world.farm._handle_craft_bench(1)
-	world.hud.equip_tool(5)
+	world.hud.equip_tool(4)
 	survivor.position = Vector2(1305, 1520)
 	world.camera.reset_smoothing()
 	await create_timer(0.45).timeout

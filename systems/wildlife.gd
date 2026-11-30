@@ -167,7 +167,7 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 	return events
 
 func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: RefCounted) -> Dictionary:
-	if not survival.has_tool(5):
+	if not survival.has_tool(4):
 		return {"hit": false, "end": origin, "message": "Construa primeiro o Arco indígena na bancada de criação!"}
 	var dir := aim_dir.normalized() if aim_dir.length() > 0.05 else Vector2.RIGHT
 	var max_range := 230.0 + float(survival.hunt_level() - 1) * 45.0

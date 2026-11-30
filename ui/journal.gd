@@ -18,8 +18,8 @@ const Survival = preload("res://systems/survival.gd")
 const Weather = preload("res://systems/weather.gd")
 const TOOL_NAMES := Survival.TOOL_NAMES
 const TOOL_ICONS := Survival.TOOL_ICONS
-const PORTRAITS := ["kid01", "kid11", "kid21", "kid31"]
-const ADULT_PORTRAITS := ["farmer", "woman1", "davi0", "rosa0"]
+const PORTRAITS := ["surv0_kid1", "surv1_kid1", "surv2_kid1", "surv3_kid1"]
+const ADULT_PORTRAITS := ["surv0_adult1", "surv1_adult1", "surv2_adult1", "surv3_adult1"]
 const NAMES := ["Aruã", "Tainá", "Cauê", "Iara"]
 const SIZES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const SPEAKERS := {
@@ -362,7 +362,7 @@ func _build_forest_book() -> void:
 	tabs.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 	tabs.tab_changed.connect(func(i: int) -> void:
-		var arts := ["acai_bunch", "tacaca_bowl", "cabin_restored", "campfire_lit", "kid01"]
+		var arts := ["acai_bunch", "tacaca_bowl", "cabin_restored", "campfire_lit", "surv0_kid1"]
 		var captions := ["Saberes da Amazônia", "Culinária e Curas", "Abrigo e Ciclo de Vida", "Sobrevivência P2P", "Opções"]
 		spread_art.texture = art.textures[arts[clampi(i, 0, arts.size() - 1)]]
 		spread_caption.text = captions[clampi(i, 0, captions.size() - 1)]
@@ -689,10 +689,10 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		tool_id = 0
 	tool_icon.texture = art.textures.get(TOOL_ICONS[clampi(tool_id, 0, TOOL_ICONS.size() - 1)])
 	match tool_id:
+		1: tool_label.text = "Cabaça · %d/%d" % [int(s.water), survival.water_capacity()]
 		2: tool_label.text = "Mudas · %s [Q]" % Survival.CROPS[seed_id]
-		3: tool_label.text = "Cabaça · %d/%d" % [int(s.water), survival.water_capacity()]
-		4: tool_label.text = "Pesca · Nv.%d" % survival.fish_level()
-		5: tool_label.text = "Arco · Caça Nv.%d [Clique]" % survival.hunt_level()
+		3: tool_label.text = "Pesca · Nv.%d" % survival.fish_level()
+		4: tool_label.text = "Arco · Caça Nv.%d [Clique]" % survival.hunt_level()
 		_: tool_label.text = TOOL_NAMES[tool_id]
 
 	hint.text = survival.prompt(me, target, tool_id, seed_id) if target != "" else ""
@@ -736,7 +736,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	shelter_summary.text = (
 		"Estado do Abrigo: %s  ·  Estações construídas: %d / %d\n%s\n\n" % [Survival.SHELTER_STAGES[sh_st], built_cnt, Survival.BUILD_COSTS.size(), next_sh] +
 		"Controles:\nWASD / Setas · Andar    Shift · Correr / Fugir\n" +
-		"1–6 ou Roda · Equipar ferramentas construídas (6 = Arco indígena)\n" +
+		"1–5 ou Roda · Equipar ferramentas construídas (5 = Arco indígena)\n" +
 		"E / F · Construir, coletar e interagir    R · Consumir do cesto"
 	)
 

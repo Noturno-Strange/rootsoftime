@@ -21,7 +21,7 @@ Guiado pelo livro, pela própria curiosidade e pelos ensinamentos do **Pajé Rao
 
 - `WASD` / Setas: Caminhar pela mata (`Shift`: correr / fugir de predadores)
 - `E` / `F` / `Espaço`: Interagir fisicamente no cenário (coletar, acender fogueira, cozinhar, falar com o Pajé, restaurar abrigo)
-- `1`–`6`: Equipar ferramenta (`1` Mãos/Coleta, `2` Enxada, `3` Cuia d'água, `4` Facão/Foice, `5` Vara de pesca, `6` Arco indígena)
+- `1`–`5`: Equipar ferramenta construída (`1` Mãos/Cesto, `2` Cabaça d'água, `3` Mudas nativas — plantio direto, sem enxada, `4` Vara de pesca, `5` Arco indígena)
 - `Clique Esquerdo` (com Arco `[6]`): Disparar flecha na direção do cursor
 - `R`: Consumir alimento ou remédio/antídoto segurado nas mãos
 - `Q`: Alternar semente/muda de plantio amazônico

@@ -25,7 +25,7 @@ func run() -> void:
 			print("Quinta conexão P2P recusada com quatro sobreviventes ativos.")
 		for peer: int in game.actors:
 			game.actors[peer].position = game.land.anchors["plot0"]
-		game.farm.unlock_tool(1)
+		game.farm.unlock_tool(2)
 		game.farm.state.plots[2].stage = 4
 		game.farm.state.plots[2].crop = 0
 		game.dirty = true

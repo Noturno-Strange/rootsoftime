@@ -1,8 +1,8 @@
 extends RefCounted
 var clips: Dictionary = {}
 
-const KEYS := ["wood","grain","water","meal","bird","coin","mill","step","unlock","care","voice","harvest","hoe","seed","sizzle","herb","heal","tool","blocked","fish","confirm","fail","discover","chop","animal","faint","festival","bell","fire","hiss","bow","hurt"]
-const FREQS := {"wood":165.0,"grain":430.0,"water":780.0,"meal":530.0,"bird":2100.0,"coin":1080.0,"mill":95.0,"step":72.0,"unlock":392.0,"care":440.0,"voice":235.0,"harvest":540.0,"hoe":128.0,"seed":620.0,"sizzle":880.0,"herb":660.0,"heal":330.0,"tool":740.0,"blocked":140.0,"fish":490.0,"confirm":523.25,"fail":165.0,"discover":587.33,"chop":145.0,"animal":310.0,"faint":220.0,"festival":523.25,"bell":698.46,"fire":280.0,"hiss":1650.0,"bow":360.0,"hurt":190.0}
+const KEYS := ["wood","grain","water","meal","bird","coin","mill","step","unlock","care","voice","harvest","seed","sizzle","herb","heal","tool","blocked","fish","confirm","fail","discover","chop","animal","faint","festival","bell","fire","hiss","bow","hurt"]
+const FREQS := {"wood":165.0,"grain":430.0,"water":780.0,"meal":530.0,"bird":2100.0,"coin":1080.0,"mill":95.0,"step":72.0,"unlock":392.0,"care":440.0,"voice":235.0,"harvest":540.0,"seed":620.0,"sizzle":880.0,"herb":660.0,"heal":330.0,"tool":740.0,"blocked":140.0,"fish":490.0,"confirm":523.25,"fail":165.0,"discover":587.33,"chop":145.0,"animal":310.0,"faint":220.0,"festival":523.25,"bell":698.46,"fire":280.0,"hiss":1650.0,"bow":360.0,"hurt":190.0}
 
 func _init() -> void:
 	for key: String in KEYS:
@@ -34,7 +34,7 @@ func _init() -> void:
 				tone = rng.randf_range(-0.55, 0.55) * exp(-t * 36.0) + 0.25 * sin(TAU * 92.0 * t) * exp(-t * 28.0)
 			elif key == "mill":
 				tone = rng.randf_range(-0.8, 0.8) * (0.5 + 0.5 * cos(t * 51.0)) + 0.3 * sin(TAU * 85.0 * t)
-			elif key in ["hoe","chop"]:
+			elif key == "chop":
 				tone = sin(TAU * (145.0 * exp(-t * 14.0)) * t) * 0.8 + rng.randf_range(-0.45, 0.45) * exp(-t * 24.0)
 			elif key == "seed":
 				tone = sin(TAU * (620.0 + 180.0 * sin(t * 45.0)) * t) * exp(-fmod(t, 0.07) * 18.0) * 0.6

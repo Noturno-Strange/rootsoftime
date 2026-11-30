@@ -4,17 +4,14 @@ var textures: Dictionary = {}
 
 const PNG_SHEETS := {
 	"home_furniture": preload("res://assets/home_furniture.png"),
-	"actions_rosa": preload("res://assets/actions_rosa.png"),
-	"actions_clara": preload("res://assets/actions_clara.png"),
-	"actions_bento": preload("res://assets/actions_bento.png"),
-	"actions_davi": preload("res://assets/actions_davi.png"),
 	"herbs": preload("res://assets/herbs.png"),
 	"pond_pier": preload("res://assets/pond_feather.png"),
 	"craft_extra": preload("res://assets/craft_extra.png"),
 	"amazon_props": preload("res://assets/amazon_props.png"),
 	"amazon_foods": preload("res://assets/amazon_foods.png"),
 	"amazon_shelter": preload("res://assets/amazon_shelter.png"),
-	"amazon_fauna_anim": preload("res://assets/amazon_fauna_anim.png")
+	"amazon_fauna_anim": preload("res://assets/amazon_fauna_anim.png"),
+	"amazon_survivors": preload("res://assets/amazon_survivors.png")
 }
 
 func _init() -> void:

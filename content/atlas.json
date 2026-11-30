@@ -55,20 +55,6 @@
     376,
     275
   ],
-  "farmer": [
-    "village",
-    2,
-    667,
-    153,
-    347
-  ],
-  "child": [
-    "village",
-    386,
-    667,
-    141,
-    337
-  ],
   "corn": [
     "village",
     770,
@@ -132,13 +118,6 @@
     286,
     209
   ],
-  "hoe": [
-    "harvest",
-    1154,
-    258,
-    309,
-    217
-  ],
   "flour": [
     "harvest",
     2,
@@ -194,62 +173,6 @@
     770,
     324,
     198
-  ],
-  "step0": [
-    "walk",
-    2,
-    2,
-    234,
-    409
-  ],
-  "step1": [
-    "walk",
-    446,
-    2,
-    144,
-    406
-  ],
-  "step2": [
-    "walk",
-    889,
-    2,
-    258,
-    408
-  ],
-  "step3": [
-    "walk",
-    1332,
-    2,
-    144,
-    408
-  ],
-  "back0": [
-    "walk",
-    2,
-    445,
-    203,
-    417
-  ],
-  "back1": [
-    "walk",
-    446,
-    445,
-    149,
-    410
-  ],
-  "back2": [
-    "walk",
-    889,
-    445,
-    209,
-    417
-  ],
-  "back3": [
-    "walk",
-    1332,
-    445,
-    159,
-    410
   ],
   "press": [
     "craft",
@@ -363,348 +286,12 @@
     293,
     258
   ],
-  "hoe0": [
-    "work",
-    2,
-    2,
-    229,
-    313
-  ],
-  "hoe1": [
-    "work",
-    364,
-    2,
-    269,
-    293
-  ],
-  "hoe2": [
-    "work",
-    726,
-    2,
-    263,
-    267
-  ],
-  "hoe3": [
-    "work",
-    1088,
-    2,
-    251,
-    299
-  ],
-  "pour0": [
-    "work",
-    2,
-    349,
-    187,
-    318
-  ],
-  "pour1": [
-    "work",
-    364,
-    349,
-    205,
-    308
-  ],
-  "pour2": [
-    "work",
-    726,
-    349,
-    251,
-    300
-  ],
-  "pour3": [
-    "work",
-    1088,
-    349,
-    202,
-    317
-  ],
-  "pick0": [
-    "work",
-    2,
-    696,
-    161,
-    342
-  ],
-  "pick1": [
-    "work",
-    364,
-    696,
-    249,
-    278
-  ],
-  "pick2": [
-    "work",
-    726,
-    696,
-    245,
-    260
-  ],
-  "pick3": [
-    "work",
-    1088,
-    696,
-    138,
-    340
-  ],
   "house_room": [
     "house_room",
     0,
     0,
     1369,
     568
-  ],
-  "lia0": [
-    "people",
-    2,
-    2,
-    192,
-    335
-  ],
-  "lia1": [
-    "people",
-    328,
-    2,
-    170,
-    337
-  ],
-  "lia2": [
-    "people",
-    655,
-    2,
-    194,
-    326
-  ],
-  "lia3": [
-    "people",
-    982,
-    2,
-    169,
-    327
-  ],
-  "eat0": [
-    "people",
-    2,
-    369,
-    191,
-    338
-  ],
-  "eat1": [
-    "people",
-    328,
-    369,
-    185,
-    338
-  ],
-  "eat2": [
-    "people",
-    655,
-    369,
-    180,
-    338
-  ],
-  "eat3": [
-    "people",
-    982,
-    369,
-    195,
-    338
-  ],
-  "woman0": [
-    "people",
-    2,
-    740,
-    253,
-    439
-  ],
-  "woman1": [
-    "people",
-    328,
-    740,
-    168,
-    436
-  ],
-  "woman2": [
-    "people",
-    655,
-    740,
-    270,
-    430
-  ],
-  "woman3": [
-    "people",
-    982,
-    740,
-    177,
-    434
-  ],
-  "kid00": [
-    "family",
-    62,
-    4,
-    150,
-    244
-  ],
-  "kid01": [
-    "family",
-    339,
-    4,
-    109,
-    241
-  ],
-  "kid02": [
-    "family",
-    591,
-    4,
-    105,
-    241
-  ],
-  "kid03": [
-    "family",
-    828,
-    4,
-    152,
-    243
-  ],
-  "kid10": [
-    "family",
-    53,
-    262,
-    157,
-    240
-  ],
-  "kid11": [
-    "family",
-    331,
-    263,
-    101,
-    236
-  ],
-  "kid12": [
-    "family",
-    582,
-    263,
-    116,
-    235
-  ],
-  "kid13": [
-    "family",
-    822,
-    264,
-    158,
-    237
-  ],
-  "kid20": [
-    "family",
-    61,
-    516,
-    147,
-    241
-  ],
-  "kid21": [
-    "family",
-    322,
-    516,
-    121,
-    239
-  ],
-  "kid22": [
-    "family",
-    580,
-    515,
-    117,
-    239
-  ],
-  "kid23": [
-    "family",
-    826,
-    515,
-    152,
-    241
-  ],
-  "kid30": [
-    "family",
-    54,
-    774,
-    155,
-    241
-  ],
-  "kid31": [
-    "family",
-    342,
-    775,
-    86,
-    237
-  ],
-  "kid32": [
-    "family",
-    578,
-    775,
-    122,
-    236
-  ],
-  "kid33": [
-    "family",
-    820,
-    776,
-    156,
-    237
-  ],
-  "load_m0": [
-    "family",
-    48,
-    1025,
-    163,
-    250
-  ],
-  "load_m1": [
-    "family",
-    339,
-    1025,
-    119,
-    246
-  ],
-  "load_m2": [
-    "family",
-    577,
-    1025,
-    139,
-    246
-  ],
-  "load_m3": [
-    "family",
-    818,
-    1027,
-    160,
-    246
-  ],
-  "load_f0": [
-    "family",
-    48,
-    1285,
-    159,
-    251
-  ],
-  "load_f1": [
-    "family",
-    334,
-    1285,
-    127,
-    246
-  ],
-  "load_f2": [
-    "family",
-    575,
-    1285,
-    144,
-    246
-  ],
-  "load_f3": [
-    "family",
-    820,
-    1286,
-    161,
-    246
   ],
   "food_00": [
     "provisions",
@@ -915,118 +502,6 @@
     531,
     126,
     120
-  ],
-  "davi0": [
-    "neighbors",
-    3,
-    3,
-    92,
-    232
-  ],
-  "davi1": [
-    "neighbors",
-    163,
-    3,
-    112,
-    232
-  ],
-  "davi2": [
-    "neighbors",
-    323,
-    3,
-    103,
-    232
-  ],
-  "davi3": [
-    "neighbors",
-    483,
-    3,
-    82,
-    232
-  ],
-  "davi_load0": [
-    "neighbors",
-    3,
-    243,
-    82,
-    232
-  ],
-  "davi_load1": [
-    "neighbors",
-    163,
-    243,
-    112,
-    232
-  ],
-  "davi_load2": [
-    "neighbors",
-    323,
-    243,
-    103,
-    232
-  ],
-  "davi_load3": [
-    "neighbors",
-    483,
-    243,
-    89,
-    232
-  ],
-  "rosa0": [
-    "neighbors",
-    3,
-    483,
-    91,
-    232
-  ],
-  "rosa1": [
-    "neighbors",
-    163,
-    483,
-    118,
-    232
-  ],
-  "rosa2": [
-    "neighbors",
-    323,
-    483,
-    101,
-    232
-  ],
-  "rosa3": [
-    "neighbors",
-    483,
-    483,
-    90,
-    232
-  ],
-  "rosa_load0": [
-    "neighbors",
-    3,
-    723,
-    76,
-    232
-  ],
-  "rosa_load1": [
-    "neighbors",
-    163,
-    723,
-    120,
-    232
-  ],
-  "rosa_load2": [
-    "neighbors",
-    323,
-    723,
-    102,
-    232
-  ],
-  "rosa_load3": [
-    "neighbors",
-    483,
-    723,
-    95,
-    232
   ],
   "shared_table": [
     "yard_kitchen",
@@ -1581,230 +1056,6 @@
     305,
     179
   ],
-  "rosa_hoe0": [
-    "actions_rosa",
-    71,
-    6,
-    162,
-    274
-  ],
-  "rosa_hoe1": [
-    "actions_rosa",
-    290,
-    46,
-    201,
-    229
-  ],
-  "rosa_hoe2": [
-    "actions_rosa",
-    549,
-    48,
-    184,
-    232
-  ],
-  "rosa_hoe3": [
-    "actions_rosa",
-    803,
-    23,
-    201,
-    252
-  ],
-  "rosa_fish0": [
-    "actions_rosa",
-    10,
-    309,
-    162,
-    258
-  ],
-  "rosa_fish1": [
-    "actions_rosa",
-    277,
-    312,
-    235,
-    252
-  ],
-  "rosa_fish2": [
-    "actions_rosa",
-    512,
-    313,
-    256,
-    254
-  ],
-  "rosa_fish3": [
-    "actions_rosa",
-    798,
-    309,
-    226,
-    257
-  ],
-  "bento_hoe0": [
-    "actions_bento",
-    60,
-    18,
-    185,
-    253
-  ],
-  "bento_hoe1": [
-    "actions_bento",
-    291,
-    24,
-    218,
-    240
-  ],
-  "bento_hoe2": [
-    "actions_bento",
-    542,
-    32,
-    224,
-    225
-  ],
-  "bento_hoe3": [
-    "actions_bento",
-    798,
-    24,
-    220,
-    242
-  ],
-  "bento_fish0": [
-    "actions_bento",
-    45,
-    293,
-    203,
-    273
-  ],
-  "bento_fish1": [
-    "actions_bento",
-    305,
-    308,
-    207,
-    264
-  ],
-  "bento_fish2": [
-    "actions_bento",
-    512,
-    294,
-    251,
-    278
-  ],
-  "bento_fish3": [
-    "actions_bento",
-    794,
-    303,
-    205,
-    269
-  ],
-  "clara_hoe0": [
-    "actions_clara",
-    71,
-    6,
-    162,
-    274
-  ],
-  "clara_fish0": [
-    "actions_clara",
-    10,
-    309,
-    162,
-    258
-  ],
-  "clara_hoe1": [
-    "actions_clara",
-    290,
-    46,
-    201,
-    229
-  ],
-  "clara_fish1": [
-    "actions_clara",
-    277,
-    312,
-    235,
-    252
-  ],
-  "clara_hoe2": [
-    "actions_clara",
-    549,
-    48,
-    184,
-    232
-  ],
-  "clara_fish2": [
-    "actions_clara",
-    512,
-    313,
-    256,
-    254
-  ],
-  "clara_hoe3": [
-    "actions_clara",
-    803,
-    23,
-    201,
-    252
-  ],
-  "clara_fish3": [
-    "actions_clara",
-    798,
-    309,
-    226,
-    257
-  ],
-  "davi_hoe0": [
-    "actions_davi",
-    60,
-    18,
-    185,
-    253
-  ],
-  "davi_hoe1": [
-    "actions_davi",
-    291,
-    24,
-    218,
-    240
-  ],
-  "davi_hoe2": [
-    "actions_davi",
-    542,
-    32,
-    224,
-    225
-  ],
-  "davi_hoe3": [
-    "actions_davi",
-    798,
-    24,
-    220,
-    242
-  ],
-  "davi_fish0": [
-    "actions_davi",
-    45,
-    293,
-    203,
-    273
-  ],
-  "davi_fish1": [
-    "actions_davi",
-    305,
-    308,
-    207,
-    264
-  ],
-  "davi_fish2": [
-    "actions_davi",
-    512,
-    294,
-    251,
-    278
-  ],
-  "davi_fish3": [
-    "actions_davi",
-    794,
-    303,
-    205,
-    269
-  ],
   "campfire_lit": [
     "amazon_props",
     34,
@@ -2098,5 +1349,229 @@
     529,
     141,
     135
+  ],
+  "surv0_kid0": [
+    "amazon_survivors",
+    14,
+    14,
+    86,
+    180
+  ],
+  "surv0_kid1": [
+    "amazon_survivors",
+    114,
+    14,
+    55,
+    180
+  ],
+  "surv0_kid2": [
+    "amazon_survivors",
+    183,
+    14,
+    87,
+    180
+  ],
+  "surv0_kid3": [
+    "amazon_survivors",
+    284,
+    14,
+    53,
+    180
+  ],
+  "surv0_adult0": [
+    "amazon_survivors",
+    351,
+    14,
+    86,
+    216
+  ],
+  "surv0_adult1": [
+    "amazon_survivors",
+    451,
+    14,
+    65,
+    216
+  ],
+  "surv0_adult2": [
+    "amazon_survivors",
+    530,
+    14,
+    87,
+    216
+  ],
+  "surv0_adult3": [
+    "amazon_survivors",
+    631,
+    14,
+    84,
+    216
+  ],
+  "surv1_kid0": [
+    "amazon_survivors",
+    729,
+    14,
+    87,
+    180
+  ],
+  "surv1_kid1": [
+    "amazon_survivors",
+    830,
+    14,
+    70,
+    180
+  ],
+  "surv1_kid2": [
+    "amazon_survivors",
+    914,
+    14,
+    86,
+    180
+  ],
+  "surv1_kid3": [
+    "amazon_survivors",
+    1014,
+    14,
+    80,
+    180
+  ],
+  "surv1_adult0": [
+    "amazon_survivors",
+    1108,
+    14,
+    87,
+    216
+  ],
+  "surv1_adult1": [
+    "amazon_survivors",
+    14,
+    244,
+    76,
+    216
+  ],
+  "surv1_adult2": [
+    "amazon_survivors",
+    104,
+    244,
+    91,
+    216
+  ],
+  "surv1_adult3": [
+    "amazon_survivors",
+    209,
+    244,
+    80,
+    216
+  ],
+  "surv2_kid0": [
+    "amazon_survivors",
+    303,
+    244,
+    83,
+    180
+  ],
+  "surv2_kid1": [
+    "amazon_survivors",
+    400,
+    244,
+    71,
+    180
+  ],
+  "surv2_kid2": [
+    "amazon_survivors",
+    485,
+    244,
+    89,
+    180
+  ],
+  "surv2_kid3": [
+    "amazon_survivors",
+    588,
+    244,
+    69,
+    180
+  ],
+  "surv2_adult0": [
+    "amazon_survivors",
+    671,
+    244,
+    85,
+    216
+  ],
+  "surv2_adult1": [
+    "amazon_survivors",
+    770,
+    244,
+    72,
+    216
+  ],
+  "surv2_adult2": [
+    "amazon_survivors",
+    856,
+    244,
+    87,
+    216
+  ],
+  "surv2_adult3": [
+    "amazon_survivors",
+    957,
+    244,
+    74,
+    216
+  ],
+  "surv3_kid0": [
+    "amazon_survivors",
+    1045,
+    244,
+    84,
+    180
+  ],
+  "surv3_kid1": [
+    "amazon_survivors",
+    1143,
+    244,
+    62,
+    180
+  ],
+  "surv3_kid2": [
+    "amazon_survivors",
+    14,
+    474,
+    94,
+    180
+  ],
+  "surv3_kid3": [
+    "amazon_survivors",
+    122,
+    474,
+    67,
+    180
+  ],
+  "surv3_adult0": [
+    "amazon_survivors",
+    203,
+    474,
+    102,
+    216
+  ],
+  "surv3_adult1": [
+    "amazon_survivors",
+    319,
+    474,
+    92,
+    216
+  ],
+  "surv3_adult2": [
+    "amazon_survivors",
+    425,
+    474,
+    99,
+    216
+  ],
+  "surv3_adult3": [
+    "amazon_survivors",
+    538,
+    474,
+    102,
+    216
   ]
 }

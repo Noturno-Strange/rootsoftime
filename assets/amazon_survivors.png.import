@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5u445eau22ax"
-path="res://.godot/imported/actions_bento.png-4d5b8ec02aac2ffb973b78f2f4fefe34.ctex"
+uid="uid://bl0upto4yxgif"
+path="res://.godot/imported/amazon_survivors.png-4920ffe76aff55f4bc008da3dadad28f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/actions_bento.png"
-dest_files=["res://.godot/imported/actions_bento.png-4d5b8ec02aac2ffb973b78f2f4fefe34.ctex"]
+source_file="res://assets/amazon_survivors.png"
+dest_files=["res://.godot/imported/amazon_survivors.png-4920ffe76aff55f4bc008da3dadad28f.ctex"]
 
 [params]
 

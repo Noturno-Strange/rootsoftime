@@ -5,7 +5,7 @@ const PATH := "user://floresta.save"
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
 	var SurvivalScript := preload("res://systems/survival.gd")
-	if s.get("version") != 11: return false
+	if s.get("version") != 12: return false
 	for k: String in defaults:
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
 	if not is_finite(float(s.time)) or float(s.time) < 0.0: return false

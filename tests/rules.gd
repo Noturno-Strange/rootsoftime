@@ -26,7 +26,7 @@ func run() -> void:
 	var s := Survival.new()
 	check(s.life_stage() == 0 and s.life_stage_name() == "Criança" and is_equal_approx(s.life_scale(), 70.0), "Início na fase Criança (70 px)")
 	check(not bool(s.state.book_found) and int(s.state.shelter_stage) == 0, "Casa abandonada inicia no estágio 0 sem Livro encontrado")
-	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(3) and not s.has_tool(4) and not s.has_tool(5), "Inicia apenas com Mãos/Cesto — sem arco pronto nem ferramentas")
+	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(2) and not s.has_tool(3) and not s.has_tool(4) and Survival.TOOL_NAMES.size() == 5 and not "Enxada" in Survival.TOOL_NAMES, "Inicia apenas com Mãos/Cesto — sem arco pronto nem ferramentas")
 	check(not s.campfire_built("campfire") and not s.campfire_built("camp_east"), "Fogueiras iniciam não construídas")
 	for bk: String in Survival.BUILD_COSTS:
 		check(not s.station_built(bk), "Estação externa inicia não construída: " + bk)
@@ -42,8 +42,8 @@ func run() -> void:
 	while int(s.state.tool_craft_stage) < Survival.TOOL_CRAFT_STEPS.size():
 		s.hands[1] = "Material de abrigo"
 		check(not s.act(1, "craft_bench").is_empty(), "Aplicar material no Tronco de Criação")
-	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4) and s.has_tool(5), "Todas as ferramentas (incluindo Arco indígena [6]) construídas fisicamente")
-	check(s.plot_unlocked(0), "Roçado desbloqueado após construir a Enxada rústica")
+	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4), "Todas as 5 ferramentas (incluindo Arco indígena [5]) construídas fisicamente")
+	check(s.plot_unlocked(0), "Roçado desbloqueado após preparar as Mudas nativas (sem enxada)")
 
 	# 3. Clima Amazônico (Cheia vs. Vazante)
 	check(Weather.season_name(0.0) == "Cheia", "Estação inicial é a Cheia Amazônica")
@@ -107,16 +107,37 @@ func run() -> void:
 	check(growth_test.life_stage() == 0, "Fase 0: Criança")
 	growth_test.act(1, "forest_book")
 	growth_test.state.shelter_stage = 1
+	growth_test.act(1, "bed")
+	check(growth_test.life_stage() == 0, "Dormir uma noite não envelhece a criança")
+	growth_test.state.time = 3.5 * Weather.SECONDS_PER_DAY
 	growth_test._check_growth_milestone()
 	check(growth_test.life_stage() == 1 and growth_test.life_stage_name() == "Jovem" and is_equal_approx(growth_test.life_scale(), 82.0), "Fase 1: Jovem (82 px)")
-	growth_test.state.time = 3.5 * Weather.SECONDS_PER_DAY
+	growth_test.state.time = 7.5 * Weather.SECONDS_PER_DAY
 	growth_test.state.shelter_stage = 2
+	for lore_i in range(10): growth_test.state.book.append("Saber %d" % lore_i)
 	growth_test._check_growth_milestone()
 	check(growth_test.life_stage() == 2 and growth_test.life_stage_name() == "Adulto" and is_equal_approx(growth_test.life_scale(), 92.0), "Fase 2: Adulto (92 px)")
-	growth_test.state.time = 6.5 * Weather.SECONDS_PER_DAY
+	growth_test.state.time = 12.5 * Weather.SECONDS_PER_DAY
 	growth_test.state.shelter_stage = 3
 	growth_test._check_growth_milestone()
 	check(growth_test.life_stage() == 3 and growth_test.life_stage_name() == "Ancião" and is_equal_approx(growth_test.life_scale(), 88.0), "Fase 3: Ancião (88 px)")
+
+	# Identidade visual estável: mesmo sobrevivente em todas as fases, sem enxada
+	var ActorScript := preload("res://systems/actor.gd")
+	for ap in range(4):
+		var probe = ActorScript.new()
+		probe.setup(world.art)
+		probe.appearance = ap
+		for ls in range(4):
+			probe.life_stage = ls
+			for act_name in ["", "build", "seed", "harvest"]:
+				probe.activity = act_name
+				probe.action_time = 0.3 if act_name != "" else 0.0
+				probe.pose(Vector2.ZERO, 0.016, "")
+				var fk: String = probe.facing_key
+				check(fk.begins_with("surv%d_" % ap) and not "hoe" in fk and ("kid" in fk) == (ls <= 1), "Personagem %d fase %d mantém identidade (%s)" % [ap, ls, fk])
+		probe.free()
+	check(not world.art.textures.has("hoe"), "Atlas sem sprite de enxada")
 
 	# 7. Construção física das estações externas antes de cozinhar Tacacá
 	var cook := Survival.new()
@@ -165,7 +186,7 @@ func run() -> void:
 	check(seen_jaguar_frames.size() >= 3, "Onça-pintada alterna quadros reais de caminhada ao se mover")
 
 	var child_surv := Survival.new()
-	child_surv.unlock_tool(5) # Após construir o arco na fase Criança
+	child_surv.unlock_tool(4) # Após construir o arco na fase Criança
 	var j_pos: Vector2 = world.wildlife.entities[jaguar_idx].pos
 	var child_shot: Dictionary = world.wildlife.shoot_arrow(1, j_pos - Vector2(60, 0), Vector2.RIGHT, child_surv)
 	check(bool(child_shot.hit) and "forte demais para uma criança" in str(child_shot.message), "Criança mesmo com arco não abate onça de frente — precisa fugir para a fogueira")
@@ -175,16 +196,16 @@ func run() -> void:
 
 	# 9. Pesca no Igarapé (exige Vara construída) e Coleta de Biodiversidade
 	var angler := Survival.new()
-	check(angler.act(1, "pier", 4).is_empty(), "Impede pescar antes de construir a Vara de pesca")
-	angler.unlock_tool(4)
-	check(angler.act(1, "pier", 0).is_empty() and not angler.act(1, "pier", 4).is_empty(), "Pesca no igarapé exige Vara de pesca equipada")
+	check(angler.act(1, "pier", 3).is_empty(), "Impede pescar antes de construir a Vara de pesca")
+	angler.unlock_tool(3)
+	check(angler.act(1, "pier", 0).is_empty() and not angler.act(1, "pier", 3).is_empty(), "Pesca no igarapé exige Vara de pesca equipada")
 	angler.tick(5.0)
-	check(not angler.act(1, "pier", 4).is_empty() and angler.hands[1] in Survival.FISH_SPECIES, "Peixe amazônico capturado no igarapé")
+	check(not angler.act(1, "pier", 3).is_empty() and angler.hands[1] in Survival.FISH_SPECIES, "Peixe amazônico capturado no igarapé")
 	for grove_k in ["acaizal", "castanhal", "cupuacuzal", "guaranazal"]:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
 
-	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v11
+	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v12
 	for k: String in world.land.anchors:
 		var origin: Vector2 = Layout.HOME_ENTRY if k in Layout.HOME_INDOOR else Layout.SPAWN
 		var route: PackedVector2Array = world.paths.route(origin, world.land.anchors[k])
@@ -196,7 +217,7 @@ func run() -> void:
 
 	s.hands[1] = "Tacacá"
 	s.state.special_hands[1] = true
-	check(Save.write(s), "Gravação atômica de floresta.save (v11)")
+	check(Save.write(s), "Gravação atômica de floresta.save (v12)")
 	var recovered := Save.recover(Survival.new().state)
 	check(int(recovered.shelter_stage) == 3 and recovered.storage.has("Tacacá") and int(recovered.special_storage.get("Tacacá", 0)) == 1, "Recuperação preserva abrigo, ferramentas, itens e qualidade ★")
 	check(Save.write(s), "Rotação de backup .bak")
