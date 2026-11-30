@@ -121,7 +121,7 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	var illustration: Sprite2D = art.sprite(key, height)
 	illustration.name = "Illustration"
 	if is_tree:
-		illustration.modulate = Color(0.88, 0.93, 0.82)
+		illustration.modulate = Color(0.95, 0.98, 0.93)
 	node.add_child(illustration)
 	if is_tree and art.textures.has("grass_tuft"):
 		var tuft: Sprite2D = art.sprite("grass_tuft", maxf(18.0, height * 0.12))
@@ -238,7 +238,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	ground.texture = preload("res://assets/ground.webp")
 	ground.centered = false
 	ground.scale = Vector2(1536, 1024) / ground.texture.get_size()
-	ground.modulate = Color("#dfe8d5")
 	root.add_child(ground)
 
 	var clearing := Sprite2D.new()
@@ -263,15 +262,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	south_mat.set_shader_parameter("force_opaque_after_top", 0.06)
 	south.material = south_mat
 	root.add_child(south)
-
-	var lane := Polygon2D.new()
-	lane.position = Vector2(980, 330)
-	lane.polygon = PackedVector2Array([Vector2.ZERO, Vector2(800, 0), Vector2(800, 880), Vector2(0, 880)])
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("res://systems/lane.gdshader")
-	paint.set_shader_parameter("earth", ground.texture)
-	lane.material = paint
-	root.add_child(lane)
 
 	root.add_child(soil_layer)
 	worked_ground = Sprite2D.new()
@@ -571,22 +561,14 @@ func _build_biodiversity() -> void:
 	for rock_cfg: Array in [
 		["granite", Vector2(796, 707), 39, 15],
 		["granite", Vector2(144, 805), 57, 22],
-		["granite", Vector2(1318, 564), 48, 19]
+		["granite", Vector2(1318, 564), 48, 19],
+		["granite", Vector2(114, 376), 64, 28],
+		["granite", Vector2(80, 315), 46, 20],
+		["granite", Vector2(106, 668), 52, 22],
+		["granite", Vector2(656, 108), 66, 30],
+		["granite", Vector2(588, 148), 46, 19]
 	]:
 		place(rock_cfg[0], rock_cfg[1], rock_cfg[2], rock_cfg[3])
-
-	# Colisões invisíveis para as pedras pintadas no mapa base (ground.webp) perto da casa
-	for painted_rock: Array in [
-		[Vector2(114, 376), 54.0, 62.0],
-		[Vector2(80, 315), 34.0, 34.0],
-		[Vector2(106, 668), 40.0, 42.0],
-		[Vector2(656, 108), 64.0, 56.0],
-		[Vector2(588, 148), 34.0, 34.0]
-	]:
-		var pr := Node2D.new()
-		pr.position = painted_rock[0]
-		display.add_child(pr)
-		obstacle(pr, float(painted_rock[1]), float(painted_rock[2]))
 
 func plant_tree(key: String, pos: Vector2, height: float, trunk: float) -> void:
 	var tex: Texture2D = art.textures[key]
