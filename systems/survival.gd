@@ -427,11 +427,16 @@ func apply_hazard_hit(id: int, species: String) -> String:
 			return trigger_faint(id, false)
 		return "Ataque de %s! Você sofreu ferimento — fuja para a fogueira ou abrigo!" % species.to_lower()
 
-func trigger_faint(id: int, by_poison: bool = false) -> String:
+func trigger_faint(id: int, by_poison: bool = false, by_hunger: bool = false) -> String:
 	var day := Weather.day_index(state.time)
-	var next_morning := float(day + 1) * Weather.SECONDS_PER_DAY
+	var next_morning := Weather.time_at(day, Weather.DAY_START_MINUTE)
+	if next_morning <= state.time:
+		next_morning = Weather.time_at(day + 1, Weather.DAY_START_MINUTE)
+	var pre := ensure_peer(id)
+	pre.hunger = maxf(45.0, float(pre.hunger))
+	pre.hp = maxf(float(pre.hp), float(max_hp()) * 0.65)
 	if next_morning > state.time:
-		tick(next_morning - state.time)
+		tick(next_morning - state.time, [], false)
 	var v := ensure_peer(id)
 	v.hp = float(max_hp()) * 0.65
 	v.hunger = maxf(45.0, float(v.hunger))
@@ -440,6 +445,8 @@ func trigger_faint(id: int, by_poison: bool = false) -> String:
 	v.wound = 0.0
 	hands[id] = ""
 	state.special_hands.erase(id)
+	if by_hunger:
+		return "Você desmaiou de fome e despertou no abrigo ao amanhecer · perdeu o que carregava."
 	if by_poison:
 		return "Você desmaiou pelo veneno e foi socorrido pelo Pajé ao amanhecer."
 	return "Exausto e ferido, você despertou no abrigo ao amanhecer."
@@ -468,6 +475,7 @@ func consume_hand(id: int) -> String:
 		v.hp = minf(float(max_hp()), float(v.hp) + float(vals[2]) * mult)
 		hands[id] = ""
 		state.special_hands.erase(id)
+		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
 		return "Você comeu %s · nutrição e forças renovadas!" % hand
 	if RAW_FOODS.has(hand):
 		var rvals: Array = RAW_FOODS[hand]
@@ -475,6 +483,7 @@ func consume_hand(id: int) -> String:
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(rvals[1]))
 		hands[id] = ""
 		state.special_hands.erase(id)
+		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
 		return "Você comeu %s fresco da mata." % hand.to_lower()
 	return ""
 
@@ -506,7 +515,8 @@ func plot_growth_stage(p: Dictionary) -> int:
 	if progress < 0.67: return 2
 	return 3
 
-func tick(delta: float, warm_peers: Array = []) -> void:
+func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true) -> Array:
+	var events: Array = []
 	var prev_day := int(state.get("last_day", Weather.day_index(state.time)))
 	var raining_now := Weather.raining(state.time)
 	var rain_at: float = state.time + Weather.seconds_until_rain(state.time)
@@ -536,7 +546,7 @@ func tick(delta: float, warm_peers: Array = []) -> void:
 			p.stage = 4
 
 	var metab_dt := minf(delta, 45.0)
-	var hunger_rate := 0.24 if life_stage() == 0 else 0.30
+	var hunger_rate := 0.12 if life_stage() == 0 else 0.15
 	for pid: Variant in state.vitals.keys():
 		var v: Dictionary = state.vitals[pid]
 		v.hunger = maxf(0.0, float(v.hunger) - metab_dt * hunger_rate)
@@ -551,6 +561,8 @@ func tick(delta: float, warm_peers: Array = []) -> void:
 			v.wound = maxf(0.0, float(v.wound) - metab_dt * 0.35)
 		if float(v.hunger) <= 0.0:
 			v.hp = maxf(1.0, float(v.hp) - metab_dt * 0.6)
+			if allow_faint and float(v.hp) <= 1.0:
+				events.append(pid)
 		elif float(v.hunger) >= 65.0 and float(v.poison) <= 0.0:
 			v.hp = minf(float(max_hp()), float(v.hp) + metab_dt * (1.4 if near_fire else 0.5))
 
@@ -558,6 +570,11 @@ func tick(delta: float, warm_peers: Array = []) -> void:
 	if new_day > prev_day:
 		state.last_day = new_day
 		_check_growth_milestone()
+
+	var out: Array = []
+	for fainted: Variant in events:
+		out.append({"peer": fainted, "message": trigger_faint(int(fainted), false, true)})
+	return out
 
 func _add_special_storage(item_name: String) -> void:
 	var smap: Dictionary = state.get("special_storage", {})
@@ -706,6 +723,7 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 		state.special_hands.erase(id)
 		cf.lit = true
 		cf.resin = true
+		state["first_fire_lit"] = true
 		cf.fuel = minf(240.0, float(cf.fuel) + 110.0)
 		return "Resina de breu acesa! Fogueira protegida contra a chuva."
 
@@ -717,6 +735,7 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 		state.special_hands.erase(id)
 		var was_lit := bool(cf.get("lit", false))
 		cf.lit = true
+		state["first_fire_lit"] = true
 		cf.fuel = minf(240.0, float(cf.fuel) + 95.0)
 		return "Lenha adicionada à fogueira." if was_lit else "Fogueira acesa! Luz, calor e brasa prontos."
 
@@ -757,7 +776,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			_check_growth_milestone()
 			if life_stage() > prev_age:
 				return "Você encontrou o Livro da Floresta e deu o primeiro passo para crescer (%s)!" % life_stage_name()
-			return "Você encontrou o Livro da Floresta! Use o Tronco de Criação lá fora para construir suas ferramentas."
+			return "Você encontrou o Livro da Floresta! Saia para colher frutos, fazer sua fogueira e sobreviver."
 		return "Livro da Floresta · progresso salvo e saberes revisados."
 
 	# Tool crafting stump
@@ -1055,9 +1074,11 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 				return "Retirado do abrigo."
 		"bed":
 			var day := Weather.day_index(state.time)
-			var next_morning := float(day + 1) * Weather.SECONDS_PER_DAY
+			var next_morning := Weather.time_at(day, Weather.DAY_START_MINUTE)
+			if next_morning <= state.time:
+				next_morning = Weather.time_at(day + 1, Weather.DAY_START_MINUTE)
 			if next_morning > state.time:
-				tick(next_morning - state.time)
+				tick(next_morning - state.time, [], false)
 			var v := ensure_peer(id)
 			var shelter := int(state.get("shelter_stage", 0))
 			var rest_ratio := 0.75 if (shelter == 0 and Weather.raining(state.time)) else 1.0

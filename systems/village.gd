@@ -51,6 +51,7 @@ var foot_distance := 0.0
 var last_foot := Vector2.ZERO
 var birds := 2.0
 var crackle_timer := 1.2
+var rain_warned_day := -1
 var connected := false
 var joining := false
 var online := false
@@ -703,6 +704,8 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 			spawn_float_text(spot - Vector2(0, 52), "Saúde & Vigor!", Color("#b4f09c"))
 		elif kind == "hurt":
 			spawn_float_text(spot - Vector2(0, 52), "Perigo!", Color("#ff6e59"))
+		elif kind == "faint":
+			spawn_float_text(spot - Vector2(0, 52), "Desmaiou...", Color("#ff9e6e"))
 
 	if DisplayServer.get_name() != "headless":
 		var dust := CPUParticles2D.new()
@@ -722,7 +725,7 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 			"fire": Color("#ff9c3b"), "unlock": Color("#ffed94"), "chop": Color("#d8a465"),
 			"harvest": Color("#9ad462"), "herb": Color("#7de06e"), "heal": Color("#b8f5a2"),
 			"water": Color("#7ecce8"), "fish": Color("#8ae2ff"), "discover": Color("#ffe894"),
-			"seed": Color("#9c6d43"), "sizzle": Color("#ffbe4f"), "hurt": Color("#ff5b45")
+			"seed": Color("#9c6d43"), "sizzle": Color("#ffbe4f"), "hurt": Color("#ff5b45"), "faint": Color("#ff9e6e")
 		}.get(kind, Color("#e7c276"))
 		add_child(dust)
 		dust.finished.connect(dust.queue_free)
@@ -863,7 +866,15 @@ func _physics_process(dt: float) -> void:
 				warm_peers.append(peer)
 
 		if online or not (hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible):
-			farm.tick(dt, warm_peers)
+			var faint_events: Array = farm.tick(dt, warm_peers)
+			for fev: Dictionary in faint_events:
+				dirty = true
+				var fvictim: int = int(fev.peer)
+				if actors.has(fvictim):
+					actors[fvictim].position = Layout.HOME_PORCH
+				feedback(fvictim, "", str(fev.message), "faint")
+				if online:
+					feedback.rpc(fvictim, "", str(fev.message), "faint")
 			var w_events := wildlife.tick(dt, farm, actors, land.anchors, Callable(land, "inside_building"))
 			for ev: Dictionary in w_events:
 				if ev.kind == "alert":
@@ -929,6 +940,11 @@ func _physics_process(dt: float) -> void:
 
 	weather.position = camera.position - Vector2(0, 200)
 	var is_raining := Weather.raining(farm.state.time)
+	var today := Weather.day_index(farm.state.time)
+	if Weather.rain_coming(farm.state.time) and rain_warned_day != today:
+		rain_warned_day = today
+		hud.status("Nuvens carregadas! Chuva da tarde chegando em ~30 s — proteja sua fogueira.")
+		sound.play(self, viewer, "mill", -15)
 	weather.emitting = is_raining and not in_home
 	weather.modulate = Color(0.86, 0.96, 0.94, 0.78)
 
@@ -987,6 +1003,10 @@ func _notification(what: int) -> void:
 func update_goal(id: int) -> void:
 	var goal := "campfire"
 	var caption := "Construa e acenda sua fogueira junto ao abrigo com Lenha"
+	var hand: String = farm.hands.get(id, "")
+	var ate_once := int(farm.state.get("meals_eaten", 0)) > 0
+	var cooked_once: bool = bool(farm.state.book.has("Castanha torrada")) or bool(farm.state.book.has("Macaxeira assada")) or bool(farm.state.book.has("Peixe moqueado"))
+	# Ordem do roteiro inicial (15 min): casa → comer [R] → fogueira → 1ª receita → 1ª ferramenta → noite/dormir → 1º reparo
 	if not bool(farm.state.get("book_found", false)):
 		goal = "forest_book"
 		caption = "Entre na casa abandonada e encontre o Livro da Floresta"
@@ -996,22 +1016,56 @@ func update_goal(id: int) -> void:
 	elif farm.is_wounded(id):
 		goal = "healer"
 		caption = "Ferido! Trate-se com copaíba ou procure o Pajé na aldeia"
+	elif not ate_once:
+		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand):
+			goal = "self"
+			caption = "Pressione [R] para comer %s e manter sua nutrição" % hand
+		else:
+			goal = "acaizal"
+			caption = "Colha Açaí no açaizal e pressione [R] para comer"
 	elif not farm.campfire_built("campfire"):
-		goal = "campfire" if farm.hands.get(id, "") in ["Lenha", "Material de abrigo"] else "wood_clareira"
+		goal = "campfire" if hand in ["Lenha", "Material de abrigo"] else "wood_clareira"
 		caption = "Recolha Lenha na clareira e construa sua primeira fogueira"
+	elif not farm.campfire_lit("campfire") and (not bool(farm.state.get("first_fire_lit", false)) or Weather.is_night(farm.state.time)):
+		goal = "campfire" if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
+		caption = "Noite na mata! Acenda a fogueira do abrigo para afastar predadores" if Weather.is_night(farm.state.time) else "Traga mais Lenha e acenda sua fogueira"
 	elif float(farm.ensure_peer(id).get("hunger", 100.0)) < 35.0:
-		goal = "campfire" if farm.campfire_lit("campfire") else "acaizal"
-		caption = "Nutrição baixa · colha frutos ou asse peixe/macaxeira na fogueira"
-	elif not farm.campfire_lit("campfire") and Weather.is_night(farm.state.time):
-		goal = "campfire"
-		caption = "Noite na mata! Acenda a fogueira do abrigo para afastar predadores"
+		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand):
+			goal = "self"
+			caption = "Nutrição baixa · pressione [R] para comer %s" % hand
+		else:
+			goal = "campfire" if farm.campfire_lit("campfire") else "acaizal"
+			caption = "Nutrição baixa · colha frutos ou asse alimento e aperte [R]"
+	elif not cooked_once:
+		if hand == "Castanha-do-pará" or farm.state.jobs.has("campfire"):
+			goal = "campfire"
+			caption = "Retire sua Castanha torrada na brasa" if farm.state.jobs.has("campfire") else "Asse a Castanha-do-pará na fogueira acesa"
+		elif not farm.campfire_lit("campfire"):
+			goal = "campfire" if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
+			caption = "Reacenda a fogueira para assar sua primeira receita"
+		else:
+			goal = "castanhal"
+			caption = "Colha Castanha-do-pará no castanhal e asse na fogueira"
+	elif int(farm.state.get("tool_craft_stage", 0)) == 0:
+		goal = "craft_bench" if hand in ["Lenha", "Material de abrigo", "Resina de breu"] else "shelter_pile_1"
+		caption = "Construa no Tronco de Criação: " + str(Survival.TOOL_CRAFT_STEPS[0].name)
+	elif Weather.is_night(farm.state.time):
+		goal = "bed"
+		caption = "Noite na mata · mantenha o fogo ou entre na casa para dormir"
+	elif int(farm.state.get("shelter_stage", 0)) == 0:
+		if hand in ["Material de abrigo", "Lenha"]:
+			goal = "shelter_work"
+			caption = "Reforme o abrigo → " + Survival.SHELTER_STAGES[1]
+		else:
+			goal = "shelter_pile_1"
+			caption = "Junte Material de abrigo na mata e cubra o telhado (Abrigo Coberto)"
 	elif int(farm.state.get("tool_craft_stage", 0)) < Survival.TOOL_CRAFT_STEPS.size():
 		var next_t: String = str(Survival.TOOL_CRAFT_STEPS[int(farm.state.get("tool_craft_stage", 0))].name)
-		goal = "craft_bench" if farm.hands.get(id, "") in ["Lenha", "Material de abrigo", "Resina de breu"] else "shelter_pile_1"
+		goal = "craft_bench" if hand in ["Lenha", "Material de abrigo", "Resina de breu"] else "shelter_pile_1"
 		caption = "Construa no Tronco de Criação: " + next_t
 	elif int(farm.state.get("shelter_stage", 0)) < 3:
 		var st := int(farm.state.get("shelter_stage", 0))
-		if farm.hands.get(id, "") in ["Material de abrigo", "Lenha"]:
+		if hand in ["Material de abrigo", "Lenha"]:
 			goal = "shelter_work"
 			caption = "Reforme o abrigo → " + Survival.SHELTER_STAGES[st + 1]
 		else:
@@ -1023,11 +1077,12 @@ func update_goal(id: int) -> void:
 
 	var in_home := actors.has(id) and land.inside_building("home", actors[id].position)
 	var target_in_home := goal in Layout.HOME_INDOOR
-	var world_anchor: Vector2 = land.anchors.get(goal, Layout.SPAWN) - Vector2(0, 36)
-	if in_home and not target_in_home:
-		world_anchor = Layout.HOME_ROOM_ORIGIN + Vector2(0, -18)
-	elif not in_home and target_in_home:
-		world_anchor = Layout.SITES.home[0] + Vector2(float(land.doorways.get("home", 0.0)), 6.0)
+	var world_anchor: Vector2 = (actors[id].position - Vector2(0, 74)) if (goal == "self" and actors.has(id)) else (land.anchors.get(goal, Layout.SPAWN) - Vector2(0, 36))
+	if goal != "self":
+		if in_home and not target_in_home:
+			world_anchor = Layout.HOME_ROOM_ORIGIN + Vector2(0, -18)
+		elif not in_home and target_in_home:
+			world_anchor = Layout.SITES.home[0] + Vector2(float(land.doorways.get("home", 0.0)), 6.0)
 
 	var point: Vector2 = get_canvas_transform() * world_anchor
 	var safe := point.clamp(Vector2(20, 92), get_viewport_rect().size - Vector2(48, 90))

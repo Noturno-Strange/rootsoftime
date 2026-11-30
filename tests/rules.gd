@@ -45,8 +45,10 @@ func run() -> void:
 	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4), "Todas as 5 ferramentas (incluindo Arco indígena [5]) construídas fisicamente")
 	check(s.plot_unlocked(0), "Roçado desbloqueado após preparar as Mudas nativas (sem enxada)")
 
-	# 3. Clima Amazônico (Cheia vs. Vazante)
+	# 3. Clima Amazônico (Dia 1 seco, 1 pancada à tarde com aviso 30s a partir do Dia 2)
 	check(Weather.season_name(0.0) == "Cheia", "Estação inicial é a Cheia Amazônica")
+	check(not Weather.raining(Weather.time_at(0, 860)), "Dia 1 é seco para aprender a fogueira sem surpresa")
+	check(Weather.rain_coming(Weather.time_at(1, 840) - 20.0) and Weather.climate_kind(Weather.time_at(1, 840) - 20.0) == "Chuva chegando...", "Aviso de chuva 30s antes da pancada da tarde")
 	var vazante_time := float(Weather.DAYS_PER_SEASON) * Weather.SECONDS_PER_DAY + 10.0
 	check(Weather.season_name(vazante_time) == "Vazante", "Transição para a estação da Vazante")
 
@@ -57,8 +59,8 @@ func run() -> void:
 	s.hands[1] = "Lenha"
 	var lit_msg := s.act(1, "camp_east")
 	check(s.campfire_lit("camp_east") and "Fogueira acesa" in lit_msg, "Acender fogueira construída com Lenha")
-	s.state.time = Weather.CHEIA_RAIN_START + 2.0
-	check(Weather.raining(s.state.time), "Temporal da Cheia ativo")
+	s.state.time = Weather.time_at(1, 850)
+	check(Weather.raining(s.state.time), "Temporal da tarde da Cheia ativo no Dia 2")
 	s.tick(1.0)
 	check(not s.campfire_lit("camp_east"), "Chuva tropical apaga fogueira exposta sem resina")
 	s.hands[1] = "Lenha"
@@ -225,6 +227,70 @@ func run() -> void:
 	corrupt.store_var({"version": 0})
 	corrupt.close()
 	check(int(Save.recover(Survival.new().state).shelter_stage) == 3, "Recuperação automática pelo .bak após corrupção")
+
+	# 11. Fome mais lenta (~0,12/s) e desmaio real ao zerar fome + vida
+	var hunger_test := Survival.new()
+	hunger_test.tick(10.0)
+	var hv := hunger_test.ensure_peer(1)
+	check(absf(float(hv.hunger) - 98.8) < 0.05, "Fome da criança cai a ~0,12/s (~14 min de 100 a 0)")
+	hv.hunger = 0.0
+	hv.hp = 1.5
+	hunger_test.hands[1] = "Açaí"
+	var f_evs: Array = hunger_test.tick(2.0)
+	check(f_evs.size() == 1 and "fome" in str(f_evs[0].message) and hunger_test.hands.get(1, "") == "", "Fome zerada provoca desmaio ao amanhecer e perde item da mão")
+
+	# 12. Roteiro jogado dos primeiros 15 minutos (Passos 1-12) + Onça respeitando luz da fogueira
+	var rt := preload("res://scenes/village.tscn").instantiate()
+	root.add_child(rt)
+	await physics_frame
+	rt.update_goal(1)
+	check("Livro da Floresta" in rt.hud.destination.text, "Roteiro Passo 1: objetivo inicial aponta para a casa/Livro")
+	check(not rt.farm.act(1, "forest_book").is_empty(), "Roteiro Passo 2: pega o Livro da Floresta")
+	rt.update_goal(1)
+	check("Açaí" in rt.hud.destination.text and "[R]" in rt.hud.destination.text, "Roteiro Passo 3a: orienta colher Açaí e ensinar tecla [R]")
+	check(not rt.farm.act(1, "acaizal").is_empty() and rt.farm.hands[1] == "Açaí", "Roteiro Passo 3b: colhe Açaí")
+	rt.update_goal(1)
+	check("[R]" in rt.hud.destination.text, "Roteiro Passo 3c: destaca [R] para comer com Açaí na mão")
+	check(not rt.farm.consume_hand(1).is_empty(), "Roteiro Passo 3d: come Açaí com [R]")
+	rt.update_goal(1)
+	check("fogueira" in rt.hud.destination.text.to_lower(), "Roteiro Passo 4-5: orienta construir fogueira")
+	rt.farm.act(1, "wood_clareira")
+	check("construída" in rt.farm.act(1, "campfire"), "Roteiro Passo 5: constrói fogueira")
+	rt.farm.hands[1] = "Lenha"
+	check("acesa" in rt.farm.act(1, "campfire"), "Roteiro Passo 6: acende fogueira")
+	rt.update_goal(1)
+	check("Castanha" in rt.hud.destination.text, "Roteiro Passo 7a: orienta primeira receita (Castanha torrada)")
+	rt.farm.act(1, "castanhal")
+	check("Assando" in rt.farm.act(1, "campfire"), "Roteiro Passo 7b: coloca castanha na fogueira")
+	rt.farm.tick(4.0)
+	check("Castanha torrada" in rt.farm.act(1, "campfire"), "Roteiro Passo 7c: retira Castanha torrada")
+	rt.farm.consume_hand(1)
+	rt.update_goal(1)
+	check("Cabaça" in rt.hud.destination.text, "Roteiro Passo 8a: orienta construir primeira ferramenta (Cabaça d'água)")
+	rt.farm.hands[1] = "Material de abrigo"
+	check("Cabaça" in rt.farm.act(1, "craft_bench") and rt.farm.has_tool(1), "Roteiro Passo 8b: constrói Cabaça d'água")
+	# Passo 9-10: Noite e onça respeitando a luz da fogueira
+	rt.farm.state.time = Weather.time_at(0, 1140) # 19:00
+	rt.farm.state.campfires["campfire"].fuel = 120.0
+	rt.farm.state.campfires["campfire"].lit = true
+	rt.actors[1].position = rt.land.anchors["campfire"] + Vector2(24, 0)
+	for ent: Dictionary in rt.wildlife.entities:
+		if ent.species == "Onça-pintada":
+			ent.pos = rt.land.anchors["campfire"] + Vector2(110, 0)
+	var night_hp := float(rt.farm.ensure_peer(1).hp)
+	for _st in range(8):
+		rt.wildlife.tick(0.15, rt.farm, rt.actors, rt.land.anchors, Callable(rt.land, "inside_building"))
+	check(is_equal_approx(float(rt.farm.ensure_peer(1).hp), night_hp), "Roteiro Passo 10: onça-pintada respeita a luz da fogueira acesa e não morde")
+	rt.update_goal(1)
+	check("dormir" in rt.hud.destination.text.to_lower(), "Roteiro Passo 11a: noite orienta dormir na cama do abrigo")
+	check("Bom dia" in rt.farm.act(1, "bed") and rt.farm.life_stage() == 0, "Roteiro Passo 11b: dorme até Dia 2 mantendo o mesmo personagem Criança")
+	rt.update_goal(1)
+	check("Abrigo Coberto" in rt.hud.destination.text, "Roteiro Passo 12a: Dia 2 orienta cobrir o telhado (Abrigo Coberto)")
+	for _m in range(2):
+		rt.farm.hands[1] = "Material de abrigo"
+		rt.farm.act(1, "shelter_work")
+	check(int(rt.farm.state.shelter_stage) == 1, "Roteiro Passo 12b: abrigo evolui para Abrigo Coberto — fim do trecho inicial")
+	rt.queue_free()
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

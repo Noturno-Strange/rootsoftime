@@ -20,23 +20,41 @@ func _ready() -> void:
 	emitting = false
 	local_coords = false
 
-const CYCLE := 180.0
-const CHEIA_RAIN_START := 105.0
-const VAZANTE_RAIN_START := 152.0
+# Uma pancada de chuva por dia, à tarde (minutos do dia). O Dia 1 é seco para o jogador aprender a fogueira.
+const RAIN_WINDOWS := [[840, 960], [900, 940]]
+const RAIN_WARNING := 30.0
 const DAYS_PER_SEASON := 5
 const DAY_START_MINUTE := 360
 const MINUTES_PER_SECOND := 2.0
 const SECONDS_PER_DAY := 1440.0 / MINUTES_PER_SECOND
 const SEASONS := ["Cheia", "Vazante"]
 
-static func rain_threshold(time: float) -> float:
-	return CHEIA_RAIN_START if season_index(time) == 0 else VAZANTE_RAIN_START
+static func time_at(day: int, minute: int) -> float:
+	return (float(day) * 1440.0 + float(minute) - DAY_START_MINUTE) / MINUTES_PER_SECOND
+
+static func rain_window(day: int) -> Array:
+	if day <= 0: return []
+	return RAIN_WINDOWS[(day / DAYS_PER_SEASON) % SEASONS.size()]
 
 static func seconds_until_rain(time: float) -> float:
-	return maxf(0.0, rain_threshold(time) - fmod(time, CYCLE))
+	if raining(time): return 0.0
+	var day := day_index(time)
+	for d in range(day, day + 3):
+		var w: Array = rain_window(d)
+		if w.is_empty(): continue
+		var start := time_at(d, int(w[0]))
+		if start > time: return start - time
+	return SECONDS_PER_DAY
 
 static func raining(time: float) -> bool:
-	return seconds_until_rain(time) == 0.0
+	var w: Array = rain_window(day_index(time))
+	if w.is_empty(): return false
+	var m := minute_of_day(time)
+	return m >= int(w[0]) and m < int(w[1])
+
+static func rain_coming(time: float) -> bool:
+	var left := seconds_until_rain(time)
+	return left > 0.0 and left <= RAIN_WARNING
 
 static func total_minutes(time: float) -> int:
 	return int(DAY_START_MINUTE + time * MINUTES_PER_SECOND)
@@ -63,6 +81,8 @@ static func is_night(time: float) -> bool:
 static func climate_kind(time: float) -> String:
 	if raining(time):
 		return "Temporal da Cheia" if season_index(time) == 0 else "Chuva rápida"
+	if rain_coming(time):
+		return "Chuva chegando..."
 	if is_night(time):
 		return "Noite na mata"
 	return "Mata úmida" if season_index(time) == 0 else "Sol da Vazante"
