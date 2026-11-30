@@ -385,6 +385,18 @@ func run() -> void:
 	Save.erase_save(1)
 	check(not Save.has_save(1), "Apagar Slot 2 limpa o registro do Cartão de Memória")
 
+	# 15. Interação real com o Pajé Raoni (abre diálogo RPG ao curar/entregar erva, oculta dica inferior e vira NPC)
+	world.actors[1].position = world.land.anchors["healer"] + Vector2(-46, 12)
+	world.farm.apply_hazard_hit(1, "Jararaca")
+	world.farm.hands[1] = "Copaíba"
+	world.hud.close_dialogue()
+	check(world.perform(1, "healer", 0) and not world.farm.is_poisoned(1), "Executar interação real com o Pajé Raoni cura veneno")
+	world.hud.refresh(world.farm, 1, "healer", "E")
+	check(world.hud.dialogue.visible and world.hud.portrait.texture == world.hud.art.textures["healer_portrait"] and not world.hud.hint.visible, "Cura do Pajé abre diálogo RPG com retrato e oculta dica inferior")
+	check(world.land.residents["healer"].flip_h, "Pajé Raoni vira o rosto em direção ao jogador à esquerda")
+	world.hud.close_dialogue()
+	check(world.land.nearest(world.land.anchors["healer"] - Vector2(0, 42), true) == "healer", "Clique sobre o corpo/rosto do Pajé seleciona o NPC")
+
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout
 	world.queue_free()

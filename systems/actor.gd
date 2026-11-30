@@ -102,7 +102,8 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 			var nat_key := "surv%d_%s_%s%d" % [char_idx, age_band, act_suf, act_frame]
 			if art.textures.has(nat_key):
 				key = nat_key
-				target_h *= (196.0 / 180.0) if age_band == "kid" else (232.0 / 216.0)
+				var idle_h := float(art.textures["surv%d_%s1" % [char_idx, age_band]].get_height())
+				target_h *= float(art.textures[nat_key].get_height()) / maxf(1.0, idle_h)
 				uses_native_action = true
 		if not uses_native_action and activity in ["pick", "seed", "harvest", "fertilize", "build"]:
 			target_h *= [1.0, 0.91, 0.84, 0.96][act_frame]
@@ -111,7 +112,8 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		var f_key := "surv%d_%s_fish%d" % [char_idx, age_band, f_frame]
 		if art.textures.has(f_key):
 			key = f_key
-			target_h *= (196.0 / 180.0) if age_band == "kid" else (232.0 / 216.0)
+			var idle_h := float(art.textures["surv%d_%s1" % [char_idx, age_band]].get_height())
+			target_h *= float(art.textures[f_key].get_height()) / maxf(1.0, idle_h)
 			last_dir = Vector2.RIGHT
 			uses_native_action = true
 
@@ -188,6 +190,14 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		cargo.position = Vector2(13.0 * ratio * dir_sign, -35.0 * ratio + figure.position.y)
 
 func get_rod_tip_world() -> Vector2:
+	if figure and figure.texture:
+		var draw_w := float(figure.texture.get_width()) * absf(figure.scale.x)
+		var draw_h := float(figure.texture.get_height()) * absf(figure.scale.y)
+		var dir_sign := -1.0 if figure.flip_h else 1.0
+		var y_frac := -0.84 if (action_time > 0.0 and activity == "fish") else (-0.78 if fishing_biting else -0.97)
+		var x_frac := 0.44 if (action_time > 0.0 and activity == "fish") else (0.46 if fishing_biting else 0.47)
+		var tip_local := Vector2(x_frac * draw_w * dir_sign, y_frac * draw_h)
+		return position + figure.position + tip_local
 	var st_idx := clampi(life_stage, 0, Survival.LIFE_SCALES.size() - 1)
 	var ratio: float = Survival.LIFE_SCALES[st_idx] / 92.0
 	var tip := Vector2(54.0, -76.0) if fishing_biting else Vector2(58.0, -78.0)

@@ -569,16 +569,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not actors.has(me): return
 		var world_mouse := get_global_mouse_position()
 		var actor_pos: Vector2 = (actors[me] as Node2D).position
+		var selected := land.nearest(world_mouse, true)
 		if hud.tool_id == 4 and farm.has_tool(4) and not land.inside_building("home", actor_pos):
+			if selected in ["healer", "elder", "hunter_npc", "craftsman"] and actor_pos.distance_to(land.anchors[selected]) <= 74.0:
+				target = selected
+				use_target()
+				return
 			var aim: Vector2 = world_mouse - actor_pos
 			if connected:
 				request_hunt.rpc_id(1, aim)
 			else:
 				perform_hunt(1, aim)
 			return
-		var selected := land.nearest(world_mouse)
 		if selected == "": return
-		var reach := 44.0 if (Survival.HERB_SPOTS.has(selected) or Survival.WOOD_SPOTS.has(selected)) else 68.0
+		var reach := 44.0 if (Survival.HERB_SPOTS.has(selected) or Survival.WOOD_SPOTS.has(selected)) else (74.0 if land.residents.has(selected) else 68.0)
 		if (selected in Layout.HOME_INDOOR) != land.inside_building("home", actor_pos): return
 		if actor_pos.distance_to(land.anchors[selected]) <= reach:
 			target = selected
@@ -755,7 +759,7 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 		if id == multiplayer.get_unique_id(): report_blocked(reason_tool)
 		elif online: report_blocked.rpc_id(id, reason_tool)
 		return false
-	var reach := 44.0 if (Survival.HERB_SPOTS.has(key) or Survival.WOOD_SPOTS.has(key)) else 68.0
+	var reach := 44.0 if (Survival.HERB_SPOTS.has(key) or Survival.WOOD_SPOTS.has(key)) else (74.0 if land.residents.has(key) else 68.0)
 	if actors[id].position.distance_to(land.anchors[key]) > reach: return false
 	var recovery := 620 if farm.sore(id) and key.begins_with("plot") else 210
 	if Time.get_ticks_msec() - int(last_actions.get(id, -1000)) < recovery: return false
@@ -838,10 +842,15 @@ func spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func feedback(id: int, key: String, message: String, kind: String) -> void:
-	if kind == "voice" and not key.is_empty():
+	if key in ["healer", "elder", "hunter_npc", "craftsman"]:
 		if actors.has(id): land.face_speaker(key, actors[id].position)
-		if multiplayer.get_unique_id() == id: hud.show_dialogue(key, message)
-		sound.play(self, land.anchors[key], kind, -15)
+		if multiplayer.get_unique_id() == id:
+			hud.show_dialogue(key, message)
+			if kind == "heal":
+				spawn_float_text(land.anchors.get(key, actors[id].position) - Vector2(0, 56), "Saúde & Vigor!", Color("#b4f09c"))
+			elif kind == "unlock":
+				spawn_float_text(land.anchors.get(key, actors[id].position) - Vector2(0, 56), "Troca concluída!", Color("#d8f59c"))
+		sound.play(self, land.anchors.get(key, camera.position), kind, -10 if kind in ["heal", "unlock"] else -15)
 		return
 	if multiplayer.get_unique_id() == id:
 		hud.status(message)
@@ -1276,5 +1285,5 @@ func update_goal(id: int) -> void:
 	var direction := point - safe
 	goal_pin.text = "◆" if direction.length() < 1.0 else ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][posmod(roundi(direction.angle() / (PI / 4.0)), 8)]
 	goal_pin.position = safe + Vector2(0, 3.0 * sin(farm.state.time * 3.0))
-	goal_pin.visible = not hud.page.visible
+	goal_pin.visible = not hud.page.visible and not hud.dialogue.visible
 	hud.destination.text = "◆  " + caption

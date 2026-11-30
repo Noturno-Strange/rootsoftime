@@ -1082,7 +1082,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 	# Indigenous Village — Pajé & Villagers
 	if target == "healer":
 		var v := ensure_peer(id)
-		if hand in HERBS:
+		if hand in HERBS or hand == "Ervas de cura":
 			discover(hand)
 			take_active_item(id)
 			state.shaman_heals = int(state.get("shaman_heals", 0)) + 1
@@ -1098,11 +1098,12 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			add_item(id, "Antídoto da floresta", false, true)
 			discover("Antídoto da floresta")
 			return "Pajé Raoni · Recebi sua %s e entreguei um Antídoto da Floresta para suas expedições!" % hand.to_lower()
-		if float(v.poison) > 0.0 or float(v.wound) > 0.0:
+		if float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp()):
 			v.poison = 0.0
 			v.wound = 0.0
-			v.hp = maxf(float(v.hp), float(max_hp()) * 0.8)
-			return "Pajé Raoni · Tratei o veneno e suas feridas. Quando puder, traga ervas da mata para a aldeia."
+			v.hp = maxf(float(v.hp), float(max_hp()) * 0.85)
+			v.stamina = maxf(float(v.stamina), float(max_stamina()) * 0.65)
+			return "Pajé Raoni · Tratei suas aflições e restaurei suas forças. Quando puder, traga ervas da mata para a aldeia."
 		return "Pajé Raoni · A floresta ensina quem sabe ouvir. Traga copaíba, andiroba, jambu ou pariri para prepararmos curas."
 
 	if target == "elder":
@@ -1497,9 +1498,9 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 			return "Assar %s → %s" % [hand.to_lower(), str(recipes["campfire"][hand][0])]
 		return "Aquecer-se e recuperar fôlego na fogueira (%d s de brasa)" % ceili(float(state.campfires[target].fuel))
 	if target == "healer":
-		if hand in HERBS:
+		if hand in HERBS or hand == "Ervas de cura":
 			return "Entregar %s ao Pajé Raoni (cura completa / antídoto)" % hand.to_lower()
-		if is_poisoned(id) or is_wounded(id):
+		if is_poisoned(id) or is_wounded(id) or float(ensure_peer(id).hp) < float(max_hp()):
 			return "Pedir tratamento urgente ao Pajé Raoni"
 		return "Conversar com o Pajé Raoni"
 	if target == "elder": return "Ouvir conselhos da Anciã Yara"

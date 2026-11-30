@@ -468,7 +468,7 @@ func _build_igarape() -> void:
 	display.add_child(stream_pt)
 	visuals["stream_water"] = stream_pt
 	anchors["stream_water"] = stream_pt.position
-	place("granite", Vector2(2028, 1314), 36, 12)
+	place("granite", Vector2(1982, 1296), 36, 12)
 
 	pier_line = Line2D.new()
 	pier_line.width = 1.6
@@ -610,8 +610,8 @@ static func compute_plot_position(index: int) -> Vector2:
 	var row := index / 4
 	return Vector2(458.0 + col * PLOT_STEP.x, 646.0 + row * PLOT_STEP.y)
 
-func nearest(pos: Vector2) -> String:
-	var best := 68.0
+func nearest(pos: Vector2, cursor: bool = false) -> String:
+	var best := 76.0 if cursor else 68.0
 	var target := ""
 	for key: String in anchors:
 		if key in HOME_INDOOR and not inside_building("home", pos): continue
@@ -621,6 +621,8 @@ func nearest(pos: Vector2) -> String:
 			if pidx < 0 or pidx >= plot_bases.size() or not plot_bases[pidx].visible:
 				continue
 		var dist := pos.distance_to(anchors[key])
+		if cursor and residents.has(key):
+			dist = minf(dist, pos.distance_to(anchors[key] - Vector2(0, 42)))
 		if (herbs_visuals.has(key) or wood_visuals.has(key)) and dist > 44.0: continue
 		if dist < best:
 			best = dist

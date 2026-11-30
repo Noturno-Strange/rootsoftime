@@ -60,17 +60,17 @@ func run() -> void:
 		fail("discover forest book")
 	await snap("interior")
 
-	# 4. Aldeia indígena e tratamento / conversa com o Pajé Raoni
+	# 4. Aldeia indígena e tratamento / conversa real com o Pajé Raoni
 	survivor.position = world.land.anchors["healer"] + Vector2(-46, 12)
 	world.farm.apply_hazard_hit(1, "Jararaca")
+	world.farm.hands[1] = "Copaíba"
 	world.camera.reset_smoothing()
 	await create_timer(0.3).timeout
-	world.hud.show_dialogue("healer", "Pajé Raoni · Traga copaíba e andiroba da mata para curarmos a peçonha da jararaca.")
+	if not world.perform(1, "healer", 0) or world.farm.is_poisoned(1) or not world.hud.dialogue.visible:
+		fail("shaman cure")
+	await create_timer(0.1).timeout
 	await snap("conversa")
 	world.hud.close_dialogue()
-	world.farm.hands[1] = "Copaíba"
-	if not world.perform(1, "healer", 0) or world.farm.is_poisoned(1):
-		fail("shaman cure")
 
 	# 5. Construir ferramentas (Vara + Arco Indígena), testar pesca segurando vara e disparo com flecha
 	for _step in range(4):

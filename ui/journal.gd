@@ -1085,7 +1085,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var needed: int = -1 if is_building_station else survival.required_tool(target)
 	if not passive and not applying_fertilizer and needed >= 0 and needed != tool_id and survival.has_tool(needed):
 		hint.text = "[%d / Roda] Equipar %s · %s" % [needed + 1, TOOL_NAMES[needed], survival.prompt(me, target, tool_id, seed_id)]
-	hint.visible = not hint.text.is_empty()
+	hint.visible = not hint.text.is_empty() and not dialogue.visible
 
 	task_detail.text = ""
 	if s.jobs.has(target):
@@ -1095,7 +1095,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			task_detail.text = "%s · %s para qualidade Especial ★ (%d s)" % [job.product, "puxe agora" if target == "pier" else "vire/mexa agora", left]
 		else:
 			task_detail.text = ("%s · %d s" % [job.product, left]) if left > 0 else ("%s pronto para retirar" % job.product)
-	task_detail.visible = task_detail.text != ""
+	task_detail.visible = task_detail.text != "" and not dialogue.visible
 
 	if Time.get_ticks_msec() > message_until:
 		news.text = ""
