@@ -155,10 +155,17 @@ func run() -> void:
 			run_probe.appearance = ap_run
 			run_probe.life_stage = ls_run
 			var seen_run := false
-			for _rs in range(4):
+			var run_scales: Array[float] = []
+			for _rs in range(8):
 				run_probe.pose(Vector2(240, 0), 0.12, "")
-				if "_run" in run_probe.facing_key: seen_run = true
-			check(seen_run and run_probe.facing_key.begins_with("surv%d_" % ap_run), "Corrida com passada ativa para sobrevivente %d fase %d (%s)" % [ap_run, ls_run, run_probe.facing_key])
+				if "_run" in run_probe.facing_key:
+					seen_run = true
+					run_scales.append(run_probe.figure.scale.x)
+			var scale_stable := not run_scales.is_empty()
+			for sc: float in run_scales:
+				if absf(sc - run_scales[0]) > 0.01:
+					scale_stable = false
+			check(seen_run and scale_stable and run_probe.facing_key.begins_with("surv%d_" % ap_run), "Corrida com passada ativa e escala uniforme para sobrevivente %d fase %d (%s)" % [ap_run, ls_run, run_probe.facing_key])
 			run_probe.activity = "hunt"
 			run_probe.action_duration = 0.5
 			run_probe.action_time = 0.35
@@ -468,7 +475,27 @@ func run() -> void:
 		var eh: Vector2 = ent.home
 		if eh.x >= 6000.0 and eh.x < 9600.0: has_varzea_fauna = true
 		elif eh.x >= 9600.0: has_costa_fauna = true
-	check(has_varzea_fauna and has_costa_fauna and world.wildlife.flying_birds.size() >= 6, "Fauna nativa, aves e borboletas presentes em todas as 3 zonas")
+	check(has_varzea_fauna and has_costa_fauna, "Fauna nativa pintada à mão presente em todas as 3 zonas")
+
+	# 17. Histerese da corrida sem tremor ao esgotar vigor segurando Shift
+	world.farm.ensure_peer(1).stamina = 3.0
+	world.directions[1] = Vector2.RIGHT * 1.55
+	world.sprint_exhausted.erase(1)
+	var sprint_toggles := 0
+	var prev_sprint := false
+	for fi in range(30):
+		var v_chk: Dictionary = world.farm.ensure_peer(1)
+		if float(v_chk.stamina) <= 2.0: world.sprint_exhausted[1] = true
+		elif bool(world.sprint_exhausted.get(1, false)) and float(v_chk.stamina) >= 18.0: world.sprint_exhausted[1] = false
+		var active_now := not bool(world.sprint_exhausted.get(1, false)) and float(v_chk.stamina) > 2.0
+		if fi > 0 and active_now != prev_sprint: sprint_toggles += 1
+		prev_sprint = active_now
+		if active_now:
+			v_chk.stamina = maxf(0.0, float(v_chk.stamina) - 0.1 * 7.5)
+			world.farm.tick(0.1, [], true, [1])
+		else:
+			world.farm.tick(0.1, [], true, [])
+	check(sprint_toggles <= 1 and bool(world.sprint_exhausted.get(1, false)), "Histerese trava corrida na fadiga sem oscilar andar/correr (%d trocas)" % sprint_toggles)
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

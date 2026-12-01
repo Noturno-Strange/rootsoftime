@@ -23,6 +23,7 @@ var sleeping := false
 var sleep_time := 0.0
 var held := ""
 var facing_key := ""
+var idle_time := 0.0
 
 func setup(atlas: RefCounted) -> void:
 	art = atlas
@@ -73,8 +74,11 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	var moving := speed_len > 5.0
 	var sprinting := speed_len > 185.0
 	if moving:
+		idle_time = 0.0
 		last_dir = motion.normalized()
-		step += delta * speed_len * (0.044 if sprinting else 0.058)
+		step += delta * speed_len * (0.036 if sprinting else 0.048)
+	else:
+		idle_time += delta
 
 	if shadow_sprite and shadow_sprite.texture:
 		shadow_sprite.scale = Vector2(36.0 * ratio, 12.0 * ratio) / shadow_sprite.texture.get_size()
@@ -86,7 +90,10 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	var key := "surv%d_%s%d" % [char_idx, age_band, frame_idx]
 	if use_run:
 		key = run_key
-		target_h *= 1.03 if age_band == "kid" else 1.02
+		var run_ref_key := "surv%d_%s_run0" % [char_idx, age_band]
+		if art.textures.has(run_ref_key):
+			var run_ref_h := float(art.textures[run_ref_key].get_height())
+			target_h *= float(art.textures[key].get_height()) / maxf(1.0, run_ref_h)
 
 	var acting := action_time > 0.0
 	var act_t := 0.0
@@ -117,9 +124,13 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 			last_dir = Vector2.RIGHT
 			uses_native_action = true
 
-	if figure.centered or facing_key != key or not is_equal_approx(figure.scale.y * figure.texture.get_height(), target_h):
+	if figure.centered or facing_key != key or not is_equal_approx(figure.scale.x * figure.texture.get_height(), target_h):
 		art.paint(figure, key, target_h)
 		facing_key = key
+
+	var breath_mult := 1.0 + (0.008 * sin(idle_time * 2.5) if (not moving and action_time <= 0.0 and not fishing_active) else 0.0)
+	var base_scale_y := target_h / maxf(1.0, float(figure.texture.get_height()))
+	figure.scale = Vector2(base_scale_y, base_scale_y * breath_mult)
 
 	var base_mod := Color.WHITE
 	if st_idx == 3:
@@ -132,9 +143,9 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 
 	figure.flip_h = last_dir.x < -0.12
 	var dir_sign := -1.0 if figure.flip_h else 1.0
-	var bounce := 2.2 if sprinting else 1.3
+	var bounce := 0.7 if sprinting else 0.4
 	var fish_tug := sin(float(Time.get_ticks_msec()) * 0.014) * 1.2 if (fishing_active and fishing_biting and not moving) else 0.0
-	figure.position = Vector2(0.0, (-absf(sin(step)) * bounce if moving else 0.0) + fish_tug)
+	figure.position = Vector2(0.0, (-absf(sin(step * PI * 0.5)) * bounce if moving else 0.0) + fish_tug)
 
 	if acting and not uses_native_action:
 		var lean_amp := 0.09 if activity in ["build", "pour", "fish", "hunt"] else 0.06

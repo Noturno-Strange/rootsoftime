@@ -26,6 +26,7 @@ var paths := preload("res://systems/paths.gd").new()
 
 var actors: Dictionary = {}
 var directions: Dictionary = {}
+var sprint_exhausted: Dictionary = {}
 var destinations: Dictionary = {}
 var chat_times: Dictionary = {}
 var chat_history := PackedStringArray()
@@ -51,6 +52,7 @@ var birds := 2.0
 var crackle_timer := 1.2
 var rain_warned_day := -1
 var sleeping_busy := false
+var door_busy := false
 var placement_active := false
 var placement_kind := "campfire"
 var placement_pos := Vector2.ZERO
@@ -112,10 +114,10 @@ func _ready() -> void:
 
 	hud.base.add_child(goal_pin)
 	goal_pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	goal_pin.add_theme_font_size_override("font_size", 28)
-	goal_pin.add_theme_color_override("font_color", Color("#ffda67"))
+	goal_pin.add_theme_font_size_override("font_size", 21)
+	goal_pin.add_theme_color_override("font_color", Color("#f5d46e", 0.85))
 	goal_pin.add_theme_color_override("font_outline_color", Color("#2a1b10"))
-	goal_pin.add_theme_constant_override("outline_size", 6)
+	goal_pin.add_theme_constant_override("outline_size", 4)
 
 	land.soil_layer.add_child(highlight)
 	highlight.width = 2.5
@@ -336,6 +338,7 @@ func remove_actor(id: int) -> void:
 		actors[id].queue_free()
 		actors.erase(id)
 	directions.erase(id)
+	sprint_exhausted.erase(id)
 	destinations.erase(id)
 	last_actions.erase(id)
 
@@ -981,6 +984,43 @@ func perform_zone_travel(id: int, exit_key: String) -> void:
 	elif online:
 		feedback.rpc_id(id, exit_key, "Região: %s" % zname, "discover")
 
+func _cross_cabin_door(peer: int, dest: Vector2) -> void:
+	if not actors.has(peer): return
+	if test_mode or DisplayServer.get_name() == "headless" or peer != multiplayer.get_unique_id():
+		actors[peer].position = dest
+		sound.play(self, dest, "wood", -14)
+		return
+	if door_busy: return
+	door_busy = true
+	sound.play(self, dest, "wood", -12)
+	await hud.fade_sleep(0.75, 0.14).finished
+	if actors.has(peer):
+		actors[peer].position = dest
+		actors[peer].velocity = Vector2.ZERO
+	await hud.fade_sleep(0.0, 0.16).finished
+	door_busy = false
+
+func _spawn_foot_dust(pos: Vector2) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var puff := CPUParticles2D.new()
+	puff.position = pos + Vector2(0, 2)
+	puff.one_shot = true
+	puff.amount = 4
+	puff.lifetime = 0.35
+	puff.explosiveness = 0.90
+	puff.direction = Vector2(0, -1)
+	puff.spread = 55.0
+	puff.gravity = Vector2(0, 12)
+	puff.initial_velocity_min = 8.0
+	puff.initial_velocity_max = 18.0
+	puff.scale_amount_min = 2.0
+	puff.scale_amount_max = 3.5
+	puff.color = Color("#b59870", 0.42)
+	puff.z_index = 18
+	add_child(puff)
+	puff.finished.connect(puff.queue_free)
+	puff.emitting = true
+
 func play_zone_transition(exit_key: String) -> void:
 	if sleeping_busy or not Layout.ZONE_EXITS.has(exit_key): return
 	sleeping_busy = true
@@ -1368,6 +1408,7 @@ func _physics_process(dt: float) -> void:
 	else:
 		directions[1] = dir
 		var warm_peers: Array = []
+		var sprinting_peers: Array = []
 		for peer: int in actors:
 			var avatar: Actor = actors[peer]
 			avatar.life_stage = farm.life_stage()
@@ -1379,21 +1420,28 @@ func _physics_process(dt: float) -> void:
 			var intent: Vector2 = directions.get(peer, Vector2.ZERO)
 			var v_peer := farm.ensure_peer(peer)
 			if intent.length() > 1.1:
-				if float(v_peer.stamina) > 4.0:
+				if float(v_peer.stamina) <= 2.0:
+					sprint_exhausted[peer] = true
+				elif bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) >= 18.0:
+					sprint_exhausted[peer] = false
+				if not bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) > 2.0:
 					v_peer.stamina = maxf(0.0, float(v_peer.stamina) - dt * 7.5)
+					sprinting_peers.append(peer)
 				else:
 					intent = intent.normalized()
+			elif bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) >= 18.0:
+				sprint_exhausted[peer] = false
 			var base_spd := 162.0 if farm.life_stage() <= 1 else (156.0 if farm.life_stage() == 2 else 146.0)
 			if avatar.poisoned or avatar.wounded:
 				base_spd *= 0.84
-			avatar.velocity = intent * base_spd
+			avatar.velocity = avatar.velocity.lerp(intent * base_spd, clampf(dt * 18.0, 0.0, 1.0))
 			avatar.move_and_slide()
 
 			var was_in := land.inside_building("home", avatar.position)
 			if not was_in and absf(avatar.position.x - (Layout.SITES.home[0].x + float(land.doorways.home))) < 34.0 and avatar.position.y < Layout.SITES.home[0].y + 2.0 and avatar.position.y > Layout.SITES.home[0].y - 46.0:
-				avatar.position = Layout.HOME_ENTRY
+				_cross_cabin_door(peer, Layout.HOME_ENTRY)
 			elif was_in and avatar.position.y > 790.0 and absf(avatar.position.x - Layout.HOME_ROOM_ORIGIN.x) < 42.0:
-				avatar.position = Layout.HOME_PORCH
+				_cross_cabin_door(peer, Layout.HOME_PORCH)
 			var clamp_box: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", avatar.position) else land.zone_bounds(avatar.position)
 			avatar.position = avatar.position.clamp(clamp_box.position, clamp_box.end)
 			avatar.fishing_active = farm.state.jobs.has("pier") and land.anchors.has("pier") and avatar.position.distance_to(land.anchors["pier"]) < 72.0
@@ -1404,7 +1452,7 @@ func _physics_process(dt: float) -> void:
 				warm_peers.append(peer)
 
 		if online or not (sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible or hud.station_page.visible or hud.workshop_page.visible):
-			var faint_events: Array = farm.tick(dt, warm_peers)
+			var faint_events: Array = farm.tick(dt, warm_peers, true, sprinting_peers)
 			for fev: Dictionary in faint_events:
 				dirty = true
 				var fvictim: int = int(fev.peer)
@@ -1454,6 +1502,8 @@ func _physics_process(dt: float) -> void:
 	if foot_distance > 43.0:
 		foot_distance = 0.0
 		sound.play(self, viewer, "step", -14)
+		if actors[id].velocity.length() > 180.0 and land.zone_for_point(viewer) != "home":
+			_spawn_foot_dust(viewer)
 
 	var cur_zone := land.zone_for_point(viewer)
 	var in_home := cur_zone == "home"

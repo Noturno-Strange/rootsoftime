@@ -948,7 +948,7 @@ func plot_growth_stage(p: Dictionary) -> int:
 	if progress < 0.67: return 2
 	return 3
 
-func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true) -> Array:
+func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true, sprinting_peers: Array = []) -> Array:
 	var events: Array = []
 	var prev_day := int(state.get("last_day", Weather.day_index(state.time)))
 	var raining_now := Weather.raining(state.time)
@@ -998,8 +998,10 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true) -> Arr
 		v.hunger = maxf(0.0, float(v.hunger) - metab_dt * hunger_rate)
 		v["thirst"] = maxf(12.0, float(v.get("thirst", 85.0)) - metab_dt * 0.16)
 		var near_fire: bool = warm_peers.has(pid)
-		var stam_regen := (5.5 if near_fire else 2.2) * (0.5 if float(v.wound) > 0.0 else 1.0)
-		v.stamina = minf(float(max_stamina()), float(v.stamina) + metab_dt * stam_regen)
+		var is_sprinting: bool = sprinting_peers.has(pid) or sprinting_peers.has(int(pid))
+		if not is_sprinting:
+			var stam_regen := (5.5 if near_fire else 2.2) * (0.5 if float(v.wound) > 0.0 else 1.0)
+			v.stamina = minf(float(max_stamina()), float(v.stamina) + metab_dt * stam_regen)
 		if float(v.poison) > 0.0:
 			var pd := minf(float(v.poison), metab_dt * 1.2)
 			v.poison = maxf(0.0, float(v.poison) - pd)

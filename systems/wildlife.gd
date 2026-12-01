@@ -102,81 +102,28 @@ func build(display: Node2D, art: RefCounted) -> void:
 		alert_badges[cfg.id] = badge
 
 func _build_ambient_life() -> void:
-	var bird_cfgs := [
-		{"origin": Vector2(540, 480), "rx": 360.0, "ry": 210.0, "speed": 0.42, "phase": 0.2, "color": Color("#d93829"), "accent": Color("#f5c23b")}, # Arara vermelha (Zona 1 clareira)
-		{"origin": Vector2(1580, 920), "rx": 480.0, "ry": 260.0, "speed": 0.36, "phase": 1.8, "color": Color("#2a7fd4"), "accent": Color("#ffd34d")}, # Arara azul (Zona 1 mata)
-		{"origin": Vector2(2360, 1180), "rx": 240.0, "ry": 310.0, "speed": 0.34, "phase": 2.9, "color": Color("#f4f6f0"), "accent": Color("#f0ba54")}, # Garça branca (Igarapé)
-		{"origin": Vector2(6980, 740), "rx": 420.0, "ry": 250.0, "speed": 0.40, "phase": 0.9, "color": Color("#2a7fd4"), "accent": Color("#ffd34d")}, # Arara (Zona 2)
-		{"origin": Vector2(7860, 880), "rx": 260.0, "ry": 340.0, "speed": 0.35, "phase": 3.4, "color": Color("#f4f6f0"), "accent": Color("#f0ba54")}, # Garça (Riacho Zona 2)
-		{"origin": Vector2(10280, 720), "rx": 320.0, "ry": 220.0, "speed": 0.38, "phase": 1.3, "color": Color("#d93829"), "accent": Color("#f5c23b")}, # Arara (Zona 3)
-		{"origin": Vector2(10780, 760), "rx": 220.0, "ry": 280.0, "speed": 0.32, "phase": 4.1, "color": Color("#f4f6f0"), "accent": Color("#f0ba54")}  # Garça (Foz Zona 3)
-	]
-	for bcfg: Dictionary in bird_cfgs:
-		var root := Node2D.new()
-		ambient_layer.add_child(root)
-		var gshadow := Polygon2D.new()
-		gshadow.polygon = PackedVector2Array([Vector2(-9, 0), Vector2(0, -3.5), Vector2(9, 0), Vector2(0, 3.5)])
-		gshadow.color = Color(0.08, 0.12, 0.06, 0.28)
-		gshadow.position = Vector2(12, 74)
-		root.add_child(gshadow)
-		var bird_body := Node2D.new()
-		root.add_child(bird_body)
-		var w_l := Polygon2D.new()
-		w_l.polygon = PackedVector2Array([Vector2(0, -2), Vector2(-14, -7), Vector2(-17, -1), Vector2(-3, 2)])
-		w_l.color = bcfg.color
-		bird_body.add_child(w_l)
-		var w_r := Polygon2D.new()
-		w_r.polygon = PackedVector2Array([Vector2(0, -2), Vector2(14, -7), Vector2(17, -1), Vector2(3, 2)])
-		w_r.color = bcfg.color
-		bird_body.add_child(w_r)
-		var torso := Polygon2D.new()
-		torso.polygon = PackedVector2Array([Vector2(-3, -6), Vector2(3, -6), Vector2(4, 2), Vector2(0, 9), Vector2(-4, 2)])
-		torso.color = bcfg.accent
-		bird_body.add_child(torso)
-		flying_birds.append({"cfg": bcfg, "root": root, "body": bird_body, "wl": w_l, "wr": w_r, "last_pos": bcfg.origin})
+	for mote_pos: Vector2 in [
+		Vector2(450, 500), Vector2(1280, 820), Vector2(2150, 520),
+		Vector2(6980, 740), Vector2(7420, 1080), Vector2(10280, 720)
+	]:
+		var motes := CPUParticles2D.new()
+		motes.position = mote_pos
+		motes.amount = 10
+		motes.lifetime = 4.2
+		motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		motes.emission_rect_extents = Vector2(260, 160)
+		motes.direction = Vector2(0.4, -0.6)
+		motes.spread = 45.0
+		motes.gravity = Vector2(0, -3)
+		motes.initial_velocity_min = 4.0
+		motes.initial_velocity_max = 11.0
+		motes.scale_amount_min = 1.2
+		motes.scale_amount_max = 2.4
+		motes.color = Color("#fff3b0", 0.34)
+		ambient_layer.add_child(motes)
 
-	var fly_spots := [
-		Vector2(480, 520), Vector2(720, 495), Vector2(1980, 1240), Vector2(2180, 590),
-		Vector2(6620, 590), Vector2(7150, 740), Vector2(7460, 440), Vector2(7680, 1020),
-		Vector2(10180, 620), Vector2(10460, 780)
-	]
-	var fly_colors := [Color("#40c4ff"), Color("#ffe066"), Color("#ff9c54"), Color("#8ef59a")]
-	for fi in range(fly_spots.size()):
-		var bf := Node2D.new()
-		bf.position = fly_spots[fi]
-		ambient_layer.add_child(bf)
-		var wing_l := Polygon2D.new()
-		wing_l.polygon = PackedVector2Array([Vector2(0, 0), Vector2(-5.5, -3.5), Vector2(-4.5, 3.0)])
-		wing_l.color = fly_colors[fi % fly_colors.size()]
-		bf.add_child(wing_l)
-		var wing_r := Polygon2D.new()
-		wing_r.polygon = PackedVector2Array([Vector2(0, 0), Vector2(5.5, -3.5), Vector2(4.5, 3.0)])
-		wing_r.color = fly_colors[fi % fly_colors.size()]
-		bf.add_child(wing_r)
-		butterflies.append({"node": bf, "wl": wing_l, "wr": wing_r, "home": fly_spots[fi], "phase": float(fi) * 1.17})
-
-func tick_ambient(_dt: float, now: float) -> void:
-	for b: Dictionary in flying_birds:
-		var cfg: Dictionary = b.cfg
-		var th := now * float(cfg.speed) + float(cfg.phase)
-		var npos: Vector2 = cfg.origin + Vector2(cos(th) * float(cfg.rx), sin(th * 1.35) * float(cfg.ry))
-		var vel := npos - Vector2(b.last_pos)
-		b.last_pos = npos
-		var root: Node2D = b.root
-		root.position = npos
-		var body: Node2D = b.body
-		if vel.length() > 0.05:
-			body.rotation = vel.angle() + PI * 0.5
-		var flap := sin(now * 9.5 + float(cfg.phase))
-		(b.wl as Polygon2D).scale.x = 0.65 + 0.45 * flap
-		(b.wr as Polygon2D).scale.x = 0.65 + 0.45 * flap
-	for f: Dictionary in butterflies:
-		var ph := now * 1.6 + float(f.phase)
-		var fnode: Node2D = f.node
-		fnode.position = Vector2(f.home) + Vector2(cos(ph) * 34.0 + sin(ph * 2.1) * 12.0, sin(ph * 1.4) * 22.0 - 12.0)
-		var flutter := 0.35 + 0.65 * absf(sin(now * 13.0 + float(f.phase)))
-		(f.wl as Polygon2D).scale.x = flutter
-		(f.wr as Polygon2D).scale.x = flutter
+func tick_ambient(_dt: float, _now: float) -> void:
+	pass
 
 func _in_safe_zone(pt: Vector2, survival: RefCounted, anchors: Dictionary) -> bool:
 	for sz: Array in SAFE_ZONES:

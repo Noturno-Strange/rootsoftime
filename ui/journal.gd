@@ -372,14 +372,14 @@ func _ready() -> void:
 
 	var status_card := PanelContainer.new()
 	var goal_sb := StyleBoxFlat.new()
-	goal_sb.bg_color = Color("#182118", 0.80)
-	goal_sb.border_color = Color("#6e5b3b")
-	goal_sb.set_border_width_all(1)
-	goal_sb.set_corner_radius_all(6)
-	goal_sb.content_margin_left = 9
-	goal_sb.content_margin_right = 9
-	goal_sb.content_margin_top = 5
-	goal_sb.content_margin_bottom = 5
+	goal_sb.bg_color = Color("#211a12", 0.88)
+	goal_sb.border_color = Color("#8e6c3f")
+	goal_sb.set_border_width_all(2)
+	goal_sb.set_corner_radius_all(7)
+	goal_sb.content_margin_left = 10
+	goal_sb.content_margin_right = 10
+	goal_sb.content_margin_top = 6
+	goal_sb.content_margin_bottom = 6
 	status_card.add_theme_stylebox_override("panel", goal_sb)
 	vitals_hud.add_child(status_card)
 	var status_col := VBoxContainer.new()
@@ -815,7 +815,8 @@ func _build_forest_book() -> void:
 	key_button = button(audio, "Tecla de interação", func() -> void: remap_requested.emit())
 
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 6)
+	actions.add_theme_constant_override("separation", 10)
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	layout.add_child(actions)
 	button(actions, "Continuar", toggle)
 	button(actions, "Salvar", func() -> void: manual_save_requested.emit())
@@ -824,6 +825,7 @@ func _build_forest_book() -> void:
 	button(actions, "Sair", exit_game)
 
 	style_notebook()
+	_style_book_actions(actions)
 	page.hide()
 	build_storage(binding)
 	build_seed_page(binding)
@@ -1687,6 +1689,23 @@ func recipe_steps(product: String) -> PackedStringArray:
 		var mv: Array = Survival.MEAL_VALUES[product]
 		lines.append("Nutrição +%d · Vigor +%d · Saúde +%d" % [mv[0], mv[1], mv[2]])
 	return lines
+
+func _style_book_actions(actions: HBoxContainer) -> void:
+	var norm := _inv_slot_style(Color("#4a3520"), Color("#9c7844"), 2)
+	for side in [SIDE_LEFT, SIDE_RIGHT]: norm.set_content_margin(side, 14)
+	for side in [SIDE_TOP, SIDE_BOTTOM]: norm.set_content_margin(side, 6)
+	var hov := _inv_slot_style(Color("#63482b"), Color("#d4ad64"), 2)
+	for side in [SIDE_LEFT, SIDE_RIGHT]: hov.set_content_margin(side, 14)
+	for side in [SIDE_TOP, SIDE_BOTTOM]: hov.set_content_margin(side, 6)
+	for entry in actions.get_children():
+		if not entry is Button: continue
+		var b := entry as Button
+		b.add_theme_stylebox_override("normal", norm)
+		b.add_theme_stylebox_override("hover", hov)
+		b.add_theme_stylebox_override("pressed", hov)
+		b.add_theme_stylebox_override("focus", hov)
+		for st in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+			b.add_theme_color_override(st, Color("#f5e6c4"))
 
 func style_notebook_node(container: Node) -> void:
 	var face := FontVariation.new()

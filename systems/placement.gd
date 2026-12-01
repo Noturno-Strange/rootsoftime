@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Survival = preload("res://systems/survival.gd")
+const WIND_SHADER = preload("res://systems/wind_sway.gdshader")
 const HOME_INDOOR := ["stove", "table", "bed", "forest_book"]
 const HOME_ROOM_ORIGIN := Vector2(4600, 820)
 const HOME_ENTRY := Vector2(4600, 768)
@@ -88,6 +89,7 @@ var wood_visuals: Dictionary = {}
 var wood_shadows: Dictionary = {}
 var campfire_glows: Dictionary = {}
 var campfire_flames: Dictionary = {}
+var campfire_smoke: Dictionary = {}
 var campfire_markers: Dictionary = {}
 var campfire_sticks: Dictionary = {}
 var campfire_live_flames: Dictionary = {}
@@ -174,11 +176,21 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 		sh.name = "Shadow"
 		if is_tree or is_bush:
 			sh.modulate = Color(0.22, 0.26, 0.14, 0.58)
+		elif site_key == "table":
+			sh.modulate = Color(0.05, 0.03, 0.01, 0.85)
 		node.add_child(sh)
 	var illustration: Sprite2D = art.sprite(key, height)
 	illustration.name = "Illustration"
 	if is_tree or is_bush:
 		illustration.modulate = Color(0.95, 0.98, 0.93)
+	if key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree", "tropical_bush_1", "tropical_bush_2", "heliconia_clump", "coconut_palm"]:
+		var wmat := ShaderMaterial.new()
+		wmat.shader = WIND_SHADER
+		wmat.set_shader_parameter("amplitude", 2.2 if is_tree else 1.3)
+		wmat.set_shader_parameter("speed", 1.55 if is_tree else 1.85)
+		wmat.set_shader_parameter("phase_offset", fmod(pos.x * 0.017 + pos.y * 0.011, TAU))
+		wmat.set_shader_parameter("sprite_h", float(tex.get_height()))
+		illustration.material = wmat
 	node.add_child(illustration)
 	if is_tree and art.textures.has("grass_tuft"):
 		var tuft: Sprite2D = art.sprite("grass_tuft", maxf(18.0, height * 0.12))
@@ -464,7 +476,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	_build_varzea_zone()
 	_build_costa_zone()
 	_build_station_spots()
-	_build_wildflowers()
 
 func _add_gather_site(key: String, sprite_key: String, pos: Vector2, height: float, solid: float = 10.0) -> void:
 	visuals[key] = place(sprite_key, pos, height, solid, key)
@@ -477,7 +488,7 @@ func _build_station_spots() -> void:
 		pad.texture = _make_moss_texture()
 		pad.position = pos + Vector2(0, 4)
 		pad.scale = Vector2(1.25, 0.72)
-		pad.modulate = Color(0.92, 0.90, 0.80, 0.65)
+		pad.modulate = Color(0.92, 0.90, 0.80, 0.45)
 		soil_layer.add_child(pad)
 
 		var marker := Node2D.new()
@@ -495,52 +506,6 @@ func _build_station_spots() -> void:
 				marker.add_child(tuft)
 		station_spot_markers[sk] = marker
 		anchors[sk] = pos + Vector2(0, 12)
-
-func _place_wildflower_cluster(pos: Vector2, palette_idx: int) -> void:
-	var palettes := [
-		[Color("#f5da5b"), Color("#fff3b8")],
-		[Color("#f7f0de"), Color("#ffe699")],
-		[Color("#e8714a"), Color("#ffbe78")],
-		[Color("#c98ee6"), Color("#f0d8ff")]
-	]
-	var pal: Array = palettes[posmod(palette_idx, palettes.size())]
-	var cl := Node2D.new()
-	cl.position = pos
-	soil_layer.add_child(cl)
-	if art.textures.has("grass_tuft"):
-		var tuft: Sprite2D = art.sprite("grass_tuft", 16.0 + float(palette_idx % 3) * 3.0)
-		tuft.modulate = Color(0.88, 0.95, 0.84, 0.88)
-		cl.add_child(tuft)
-	var offsets := [Vector2(-7, -4), Vector2(0, -7), Vector2(7, -3), Vector2(-3, -1), Vector2(5, -6)]
-	for fi in range(offsets.size()):
-		var petal := Polygon2D.new()
-		petal.polygon = PackedVector2Array([Vector2(-2.2, 0), Vector2(0, -2.0), Vector2(2.2, 0), Vector2(0, 1.8)])
-		petal.color = pal[fi % pal.size()]
-		petal.position = offsets[fi]
-		cl.add_child(petal)
-
-func _build_wildflowers() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4096
-	for _i in range(44):
-		var p := Vector2(rng.randf_range(120.0, 2720.0), rng.randf_range(210.0, 2060.0))
-		if _in_river(p, 26.0) or _dist_to_trails(p) < 34.0: continue
-		if Rect2(220, 260, 320, 260).has_point(p): continue
-		_place_wildflower_cluster(p, _i)
-	var vo := ZONE_RECTS["varzea"].position
-	for _j in range(48):
-		var vp := vo + Vector2(rng.randf_range(140.0, 1920.0), rng.randf_range(150.0, 1660.0))
-		var too_close := false
-		for sk: String in STATION_BUILD_SPOTS:
-			if vp.distance_to(STATION_BUILD_SPOTS[sk]) < 56.0:
-				too_close = true
-				break
-		if too_close: continue
-		_place_wildflower_cluster(vp, _j + 1)
-	var co := ZONE_RECTS["costa"].position
-	for _k in range(28):
-		var cp := co + Vector2(rng.randf_range(140.0, 1340.0), rng.randf_range(140.0, 1320.0))
-		_place_wildflower_cluster(cp, _k + 2)
 
 func _build_varzea_zone() -> void:
 	var vo := ZONE_RECTS["varzea"].position  # (6000, 0)
@@ -756,6 +721,23 @@ func _is_clear_for_scenery(pos: Vector2, min_anchor_dist: float = 68.0, min_trai
 	if _dist_to_trails(pos) < min_trail_dist: return false
 	return true
 
+func _add_campfire_smoke(fire_node: Node2D, lit_now: bool) -> CPUParticles2D:
+	var smoke := CPUParticles2D.new()
+	smoke.position = Vector2(0, -34)
+	smoke.amount = 6
+	smoke.lifetime = 1.65
+	smoke.direction = Vector2(0.15, -1.0)
+	smoke.spread = 18.0
+	smoke.gravity = Vector2(2, -16)
+	smoke.initial_velocity_min = 10.0
+	smoke.initial_velocity_max = 18.0
+	smoke.scale_amount_min = 3.5
+	smoke.scale_amount_max = 6.5
+	smoke.color = Color(0.84, 0.80, 0.74, 0.24)
+	smoke.emitting = lit_now
+	fire_node.add_child(smoke)
+	return smoke
+
 func _build_indigenous_village() -> void:
 	for hut_cfg: Array in [
 		["village_hut", Vector2(2105, 360), 178, 78],
@@ -786,6 +768,7 @@ func _build_indigenous_village() -> void:
 	vsparks.scale_amount_max = 2.8
 	vsparks.color = Color("#ffb347")
 	village_fire.add_child(vsparks)
+	_add_campfire_smoke(village_fire, true)
 
 	# Bancos de tronco ao redor da fogueira, totem cerimonial, cerâmicas e canto artesanal da aldeia
 	place("village_log_bench_ew", Vector2(2195, 496), 34, 0)
@@ -994,11 +977,14 @@ func _build_biodiversity() -> void:
 
 	# Árvores de mata fechada enquadrando todas as clareiras, trilhas e margens (sem cobrir estradas nem pontos focais)
 	var placed_trees: Array[Vector2] = []
+	var last_sp := ""
 	for gy in range(290, 2060, 138):
 		for gx in range(175, 2760, 152):
 			var cand := Vector2(float(gx) + rng.randf_range(-46.0, 46.0), float(gy) + rng.randf_range(-42.0, 42.0))
 			if not _is_clear_for_scenery(cand, 78.0, 82.0): continue
-			if _dist_to_trails(cand + Vector2(0, -56.0)) < 64.0: continue
+			if _dist_to_trails(cand + Vector2(0, -56.0)) < 68.0: continue
+			if _dist_to_trails(cand + Vector2(0, -110.0)) < 76.0: continue
+			if _dist_to_trails(cand + Vector2(0, -165.0)) < 62.0: continue
 			# Manter linha visual livre logo abaixo das frentes de casa/fogueira/aldeia/pier
 			if Rect2(260, 430, 320, 180).has_point(cand): continue
 			if Rect2(2040, 460, 420, 290).has_point(cand): continue
@@ -1010,8 +996,14 @@ func _build_biodiversity() -> void:
 					break
 			if too_close: continue
 			var sp_g: String = forest_species[rng.randi_range(0, forest_species.size() - 1)]
+			if sp_g == last_sp:
+				sp_g = forest_species[(forest_species.find(sp_g) + 1) % forest_species.size()]
+			last_sp = sp_g
 			var h_g := rng.randf_range(165.0, 232.0)
-			plant_tree(sp_g, cand, h_g, 19.0)
+			var tnode := plant_tree(sp_g, cand, h_g, 19.0)
+			if tnode and rng.randf() < 0.5:
+				var till := tnode.get_node("Illustration") as Sprite2D
+				if till: till.flip_h = true
 			placed_trees.append(cand)
 
 	# Sub-bosque rico (arbustos tropicais, helicônias vermelhas, troncos musgosos e tufos) ao longo das trilhas e clareiras
@@ -1074,16 +1066,16 @@ func _build_biodiversity() -> void:
 				var gill := g_spr.get_node("Illustration") as Sprite2D
 				if gill: gill.flip_h = true
 
-func plant_tree(key: String, pos: Vector2, height: float, trunk: float) -> void:
+func plant_tree(key: String, pos: Vector2, height: float, trunk: float) -> Node2D:
 	var tex: Texture2D = art.textures[key]
 	var size := tex.get_size() * height / tex.get_height()
 	var canopy := Rect2(pos - Vector2(size.x / 2.0, size.y), size)
 	var foot := Rect2(pos - Vector2(trunk * 1.6, trunk * 1.4), Vector2(trunk * 3.2, trunk * 2.2))
 	for reserved in scenery_reservations:
-		if canopy.intersects(reserved): return
+		if canopy.intersects(reserved): return null
 	for corridor in road_corridors:
-		if foot.intersects(corridor): return
-	place(key, pos, height, trunk)
+		if foot.intersects(corridor): return null
+	return place(key, pos, height, trunk)
 
 static func compute_plot_position(index: int) -> Vector2:
 	var col := index % 4
@@ -1174,6 +1166,8 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 				g.scale = Vector2(3.2, 2.0) * flick
 		if campfire_flames.has(fk):
 			campfire_flames[fk].emitting = lit
+		if campfire_smoke.has(fk):
+			campfire_smoke[fk].emitting = lit
 
 func _sync_dynamic_objects(survival: RefCounted) -> void:
 	var c_map: Dictionary = survival.state.get("campfires", {})
@@ -1190,6 +1184,7 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 			(campfire_glows[fk] as Node2D).queue_free()
 			campfire_glows.erase(fk)
 		campfire_flames.erase(fk)
+		campfire_smoke.erase(fk)
 
 	var glow_tex := _make_glow_texture()
 	for fk: String in c_map:
@@ -1230,6 +1225,7 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 			sparks.emitting = lit_now
 			node.add_child(sparks)
 			campfire_flames[fk] = sparks
+			campfire_smoke[fk] = _add_campfire_smoke(node, lit_now)
 
 	var p_map: Dictionary = survival.state.get("placed_stations", {})
 	var dead_st: Array[String] = []
@@ -1283,7 +1279,7 @@ func refresh(survival: RefCounted) -> void:
 		var room_spr := interiors["home"].get_node("RoomArt") as Sprite2D
 		if room_spr:
 			var t := float(st) / 5.0
-			room_spr.modulate = Color("#b5baa8").lerp(Color.WHITE, t)
+			room_spr.modulate = Color("#8b9180").lerp(Color.WHITE, t)
 
 	# Fogão interno desbloqueado conforme restauração da casa
 	if visuals.has("stove"):
