@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Survival = preload("res://systems/survival.gd")
-const HOME_INDOOR := ["stove", "table", "pan", "mix", "bed", "forest_book"]
+const HOME_INDOOR := ["stove", "table", "bed", "forest_book"]
 const HOME_ROOM_ORIGIN := Vector2(4600, 820)
 const HOME_ENTRY := Vector2(4600, 768)
 const HOME_PORCH := Vector2(302, 404)
@@ -10,6 +10,24 @@ const PLOT_STEP := Vector2(92.0, 84.0)
 const SPAWN := Vector2(610, 680)
 const WORLD_SIZE := Vector2(2880, 2200)
 const BOUNDS := Rect2(90, 175, 2700, 1950)
+
+const ZONE_RECTS := {
+	"mata": Rect2(0, 0, 2880, 2200),
+	"varzea": Rect2(6000, 0, 2400, 1800),
+	"costa": Rect2(9600, 0, 2000, 1500)
+}
+const ZONE_NAMES := {
+	"home": "Interior da Casa",
+	"mata": "Clareira & Igarapé",
+	"varzea": "Várzea dos Cultivos & Engenho",
+	"costa": "Foz dos Coqueirais & Dendê"
+}
+const PORTALS := {
+	"portal_to_varzea": {"pos": Vector2(2640, 480), "target_zone": "varzea", "arrival": Vector2(6150, 920)},
+	"portal_from_varzea": {"pos": Vector2(6085, 920), "target_zone": "mata", "arrival": Vector2(2565, 480)},
+	"portal_to_costa": {"pos": Vector2(7680, 1685), "target_zone": "costa", "arrival": Vector2(9780, 220)},
+	"portal_from_costa": {"pos": Vector2(9700, 160), "target_zone": "varzea", "arrival": Vector2(7640, 1600)}
+}
 
 const TRAIL_POLYLINES := [
 	[Vector2(305, 412), Vector2(485, 515), Vector2(780, 535), Vector2(1120, 512), Vector2(1440, 514), Vector2(1745, 542), Vector2(2060, 540)],
@@ -28,20 +46,24 @@ const RIVER_SPINE := [
 ]
 
 const SITES := {
-	"home": [Vector2(365, 375), "cabin_ruin", 275, 152],
+	"home": [Vector2(365, 375), "cabin_stage_0", 282, 152],
 	"craft_bench": [Vector2(404, 488), "craft_stump", 44, 18],
-	"campfire": [Vector2(506, 522), "campfire_unlit", 48, 20],
-	"camp_east": [Vector2(1745, 540), "campfire_unlit", 44, 18],
-	"camp_south": [Vector2(1190, 1460), "campfire_unlit", 44, 18],
 	"shelter_work": [Vector2(272, 416), "shelter_bundle", 42, 18],
 	"oven": [Vector2(204, 492), "clay_oven", 98, 42],
 	"stove": [Vector2(4380, 658), "home_stove", 96, 44],
-	"pan": [Vector2(4295, 742), "home_pan", 68, 34],
-	"mix": [Vector2(4445, 742), "home_mix", 68, 30],
 	"table": [Vector2(4600, 712), "home_table", 80, 44],
 	"bed": [Vector2(4864, 634), "home_bed", 68, 38],
-	"forest_book": [Vector2(4726, 654), "home_diary", 54, 20]
+	"forest_book": [Vector2(4726, 654), "home_diary", 54, 20],
+	"portal_to_varzea": [Vector2(2640, 480), "portal_arch", 118, 18],
+	"portal_from_varzea": [Vector2(6085, 920), "portal_arch", 118, 18],
+	"portal_to_costa": [Vector2(7680, 1685), "portal_arch", 118, 18],
+	"portal_from_costa": [Vector2(9700, 160), "portal_arch", 118, 18]
 }
+
+var dyn_camp_nodes: Dictionary = {}
+var dyn_station_nodes: Dictionary = {}
+var dyn_obstacles: Dictionary = {}
+var dyn_job_badges: Dictionary = {}
 
 var herbs_visuals: Dictionary = {}
 var herb_shadows: Dictionary = {}
@@ -58,6 +80,7 @@ var hut_exteriors: Array[Sprite2D] = []
 var roofs: Dictionary = {}
 var scenery_reservations: Array[Rect2] = []
 var road_corridors: Array[Rect2] = []
+var _sampled_trails: Array[PackedVector2Array] = []
 var doorways: Dictionary = {}
 var interiors: Dictionary = {}
 var anchors: Dictionary = {}
@@ -231,6 +254,51 @@ func inside_building(key: String, viewer: Vector2) -> bool:
 		return HOME_FLOOR_RECT.has_point(viewer)
 	return false
 
+func zone_for_point(p: Vector2) -> String:
+	if HOME_FLOOR_RECT.has_point(p):
+		return "home"
+	if ZONE_RECTS["varzea"].has_point(p):
+		return "varzea"
+	if ZONE_RECTS["costa"].has_point(p):
+		return "costa"
+	return "mata"
+
+func zone_bounds(p: Vector2) -> Rect2:
+	var z := zone_for_point(p)
+	if z == "home":
+		return HOME_FLOOR_RECT
+	var zr: Rect2 = ZONE_RECTS.get(z, ZONE_RECTS["mata"])
+	return Rect2(zr.position + Vector2(85.0, 120.0), zr.size - Vector2(170.0, 210.0))
+
+func can_place_world_object(p: Vector2, min_dist: float = 56.0) -> bool:
+	if HOME_FLOOR_RECT.has_point(p):
+		return false
+	var zb := zone_bounds(p)
+	if not zb.grow(-24.0).has_point(p):
+		return false
+	var z := zone_for_point(p)
+	if z == "mata":
+		if _in_river(p, 16.0): return false
+		if Rect2(215, 235, 305, 165).has_point(p): return false
+		if _dist_to_trails(p) < 38.0: return false
+	elif z == "varzea":
+		if p.x >= 7985.0: return false
+	elif z == "costa":
+		var shore_x := 11060.0 - 0.32 * maxf(0.0, p.y - 420.0)
+		if p.x >= shore_x - 36.0: return false
+	for k: String in anchors:
+		if k in HOME_INDOOR: continue
+		if visuals.has(k) and not visuals[k].visible: continue
+		if p.distance_to(anchors[k]) < min_dist:
+			return false
+	for fk: String in dyn_camp_nodes:
+		if p.distance_to(dyn_camp_nodes[fk].position) < min_dist:
+			return false
+	for sk: String in dyn_station_nodes:
+		if p.distance_to(dyn_station_nodes[sk].position) < min_dist:
+			return false
+	return true
+
 func reveal_rooms(viewer: Vector2, delta: float) -> void:
 	for hut in hut_exteriors:
 		var local_feet := viewer - hut.global_position
@@ -251,6 +319,7 @@ func reveal_rooms(viewer: Vector2, delta: float) -> void:
 
 func build(root: Node2D, atlas: RefCounted) -> void:
 	art = atlas
+	_build_sampled_trails()
 	var ground := Sprite2D.new()
 	ground.texture = preload("res://assets/ground.webp")
 	ground.centered = false
@@ -280,6 +349,20 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	south.material = south_mat
 	root.add_child(south)
 
+	var varzea_ground := Sprite2D.new()
+	varzea_ground.texture = preload("res://assets/varzea_ground.webp")
+	varzea_ground.centered = false
+	varzea_ground.position = ZONE_RECTS["varzea"].position
+	varzea_ground.scale = ZONE_RECTS["varzea"].size / varzea_ground.texture.get_size()
+	root.add_child(varzea_ground)
+
+	var costa_ground := Sprite2D.new()
+	costa_ground.texture = preload("res://assets/costa_ground.webp")
+	costa_ground.centered = false
+	costa_ground.position = ZONE_RECTS["costa"].position
+	costa_ground.scale = ZONE_RECTS["costa"].size / costa_ground.texture.get_size()
+	root.add_child(costa_ground)
+
 	root.add_child(soil_layer)
 	worked_ground = Sprite2D.new()
 	worked_ground.texture = preload("res://assets/garden_ground.webp")
@@ -295,7 +378,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 
 	road_corridors = []
 
-	var glow_tex := _make_glow_texture()
 	for key: String in SITES:
 		var d: Array = SITES[key]
 		if key == "home":
@@ -306,35 +388,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 		var tex: Texture2D = art.textures[d[1]]
 		var size := tex.get_size() * float(d[2]) / tex.get_height()
 		scenery_reservations.append(Rect2(d[0] - Vector2(size.x / 2.0, size.y), size).grow(6))
-
-		if key in ["campfire", "camp_east", "camp_south"]:
-			_build_simple_campfire(key, d[0])
-			var glow := Sprite2D.new()
-			glow.texture = glow_tex
-			var add_mat := CanvasItemMaterial.new()
-			add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-			glow.material = add_mat
-			glow.scale = Vector2(3.4, 2.2)
-			glow.position = d[0] - Vector2(0, 14)
-			glow.visible = false
-			soil_layer.add_child(glow)
-			campfire_glows[key] = glow
-
-			var sparks := CPUParticles2D.new()
-			sparks.position = Vector2(0, -28)
-			sparks.amount = 10
-			sparks.lifetime = 0.75
-			sparks.direction = Vector2.UP
-			sparks.spread = 28
-			sparks.gravity = Vector2(0, -42)
-			sparks.initial_velocity_min = 14
-			sparks.initial_velocity_max = 32
-			sparks.scale_amount_min = 1.5
-			sparks.scale_amount_max = 3.0
-			sparks.color = Color("#ffb347")
-			sparks.emitting = false
-			visuals[key].add_child(sparks)
-			campfire_flames[key] = sparks
 
 	book_glint = Polygon2D.new()
 	book_glint.color = Color("#ffe885", 0.85)
@@ -375,6 +428,114 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	_build_indigenous_village()
 	_build_igarape()
 	_build_biodiversity()
+	_build_varzea_zone()
+	_build_costa_zone()
+
+func _add_gather_site(key: String, sprite_key: String, pos: Vector2, height: float, solid: float = 10.0) -> void:
+	visuals[key] = place(sprite_key, pos, height, solid, key)
+	anchors[key] = pos + Vector2(0, 14)
+
+func _build_varzea_zone() -> void:
+	var vo := ZONE_RECTS["varzea"].position  # (6000, 0)
+	# Cultivated dark-soil crop beds along northern terrace (Y = 340 and 495)
+	for row_y in [345.0, 515.0]:
+		for bx in [6550.0, 7180.0, 7720.0]:
+			var g_bed := Sprite2D.new()
+			g_bed.texture = preload("res://assets/garden_ground.webp")
+			g_bed.centered = false
+			g_bed.position = Vector2(bx - 190.0, row_y - 54.0)
+			g_bed.scale = Vector2(0.46, 0.30)
+			soil_layer.add_child(g_bed)
+
+	# Crops & spice harvest sites in northern terraces (north & south of horizontal path Y=425)
+	_add_gather_site("crop_milho_verde_1", "corn", vo + Vector2(540, 345), 96, 12)
+	_add_gather_site("crop_milho_verde_2", "corn", vo + Vector2(680, 345), 96, 12)
+	_add_gather_site("crop_milho_branco", "corn", vo + Vector2(860, 345), 96, 12)
+	_add_gather_site("crop_cana_1", "sugarcane_clump", vo + Vector2(1140, 345), 116, 12)
+	_add_gather_site("crop_cana_2", "sugarcane_clump", vo + Vector2(1290, 345), 116, 12)
+	_add_gather_site("crop_arroz_1", "rice", vo + Vector2(1580, 345), 62, 10)
+	_add_gather_site("crop_arroz_2", "rice", vo + Vector2(1740, 345), 62, 10)
+	_add_gather_site("crop_feijao", "bean", vo + Vector2(540, 510), 62, 10)
+	_add_gather_site("crop_feijao_variedades", "bean", vo + Vector2(720, 510), 62, 10)
+	_add_gather_site("crop_abobora", "pumpkin_patch", vo + Vector2(1180, 515), 74, 12)
+	_add_gather_site("crop_amendoim", "peanut_patch", vo + Vector2(1380, 515), 72, 12)
+	_add_gather_site("crop_horta", "greens_patch", vo + Vector2(1580, 515), 82, 12)
+	_add_gather_site("crop_temperos_1", "spice_patch", vo + Vector2(1740, 515), 76, 10)
+	_add_gather_site("crop_temperos_2", "spice_patch", vo + Vector2(1870, 515), 76, 10)
+	_add_gather_site("crop_especiarias", "herb_alecrim", vo + Vector2(1870, 345), 74, 10)
+
+	# Curral & Galinheiro SW (around relative (680, 1375))
+	place("village_log_bench_ew", vo + Vector2(540, 1255), 34, 8)
+	place("village_log_bench_ew", vo + Vector2(820, 1255), 34, 8)
+	place("village_log_bench_ew", vo + Vector2(560, 1510), 34, 8)
+	place("village_log_bench_ew", vo + Vector2(810, 1510), 34, 8)
+	_add_gather_site("curral_vaca", "cow", vo + Vector2(560, 1380), 92, 16)
+	_add_gather_site("curral_galinheiro", "hen", vo + Vector2(720, 1445), 54, 10)
+	_add_gather_site("curral_porcos", "pig_rustic", vo + Vector2(820, 1365), 76, 14)
+	_add_gather_site("curral_boi", "beef_rack", vo + Vector2(675, 1300), 104, 14)
+
+	# Stones, wood & fresh water stream on east edge
+	_add_gather_site("varzea_pedra", "mossy_boulder_1", vo + Vector2(1460, 880), 68, 22)
+	var water_v := Node2D.new()
+	water_v.position = vo + Vector2(1945, 915)
+	display.add_child(water_v)
+	visuals["water_varzea"] = water_v
+	anchors["water_varzea"] = water_v.position
+
+	# Irrigation stream water obstacle column on east margin (x >= 8045)
+	for sy in [220.0, 620.0, 1020.0, 1440.0]:
+		var wblock := Node2D.new()
+		wblock.position = vo + Vector2(2150.0, sy)
+		display.add_child(wblock)
+		obstacle(wblock, 115.0, 220.0)
+
+	# Perimeter rainforest frame trees (keeping portals and paths wide open)
+	for tp: Array in [
+		["acai_tree", Vector2(260, 240), 195, 18],
+		["castanha_tree", Vector2(280, 660), 210, 22],
+		["pequi_tree", Vector2(290, 1180), 188, 20],
+		["mango", Vector2(310, 1580), 185, 18],
+		["castanha_tree", Vector2(1140, 180), 210, 22],
+		["acai_tree", Vector2(1580, 180), 195, 18],
+		["mango", Vector2(1180, 1580), 190, 18],
+		["castanha_tree", Vector2(1900, 1560), 210, 22]
+	]:
+		place(tp[0], vo + tp[1], tp[2], tp[3])
+
+func _build_costa_zone() -> void:
+	var co := ZONE_RECTS["costa"].position  # (9600, 0)
+	_add_gather_site("costa_coco_1", "coconut_palm", co + Vector2(640, 460), 215, 20)
+	_add_gather_site("costa_coco_2", "coconut_palm", co + Vector2(440, 960), 215, 20)
+	_add_gather_site("costa_dende_1", "dende_palm", co + Vector2(1060, 520), 205, 20)
+	_add_gather_site("costa_dende_2", "dende_palm", co + Vector2(760, 1020), 205, 20)
+	_add_gather_site("costa_sal", "salt_rock", co + Vector2(1260, 1040), 78, 22)
+	_add_gather_site("costa_camarao", "shrimp_trap", co + Vector2(1420, 860), 68, 10)
+	_add_gather_site("costa_peixe", "fish_drying_rack", co + Vector2(1340, 560), 104, 16)
+
+	place("wooden_canoe", co + Vector2(1440, 660), 80, 12)
+	place("heliconia_clump", co + Vector2(540, 620), 90, 0)
+	place("tropical_bush_1", co + Vector2(360, 740), 96, 0)
+	place("tropical_bush_2", co + Vector2(980, 1180), 104, 0)
+
+	# Lagoon water collision on east/SE coastline
+	for lcol: Array in [
+		[Vector2(1690, 260), 160.0, 240.0],
+		[Vector2(1660, 680), 165.0, 220.0],
+		[Vector2(1580, 1140), 200.0, 240.0],
+		[Vector2(1240, 1390), 240.0, 120.0]
+	]:
+		var lblock := Node2D.new()
+		lblock.position = co + lcol[0]
+		display.add_child(lblock)
+		obstacle(lblock, lcol[1], lcol[2])
+
+	# Coastal edge palms
+	for cp: Array in [
+		["coconut_palm", Vector2(260, 620), 210, 18],
+		["dende_palm", Vector2(240, 1160), 205, 18],
+		["coconut_palm", Vector2(640, 1340), 215, 18]
+	]:
+		place(cp[0], co + cp[1], cp[2], cp[3])
 
 func _build_simple_campfire(key: String, pos: Vector2) -> void:
 	# Marcador discreto no chão antes de construir (terra limpa + gravetos cruzados, sem sombra redonda)
@@ -396,6 +557,35 @@ func _build_simple_campfire(key: String, pos: Vector2) -> void:
 	soil_layer.add_child(marker)
 	campfire_markers[key] = marker
 
+func _sample_catmull_rom(pts: Array, subs: int = 8) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if pts.size() < 3:
+		for pt: Vector2 in pts:
+			out.append(pt)
+		return out
+	var ext: Array[Vector2] = [pts[0]]
+	for pt: Vector2 in pts:
+		ext.append(pt)
+	ext.append(pts[pts.size() - 1])
+	for i in range(1, ext.size() - 2):
+		var p0: Vector2 = ext[i - 1]
+		var p1: Vector2 = ext[i]
+		var p2: Vector2 = ext[i + 1]
+		var p3: Vector2 = ext[i + 2]
+		for s in range(subs):
+			var t := float(s) / float(subs)
+			var t2 := t * t
+			var t3 := t2 * t
+			var p := 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+			out.append(p)
+	out.append(pts[pts.size() - 1])
+	return out
+
+func _build_sampled_trails() -> void:
+	_sampled_trails.clear()
+	for poly: Array in TRAIL_POLYLINES:
+		_sampled_trails.append(_sample_catmull_rom(poly, 8))
+
 func _dist_to_poly(pos: Vector2, pts: Array) -> float:
 	var best := 1e9
 	for i in range(pts.size() - 1):
@@ -403,6 +593,16 @@ func _dist_to_poly(pos: Vector2, pts: Array) -> float:
 		var b: Vector2 = pts[i + 1]
 		var closest := Geometry2D.get_closest_point_to_segment(pos, a, b)
 		best = minf(best, pos.distance_to(closest))
+	return best
+
+func _dist_to_trails(pos: Vector2) -> float:
+	if _sampled_trails.is_empty():
+		_build_sampled_trails()
+	var best := 1e9
+	for sp: PackedVector2Array in _sampled_trails:
+		for i in range(sp.size() - 1):
+			var closest := Geometry2D.get_closest_point_to_segment(pos, sp[i], sp[i + 1])
+			best = minf(best, pos.distance_to(closest))
 	return best
 
 func _in_river(pos: Vector2, margin: float = 18.0) -> bool:
@@ -419,11 +619,12 @@ func _is_clear_for_scenery(pos: Vector2, min_anchor_dist: float = 68.0, min_trai
 	if Rect2(215, 250, 350, 295).has_point(pos): return false
 	if Rect2(1960, 340, 510, 395).has_point(pos): return false
 	if Rect2(1240, 1475, 290, 90).has_point(pos): return false
+	for res: Rect2 in scenery_reservations:
+		if res.has_point(pos): return false
 	for k: String in anchors:
 		if k in HOME_INDOOR or k.begins_with("plot"): continue
 		if pos.distance_to(anchors[k]) < min_anchor_dist: return false
-	for poly: Array in TRAIL_POLYLINES:
-		if _dist_to_poly(pos, poly) < min_trail_dist: return false
+	if _dist_to_trails(pos) < min_trail_dist: return false
 	return true
 
 func _build_indigenous_village() -> void:
@@ -457,7 +658,7 @@ func _build_indigenous_village() -> void:
 	vsparks.color = Color("#ffb347")
 	village_fire.add_child(vsparks)
 
-	# Bancos de tronco ao redor da fogueira, totem cerimonial, cerâmicas e rancho da aldeia
+	# Bancos de tronco ao redor da fogueira, totem cerimonial, cerâmicas e canto artesanal da aldeia
 	place("village_log_bench_ew", Vector2(2195, 496), 34, 0)
 	place("village_log_bench_ew", Vector2(2195, 594), 34, 0)
 	place("village_log_bench_ns", Vector2(2126, 544), 38, 0)
@@ -465,8 +666,11 @@ func _build_indigenous_village() -> void:
 	place("indigenous_totem", Vector2(2278, 462), 112, 14)
 	place("indigenous_pots", Vector2(2182, 372), 44, 10)
 	place("indigenous_pots", Vector2(2462, 435), 46, 10)
-	place("thatched_shed", Vector2(2545, 575), 168, 44)
+	place("village_log_bench_ew", Vector2(2525, 588), 40, 16)
+	place("basket", Vector2(2482, 594), 32, 8)
+	place("indigenous_pots", Vector2(2568, 578), 46, 10)
 	place("fish_drying_rack", Vector2(2495, 675), 104, 18)
+	scenery_reservations.append(Rect2(2455, 540, 145, 165))
 
 	# Roçado indígena comunitário decorativo na borda sudoeste da praça
 	var v_bed: Sprite2D = art.sprite("tilled_bed", 44)
@@ -534,17 +738,19 @@ func _build_igarape() -> void:
 	visuals["stream_water"] = stream_pt
 	anchors["stream_water"] = stream_pt.position
 
-	# Acampamento ribeirinho: canoa atracada, rancho coberto, varal de peixes, pedras e helicônias na margem
+	# Acampamento ribeirinho organizado: canoa atracada, banco de tronco, cesto, varal de peixes, pedras e helicônias
 	place("wooden_canoe", Vector2(2170, 1328), 76, 0)
-	place("thatched_shed", Vector2(1955, 1140), 168, 44)
-	place("fish_drying_rack", Vector2(2138, 1158), 108, 18)
+	place("village_log_bench_ew", Vector2(1985, 1152), 42, 18)
+	place("basket", Vector2(1930, 1160), 34, 8)
+	place("fish_drying_rack", Vector2(2118, 1150), 108, 18)
 	place("mossy_boulder_2", Vector2(2195, 1055), 54, 18)
 	place("mossy_boulder_2", Vector2(2028, 1396), 44, 14)
 	place("mossy_boulder_2", Vector2(2285, 1575), 58, 20)
-	place("heliconia_clump", Vector2(1998, 1212), 88, 0)
+	place("heliconia_clump", Vector2(1892, 1118), 88, 0)
 	place("heliconia_clump", Vector2(2268, 1015), 96, 0)
 	place("tropical_bush_1", Vector2(2375, 1685), 104, 0)
 	place("tropical_bush_2", Vector2(2550, 1895), 112, 0)
+	scenery_reservations.append(Rect2(1875, 1080, 295, 165))
 
 	pier_line = Line2D.new()
 	pier_line.width = 1.6
@@ -566,21 +772,26 @@ func _build_igarape() -> void:
 	pier_node.add_child(pier_bobber)
 
 func _build_biodiversity() -> void:
+	var bananal_spots := [Vector2(152, 940), Vector2(262, 955), Vector2(174, 1075), Vector2(288, 1110)]
 	for grove_cfg: Array in [
 		["acaizal", "acai_tree", Vector2(280, 1760), 188, 18],
 		["castanhal", "castanha_tree", Vector2(760, 1860), 220, 24],
 		["cupuacuzal", "pequi_tree", Vector2(2260, 1860), 178, 20],
 		["guaranazal", "coffee_bush", Vector2(1820, 1980), 92, 16],
-		["bananal", "banana", Vector2(260, 960), 148, 16]
+		["bananal", "banana", Vector2(152, 940), 148, 16]
 	]:
 		var g_name: String = grove_cfg[0]
 		var spr_k: String = grove_cfg[1]
 		var origin: Vector2 = grove_cfg[2]
 		for i in range(4):
-			var foot := origin + Vector2((i % 2) * 165 + (i / 2) * 32, (i / 2) * 135 + 10 * sin(i * 1.8))
-			var node := place(spr_k, foot, float(grove_cfg[3]) * (0.95 + 0.07 * (i % 3)), float(grove_cfg[4]))
+			var foot: Vector2 = bananal_spots[i] if g_name == "bananal" else (origin + Vector2((i % 2) * 165 + (i / 2) * 32, (i / 2) * 135 + 10 * sin(i * 1.8)))
+			var h_val := float(grove_cfg[3]) * (0.95 + 0.07 * (i % 3))
+			var node := place(spr_k, foot, h_val, float(grove_cfg[4]))
 			var ill := node.get_node("Illustration") as Sprite2D
 			if ill and i % 2 == 1: ill.flip_h = true
+			var tex: Texture2D = art.textures[spr_k]
+			var sz := tex.get_size() * h_val / tex.get_height()
+			scenery_reservations.append(Rect2(foot - Vector2(sz.x * 0.42, sz.y * 0.90), Vector2(sz.x * 0.84, sz.y * 0.95)).grow(8))
 			var key := g_name if i == 0 else "%s/%d" % [g_name, i]
 			anchors[key] = foot + Vector2(0, 18)
 
@@ -642,22 +853,23 @@ func _build_biodiversity() -> void:
 		var tx := 88.0 + i * 102.0 + rng.randf_range(-16.0, 16.0)
 		var ty := rng.randf_range(155.0, 240.0)
 		var tpos := Vector2(tx, ty)
-		if _is_clear_for_scenery(tpos, 68.0, 48.0):
+		if _is_clear_for_scenery(tpos, 68.0, 74.0) and _dist_to_trails(tpos + Vector2(0, -48.0)) >= 60.0:
 			plant_tree(forest_species[i % forest_species.size()], tpos, rng.randf_range(175.0, 242.0), 20.0)
 	for i in range(13):
 		var wpos := Vector2(82.0 + rng.randf_range(-12.0, 14.0), 260.0 + i * 148.0)
-		if _is_clear_for_scenery(wpos, 64.0, 46.0):
+		if _is_clear_for_scenery(wpos, 68.0, 74.0) and _dist_to_trails(wpos + Vector2(0, -48.0)) >= 60.0:
 			plant_tree(forest_species[i % 4], wpos, rng.randf_range(168.0, 224.0), 18.0)
 		var epos := Vector2(WORLD_SIZE.x - 84.0 + rng.randf_range(-14.0, 12.0), 260.0 + i * 148.0)
-		if _is_clear_for_scenery(epos, 64.0, 46.0):
+		if _is_clear_for_scenery(epos, 68.0, 74.0) and _dist_to_trails(epos + Vector2(0, -48.0)) >= 60.0:
 			plant_tree(forest_species[(i + 2) % forest_species.size()], epos, rng.randf_range(168.0, 224.0), 18.0)
 
-	# Árvores de mata fechada enquadrando todas as clareiras, trilhas e margens (sem cobrir pontos focais de interação)
+	# Árvores de mata fechada enquadrando todas as clareiras, trilhas e margens (sem cobrir estradas nem pontos focais)
 	var placed_trees: Array[Vector2] = []
 	for gy in range(290, 2060, 138):
 		for gx in range(175, 2760, 152):
 			var cand := Vector2(float(gx) + rng.randf_range(-46.0, 46.0), float(gy) + rng.randf_range(-42.0, 42.0))
-			if not _is_clear_for_scenery(cand, 76.0, 60.0): continue
+			if not _is_clear_for_scenery(cand, 78.0, 82.0): continue
+			if _dist_to_trails(cand + Vector2(0, -56.0)) < 64.0: continue
 			# Manter linha visual livre logo abaixo das frentes de casa/fogueira/aldeia/pier
 			if Rect2(260, 430, 320, 180).has_point(cand): continue
 			if Rect2(2040, 460, 420, 290).has_point(cand): continue
@@ -808,30 +1020,23 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 		wood_visuals[wk].visible = w_ready
 		wood_shadows[wk].visible = w_ready
 
-	# Fogueiras pintadas de sobrevivência sem sombra redonda em volta
-	var sh_st := int(survival.state.get("shelter_stage", 0))
+	# Sincronizar fogueiras livres posicionadas e estações dinâmicas
+	_sync_dynamic_objects(survival)
+
+	# Atualizar chamas, brilhos e ícones de receitas em preparo/prontas
 	for fk: String in survival.state.campfires:
 		if not visuals.has(fk): continue
-		var built: bool = survival.campfire_built(fk)
 		var lit: bool = survival.campfire_lit(fk)
-		var fire_visible: bool = built or fk == "campfire" or sh_st >= 1
-		visuals[fk].visible = fire_visible
 		var ill := visuals[fk].get_node("Illustration") as Sprite2D
-		ill.visible = built
-		if built:
-			var f_key := "campfire_lit" if lit else "campfire_unlit"
-			var f_h := 56.0 if lit else 42.0
-			if ill.texture != art.textures[f_key] or not is_equal_approx(ill.scale.y * ill.texture.get_height(), f_h):
-				art.paint(ill, f_key, f_h)
-			if lit:
-				var ph := now * 11.0 + float(fk.hash() % 11)
-				ill.modulate = Color(1.0 + 0.04 * sin(ph), 1.0 + 0.02 * cos(ph * 1.3), 1.0)
-			else:
-				ill.modulate = Color.WHITE
-		if campfire_markers.has(fk):
-			campfire_markers[fk].visible = fire_visible and not built
-		if site_obstacles.has(fk):
-			site_obstacles[fk].disabled = not built
+		var f_key := "campfire_lit" if lit else "campfire_unlit"
+		var f_h := 56.0 if lit else 42.0
+		if ill.texture != art.textures[f_key] or not is_equal_approx(ill.scale.y * ill.texture.get_height(), f_h):
+			art.paint(ill, f_key, f_h)
+		if lit:
+			var ph := now * 11.0 + float(fk.hash() % 11)
+			ill.modulate = Color(1.0 + 0.04 * sin(ph), 1.0 + 0.02 * cos(ph * 1.3), 1.0)
+		else:
+			ill.modulate = Color.WHITE
 		if campfire_glows.has(fk):
 			var g: Sprite2D = campfire_glows[fk]
 			g.visible = lit
@@ -841,35 +1046,108 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 		if campfire_flames.has(fk):
 			campfire_flames[fk].emitting = lit
 
+func _sync_dynamic_objects(survival: RefCounted) -> void:
+	var c_map: Dictionary = survival.state.get("campfires", {})
+	var dead_camps: Array[String] = []
+	for fk: String in dyn_camp_nodes:
+		if not c_map.has(fk):
+			dead_camps.append(fk)
+	for fk: String in dead_camps:
+		(dyn_camp_nodes[fk] as Node2D).queue_free()
+		dyn_camp_nodes.erase(fk)
+		visuals.erase(fk)
+		anchors.erase(fk)
+		if campfire_glows.has(fk):
+			(campfire_glows[fk] as Node2D).queue_free()
+			campfire_glows.erase(fk)
+		campfire_flames.erase(fk)
+
+	var glow_tex := _make_glow_texture()
+	for fk: String in c_map:
+		var cf: Dictionary = c_map[fk]
+		if not cf.has("pos") or not cf.pos is Array or cf.pos.size() < 2:
+			continue
+		var pos := Vector2(float(cf.pos[0]), float(cf.pos[1]))
+		if not dyn_camp_nodes.has(fk):
+			var lit_now: bool = survival.campfire_lit(fk)
+			var node := place("campfire_lit" if lit_now else "campfire_unlit", pos, 56.0 if lit_now else 42.0, 14.0, fk)
+			dyn_camp_nodes[fk] = node
+			visuals[fk] = node
+			anchors[fk] = pos + Vector2(0, 14)
+
+			var glow := Sprite2D.new()
+			glow.texture = glow_tex
+			var add_mat := CanvasItemMaterial.new()
+			add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			glow.material = add_mat
+			glow.scale = Vector2(3.2, 2.0)
+			glow.position = pos - Vector2(0, 14)
+			glow.visible = lit_now
+			soil_layer.add_child(glow)
+			campfire_glows[fk] = glow
+
+			var sparks := CPUParticles2D.new()
+			sparks.position = Vector2(0, -28)
+			sparks.amount = 10
+			sparks.lifetime = 0.75
+			sparks.direction = Vector2.UP
+			sparks.spread = 28
+			sparks.gravity = Vector2(0, -42)
+			sparks.initial_velocity_min = 14
+			sparks.initial_velocity_max = 32
+			sparks.scale_amount_min = 1.5
+			sparks.scale_amount_max = 3.0
+			sparks.color = Color("#ffb347")
+			sparks.emitting = lit_now
+			node.add_child(sparks)
+			campfire_flames[fk] = sparks
+
+	var p_map: Dictionary = survival.state.get("placed_stations", {})
+	var dead_st: Array[String] = []
+	for sk: String in dyn_station_nodes:
+		if not p_map.has(sk):
+			dead_st.append(sk)
+	for sk: String in dead_st:
+		(dyn_station_nodes[sk] as Node2D).queue_free()
+		dyn_station_nodes.erase(sk)
+		visuals.erase(sk)
+		anchors.erase(sk)
+
+	for sk: String in p_map:
+		var ps: Dictionary = p_map[sk]
+		if not ps.has("pos") or not ps.pos is Array or ps.pos.size() < 2:
+			continue
+		var pos := Vector2(float(ps.pos[0]), float(ps.pos[1]))
+		if not dyn_station_nodes.has(sk):
+			var stype := str(ps.get("type", ""))
+			var sdef: Dictionary = survival.station_def(stype)
+			var spr_key := str(sdef.get("sprite", "clay_oven"))
+			var spr_h := float(sdef.get("height", 104))
+			var snode := place(spr_key, pos, spr_h, 20.0, sk)
+			dyn_station_nodes[sk] = snode
+			visuals[sk] = snode
+			anchors[sk] = pos + Vector2(0, 14)
+
 func refresh(survival: RefCounted) -> void:
-	var st := int(survival.state.get("shelter_stage", 0))
+	_sync_dynamic_objects(survival)
+	var st := clampi(int(survival.state.get("shelter_stage", 0)), 0, 5)
 	if roofs.has("home"):
 		var cabin_ill := roofs["home"].get_node("Illustration") as Sprite2D
-		if st == 0:
-			art.paint(cabin_ill, "cabin_ruin", 275)
-			cabin_ill.modulate = Color.WHITE
-		elif st == 1:
-			art.paint(cabin_ill, "cabin_ruin", 275)
-			cabin_ill.modulate = Color(1.06, 1.03, 0.96)
-		elif st == 2:
-			art.paint(cabin_ill, "cabin_restored", 282)
-			cabin_ill.modulate = Color(0.96, 0.95, 0.92)
-		else:
-			art.paint(cabin_ill, "cabin_restored", 290)
-			cabin_ill.modulate = Color.WHITE
+		art.paint(cabin_ill, "cabin_stage_%d" % st, 282.0)
+		cabin_ill.modulate = Color.WHITE
 
 	if interiors.has("home"):
 		var room_spr := interiors["home"].get_node("RoomArt") as Sprite2D
 		if room_spr:
-			room_spr.modulate = [Color("#b5baa8"), Color("#dad6c6"), Color("#f5efe2"), Color.WHITE][clampi(st, 0, 3)]
+			var t := float(st) / 5.0
+			room_spr.modulate = Color("#b5baa8").lerp(Color.WHITE, t)
 
-	# Indoor stations only exist after shelter upgrades
-	for k in ["mix", "stove", "pan"]:
-		if visuals.has(k):
-			var ok: bool = survival.station_built(k)
-			visuals[k].visible = ok
-			if site_obstacles.has(k):
-				site_obstacles[k].disabled = not ok
+	# Fogão interno desbloqueado conforme restauração da casa
+	if visuals.has("stove"):
+		var ok: bool = survival.station_built("stove")
+		visuals["stove"].visible = ok
+		if site_obstacles.has("stove"):
+			site_obstacles["stove"].disabled = not ok
 
 	# Outdoor survival stations start unbuilt (hidden until book_found, then build_stake until built)
 	for bk: String in Survival.BUILD_COSTS:

@@ -66,24 +66,17 @@ Recursos naturais da Amazônia com regeneração ecológica (evitando devastaç�
 - **Ervas Medicinais (Saberes do Pajé):** Copaíba, Andiroba, Unha-de-gato, Jambu, Capim-santo, Boldo-da-mata, Pariri.
 - **Materiais de Abrigo e Fogueira:** Gravetos, Lenha seca, Cipó, Palha de babaçu/buriti, Barro do igarapé, Pedra lascada, Resina de breu-branco (para manter fogo aceso na chuva).
 
-### 4.3. Fogueiras
-A fogueira é o coração da sobrevivência na floresta:
-- **Construção e Manutenção:** montada em pontos seguros de acampamento ou no terreiro do abrigo usando gravetos e lenha; precisa ser alimentada com lenha (ou resina durante chuvas amazônicas, caso esteja desabrigada).
-- **Funções:**
-  1. **Iluminação e Segurança Noturna:** afasta predadores noturnos e animais peçonhentos num raio de luz quente.
-  2. **Preparo Térmico Inicial:** assar peixes, carnes de caça, pupunha, macaxeira e ferver infusões antes de o jogador restaurar o fogão/forno completo da casa.
-  3. **Conforto e Secagem:** aquece durante temporais amazônicos e recupera vigor lentamente para quem descansa ao redor.
+### 4.3. Fogueiras Livres, Equipamentos Primitivos e Culinária Tradicional
+A fogueira e os equipamentos tradicionais formam a base da sobrevivência e da gastronomia brasileira no cenário:
+- **Fogueira Posicionável pelo Jogador (`[B]` ou botão no HUD):** o jogador escolhe livremente um ponto válido do terreno para erguer a fogueira (`2× Lenha`), visualizando uma prévia verde/vermelha em tempo real; precisa ser alimentada com lenha (ou resina durante chuvas amazônicas).
+- **16 Equipamentos Primitivos Compartilhados de Produção & Utensílios:** a produção das **20 receitas tradicionais brasileiras** (*Pamonha*, *Curau de milho*, *Canjica*, *Bolo de fubá*, *Pão de queijo*, *Feijão tropeiro*, *Feijoada*, *Arroz carreteiro*, *Galinhada*, *Baião de dois*, *Vaca atolada*, *Tutu de feijão*, *Moqueca de peixe*, *Acarajé*, *Tapioca*, *Cuscuz nordestino*, *Escondidinho de carne-seca*, *Doce de abóbora*, *Cocada* e *Pé de moleque*) compartilha equipamentos físicos reais no cenário (*Moenda de cana*, *Moinho de pedra*, *Pilão de madeira*, *Tipiti indígena*, *Prensa de mandioca*, *Peneira artesanal*, *Ralador manual*, *Forno de farinha*, *Prensa de queijo*, *Batedor de manteiga*, *Defumador*, *Tacho de cobre*, *Forno a lenha*, *Fogão a lenha*, *Panela de barro* e *Esteira de secagem*) além dos kits de ferramentas artesanais fabricados na bancada.
+- **Painel Estilizado de Estação (Caminhar até o Objeto + Preparo Visual):** interagir (`[E]`) com qualquer estação física no cenário abre um painel estilizado temático onde o jogador encaixa manualmente todos os ingredientes da receita selecionada, confere as ferramentas e processos autênticos e inicia o preparo diretamente na estação do mundo.
 
-### 4.4. O Livro da Floresta e Culinária Amazônica
-Encontrado na casa abandonada no início do jogo, o Livro divide-se em:
+### 4.4. O Livro da Floresta e Inventário Ilimitado
+Encontrado na casa abandonada no início do jogo, o Livro reúne herbário, receitas e uma **Mochila Ilimitada** (pilhas sem teto rígido e grade rolável expansível com filtros por categoria).
 1. **Herbário e Fauna:** ilustrações e notas sobre cada planta, fruto, peixe e animal avistado ou coletado (indicando se é comestível cru, exige preparo, é medicinal ou peçonhento).
-2. **Receitas Tradicionais Amazônicas:**
-   - *Assados de Fogueira:* Peixe assado na folha de bananeira, Macaxeira assada, Castanha torrada, Carne de caça moqueada.
-   - *Preparos de Mandioca:* Farinha d'água / mandioca artesanal, Tucupi fervido, goma de tapioca, Beiju de folha, Mingau de farinha.
-   - *Caldos e Pratos Principais:* Tacacá (tucupi, goma, jambu), Caldeirada de tambaqui, Mujica de peixe, Moqueca amazônica, Pirarucu na brasa com banana/castanha.
-   - *Polpas, Bebidas e Energéticos:* Vinho/tigela de Açaí com farinha/tapioca, Creme de cupuaçu, Bebida energética de Guaraná ralado, Sumo de camu-camu.
-   - *Remédios e Cataplasmas:* Chá antiveneno leve, Bálsamo cicatrizante de copaíba, Repelente natural de andiroba, Infusão calmante do Pajé.
-3. **Guia de Abrigo e Artesanato:** etapas visuais para restaurar a casa e montar ferramentas.
+2. **Cadeias de Beneficiamento e 20 Receitas Brasileiras:** secagem, ralagem, extração no tipiti/moenda, decantação de goma/polvilho, cura no defumador, prensagem de queijo, batimento de manteiga e cozimento em tacho/panela/forno/fogão a lenha.
+3. **Guia de Abrigo e Artesanato:** etapas visuais para restaurar a casa em 6 estágios e montar ferramentas e estações.
 
 ### 4.5. Animais Perigosos, Fuga e Habilidades de Caça
 A fauna reage de forma orgânica à presença, barulho e fogo:
@@ -96,12 +89,16 @@ A fauna reage de forma orgânica à presença, barulho e fogo:
   - Evolui com o crescimento do personagem e aprendizado: **Lança de madeira → Arco indígena → Zarabatana silenciosa / Vara de pesca reforçada**.
   - A habilidade de **Caça** melhora furtividade (menor raio de detecção pelas presas), precisão, velocidade de disparo e aproveitamento de carne/couro/penas sem desperdício.
 
-### 4.6. Construção, Restauração e Melhoria do Abrigo
-A antiga casa abandonada evolui visualmente no próprio cenário em etapas permanentes:
-- **Estado 0 — Ruína Abandonada:** telhado furado (goteiras na chuva), mato alto ao redor, apenas um canto seco com a mesa do Livro e espaço para fogueira externa.
-- **Estado 1 — Abrigo Limpo e Coberto:** telhado remendado com palha, rede/cama funcional para dormir sem goteiras, cuia de mistura e fogueira protegida por cobertura.
-- **Estado 2 — Casa da Floresta Restaurada:** paredes firmes de madeira, fogão a lenha de barro interno, chapa e mesa de preparo culinário.
-- **Estado 3 — Morada Amazônica Completa:** varanda iluminada por lamparinas de resina, estufa/canteiro medicinal protegido, oficina de caça/pesca, fumeiro (moquém) e ampliação para acolher confortavelmente até 4 companheiros.
+### 4.6. Construção, Restauração Lenta e Melhoria do Abrigo (6 Estágios)
+A antiga casa abandonada começa gravemente deteriorada — repleta de **buracos no telhado, ripas faltando e rachaduras profundas nas paredes** — e evolui lentamente no cenário em **6 estágios visuais (`0 → 5`)** (`assets/cabin_stages.png`):
+- **Estágio 0 — Casa em Ruínas:** telhado esburacado com caibros à mostra, paredes rachadas e cobertas por trepadeiras.
+- **Estágio 1 — Estrutura Escorada (4 pts):** tábuas rústicas pregadas nas frestas principais e base estabilizada.
+- **Estágio 2 — Telhado Remendado (+10 pts):** palha nova intercalada fechando grande parte dos furos do telhado e argamassa nas rachaduras maiores.
+- **Estágio 3 — Paredes Rebocadas (+16 pts):** estrutura consolidada com poucas marcas restantes do tempo.
+- **Estágio 4 — Casa Caiada e Firme (+24 pts):** todos os buracos e rachaduras desaparecem completamente.
+- **Estágio 5 — Lar Restaurado da Floresta (+34 pts):** morada amazônica completa com lamparina acesa e varanda acolhedora para até 4 jogadores.
+
+O mundo interconectado também se expande por transições de trilha entre **3 zonas coerentes**: **1. Clareira & Igarapé**, **2. Várzea dos Cultivos & Engenho** (plantações brasileiras, curral e engenho comunitário) e **3. Foz dos Coqueirais & Dendê** (coqueiros, dendezeiros, sal marinho e pesca de camarão).
 
 ### 4.7. Crescer e Envelhecer ao Longo da Jornada
 O tempo vivido na floresta (dias sobrevividos combinados a marcos de aprendizado do Livro e restauração do abrigo) conduz o personagem por **4 fases discretas da vida**, sincronizadas visualmente e em atributos:

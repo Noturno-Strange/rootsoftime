@@ -11,8 +11,7 @@ const Wildlife = preload("res://systems/wildlife.gd")
 const PORT := 31842
 const MAX_PLAYERS := 4
 const DISPLAY_HEIGHT := {
-	"campfire": 0.48, "camp_east": 0.48, "camp_south": 0.48,
-	"stove": 0.62, "pan": 0.60, "oven": 0.40, "pier": 0.55
+	"stove": 0.62, "oven": 0.40, "pier": 0.55
 }
 
 var farm := Survival.new()
@@ -52,6 +51,11 @@ var birds := 2.0
 var crackle_timer := 1.2
 var rain_warned_day := -1
 var sleeping_busy := false
+var placement_active := false
+var placement_kind := "campfire"
+var placement_pos := Vector2.ZERO
+var placement_ghost: Sprite2D
+var current_zone_id := "mata"
 var connected := false
 var joining := false
 var online := false
@@ -75,7 +79,7 @@ func _ready() -> void:
 
 	add_child(tint)
 
-	var station_keys: Array = ["campfire", "camp_east", "camp_south", "pan", "stove", "oven", "pier"]
+	var station_keys: Array = ["stove", "oven", "pier"]
 	for k: String in station_keys:
 		if not land.visuals.has(k): continue
 		var s: Sprite2D = art.sprite("fishing_rod" if k == "pier" else "tacaca_bowl", 22)
@@ -83,6 +87,11 @@ func _ready() -> void:
 		s.position = Vector2(10, -base_h * float(DISPLAY_HEIGHT.get(k, 0.5)))
 		land.visuals[k].add_child(s)
 		indicators[k] = s
+
+	placement_ghost = Sprite2D.new()
+	placement_ghost.visible = false
+	placement_ghost.z_index = 60
+	land.display.add_child(placement_ghost)
 
 	add_child(camera)
 	camera.limit_left = 0
@@ -124,6 +133,28 @@ func _ready() -> void:
 			sound.play(self, camera.position, "confirm", -10)
 		else:
 			report_blocked("Falha ao salvar o progresso."))
+	hud.on_station_recipe = func(st_key: String, rec_id: String) -> void:
+		if connected:
+			request_station_recipe.rpc_id(1, st_key, rec_id)
+		else:
+			perform_station_recipe(1, st_key, rec_id)
+	hud.on_craft_utensil = func(uid: String) -> void:
+		if connected:
+			request_craft_utensil.rpc_id(1, uid)
+		else:
+			perform_craft_utensil(1, uid)
+	hud.on_enter_placement = func(kind: String) -> void:
+		enter_placement_mode(kind)
+	hud.on_shelter_apply = func(mat_name: String) -> void:
+		if connected:
+			request_shelter_apply.rpc_id(1, mat_name)
+		else:
+			perform_shelter_apply(1, mat_name)
+	hud.on_craft_tool_step = func() -> void:
+		if connected:
+			request_craft_tool_step.rpc_id(1)
+		else:
+			perform_craft_tool_step(1)
 	hud.chat_requested.connect(chat_submit)
 	hud.host_requested.connect(host_game)
 	hud.join_requested.connect(join_game)
@@ -492,7 +523,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var picker_open := hud.avatar_picker != null and hud.avatar_picker.visible
-		var modal_open := hud.page.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible or picker_open
+		var panel_open := hud.station_page.visible or hud.workshop_page.visible
+		var modal_open := hud.page.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible or picker_open or panel_open
 		if rebinding:
 			rebinding = false
 			if event.keycode not in [KEY_ESCAPE, KEY_SHIFT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_R, KEY_C]:
@@ -500,11 +532,20 @@ func _input(event: InputEvent) -> void:
 				apply_settings()
 			hud.key_button.text = "Tecla de interação · " + OS.get_keycode_string(interact_key)
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_C and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not hud.seed_page.visible and not hud.inventory_page.visible:
+		elif placement_active:
+			if event.keycode == KEY_ESCAPE or event.keycode == KEY_B:
+				cancel_placement_mode()
+			elif event.keycode in [interact_key, KEY_F, KEY_ENTER, KEY_SPACE]:
+				confirm_placement_mode()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_B and not modal_open:
+			enter_placement_mode("campfire")
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_C and not modal_open:
 			hud.toggle_avatar_picker()
 			sound.play(self, camera.position, "tool", -16)
 			get_viewport().set_input_as_handled()
-		elif event.keycode in [KEY_I, KEY_TAB] and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not hud.seed_page.visible and not picker_open:
+		elif event.keycode in [KEY_I, KEY_TAB] and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not hud.seed_page.visible and not picker_open and not panel_open:
 			if hud.inventory_page.visible:
 				hud.close_inventory()
 			else:
@@ -543,7 +584,9 @@ func _input(event: InputEvent) -> void:
 				sound.play(self, actors[me_k].position, "tool", -16)
 				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
-			if hud.avatar_picker and hud.avatar_picker.visible: hud.close_avatar_picker()
+			if hud.station_page.visible: hud.close_station_panel()
+			elif hud.workshop_page.visible: hud.close_workshop()
+			elif hud.avatar_picker and hud.avatar_picker.visible: hud.close_avatar_picker()
 			elif hud.inventory_page.visible: hud.close_inventory()
 			elif hud.storage_page.visible: hud.close_storage()
 			elif hud.seed_page.visible: hud.close_seeds()
@@ -551,7 +594,16 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif not modal_open and event.keycode in [interact_key, KEY_F]:
 			use_target()
-	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible and not hud.inventory_page.visible and not (hud.avatar_picker and hud.avatar_picker.visible):
+	if event is InputEventMouseButton and event.pressed and not hud.page.visible and not hud.storage_page.visible and not hud.seed_page.visible and not hud.inventory_page.visible and not hud.station_page.visible and not hud.workshop_page.visible and not (hud.avatar_picker and hud.avatar_picker.visible):
+		if placement_active:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				confirm_placement_mode()
+				get_viewport().set_input_as_handled()
+				return
+			elif event.button_index == MOUSE_BUTTON_RIGHT:
+				cancel_placement_mode()
+				get_viewport().set_input_as_handled()
+				return
 		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 2 and farm.has_tool(2) and actors.has(multiplayer.get_unique_id()):
 			hud.cycle_seed(1)
 			var me_node := actors[multiplayer.get_unique_id()] as Node2D
@@ -570,7 +622,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible or hud.inventory_page.visible or (hud.avatar_picker and hud.avatar_picker.visible):
+	if placement_active or sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.page.visible or hud.inventory_page.visible or hud.station_page.visible or hud.workshop_page.visible or (hud.avatar_picker and hud.avatar_picker.visible):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var me := multiplayer.get_unique_id()
@@ -700,6 +752,204 @@ func show_arrow_shot(id: int, from_pt: Vector2, to_pt: Vector2, hit: bool, msg: 
 			streak.queue_free()
 			arrow_spr.queue_free())
 
+func enter_placement_mode(kind: String) -> void:
+	var me := multiplayer.get_unique_id()
+	if kind == "campfire" and farm.inventory_total(me, "Lenha") < 2:
+		report_blocked("Você precisa de 2× Lenha para posicionar uma fogueira.")
+		return
+	if kind != "campfire":
+		var sdef := farm.station_def(kind)
+		if sdef.is_empty(): return
+		if not farm.has_ingredients(me, sdef.get("cost", {})):
+			report_blocked("Faltam materiais na mochila para construir %s." % str(sdef.name))
+			return
+	hud.close_workshop()
+	hud.close_station_panel()
+	placement_active = true
+	placement_kind = kind
+	hud.status("Escolha o local no terreno · [Clique / E] Posicionar  ·  [Esc] Cancelar")
+
+func cancel_placement_mode() -> void:
+	placement_active = false
+	if placement_ghost:
+		placement_ghost.visible = false
+	hud.status("Posicionamento cancelado.")
+
+func confirm_placement_mode() -> void:
+	if not placement_active: return
+	var pos := placement_pos
+	if not land.can_place_world_object(pos):
+		report_blocked("Local obstruído ou perto demais de trilhas/água/estruturas!")
+		return
+	var kind := placement_kind
+	placement_active = false
+	if placement_ghost:
+		placement_ghost.visible = false
+	if kind == "campfire":
+		if connected: request_place_campfire.rpc_id(1, pos)
+		else: perform_place_campfire(1, pos)
+	else:
+		if connected: request_place_station.rpc_id(1, kind, pos)
+		else: perform_place_station(1, kind, pos)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_place_campfire(pos: Vector2) -> void:
+	if not multiplayer.is_server(): return
+	perform_place_campfire(multiplayer.get_remote_sender_id(), pos)
+
+func perform_place_campfire(id: int, pos: Vector2) -> bool:
+	if not land.can_place_world_object(pos):
+		if id == multiplayer.get_unique_id(): report_blocked("Local inválido para fogueira.")
+		return false
+	var res := farm.place_campfire(id, pos)
+	if not bool(res.get("ok", false)):
+		if id == multiplayer.get_unique_id(): report_blocked(str(res.msg))
+		elif online: report_blocked.rpc_id(id, str(res.msg))
+		return false
+	dirty = true
+	land.refresh(farm)
+	feedback(id, str(res.key), str(res.msg), "fire")
+	if online: feedback.rpc(id, str(res.key), str(res.msg), "fire")
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_place_station(station_type: String, pos: Vector2) -> void:
+	if not multiplayer.is_server(): return
+	perform_place_station(multiplayer.get_remote_sender_id(), station_type, pos)
+
+func perform_place_station(id: int, station_type: String, pos: Vector2) -> bool:
+	if not land.can_place_world_object(pos):
+		if id == multiplayer.get_unique_id(): report_blocked("Local inválido para instalar equipamento.")
+		return false
+	var res := farm.place_station(id, station_type, pos)
+	if not bool(res.get("ok", false)):
+		if id == multiplayer.get_unique_id(): report_blocked(str(res.msg))
+		elif online: report_blocked.rpc_id(id, str(res.msg))
+		return false
+	dirty = true
+	land.refresh(farm)
+	feedback(id, str(res.key), str(res.msg), "unlock")
+	if online: feedback.rpc(id, str(res.key), str(res.msg), "unlock")
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_station_recipe(station_key: String, recipe_id: String) -> void:
+	if not multiplayer.is_server(): return
+	perform_station_recipe(multiplayer.get_remote_sender_id(), station_key, recipe_id)
+
+func perform_station_recipe(id: int, station_key: String, recipe_id: String) -> bool:
+	var res := farm.start_station_recipe(id, station_key, recipe_id)
+	if not bool(res.get("ok", false)):
+		if id == multiplayer.get_unique_id(): report_blocked(str(res.msg))
+		elif online: report_blocked.rpc_id(id, str(res.msg))
+		return false
+	dirty = true
+	land.refresh(farm)
+	feedback(id, station_key, str(res.msg), "sizzle")
+	if online: feedback.rpc(id, station_key, str(res.msg), "sizzle")
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_craft_utensil(utensil_id: String) -> void:
+	if not multiplayer.is_server(): return
+	perform_craft_utensil(multiplayer.get_remote_sender_id(), utensil_id)
+
+func perform_craft_utensil(id: int, utensil_id: String) -> bool:
+	var res := farm.craft_utensil(id, utensil_id)
+	if not bool(res.get("ok", false)):
+		if id == multiplayer.get_unique_id(): report_blocked(str(res.msg))
+		elif online: report_blocked.rpc_id(id, str(res.msg))
+		return false
+	dirty = true
+	feedback(id, "craft_bench", str(res.msg), "unlock")
+	if online: feedback.rpc(id, "craft_bench", str(res.msg), "unlock")
+	if hud.workshop_page.visible and id == multiplayer.get_unique_id():
+		hud.refresh_workshop(farm, id)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_shelter_apply(mat_name: String) -> void:
+	if not multiplayer.is_server(): return
+	perform_shelter_apply(multiplayer.get_remote_sender_id(), mat_name)
+
+func perform_shelter_apply(id: int, mat_name: String) -> bool:
+	var msg := farm.apply_shelter_from_inventory(id, mat_name)
+	if "Falta " in msg or "totalmente" in msg:
+		if id == multiplayer.get_unique_id(): report_blocked(msg)
+		elif online: report_blocked.rpc_id(id, msg)
+		return false
+	dirty = true
+	land.refresh(farm)
+	feedback(id, "shelter_work", msg, "unlock" if "evoluída" in msg else "chop")
+	if online: feedback.rpc(id, "shelter_work", msg, "unlock" if "evoluída" in msg else "chop")
+	if hud.workshop_page.visible and id == multiplayer.get_unique_id():
+		hud.refresh_workshop(farm, id)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_craft_tool_step() -> void:
+	if not multiplayer.is_server(): return
+	perform_craft_tool_step(multiplayer.get_remote_sender_id())
+
+func perform_craft_tool_step(id: int) -> bool:
+	var st := int(farm.state.get("tool_craft_stage", 0))
+	if st >= Survival.TOOL_CRAFT_STEPS.size(): return false
+	var step_cfg: Dictionary = Survival.TOOL_CRAFT_STEPS[st]
+	var need := int(step_cfg.cost) - int(farm.state.get("tool_craft_progress", 0))
+	for m: String in ["Material de abrigo", "Resina de breu", "Lenha"]:
+		while need > 0 and farm.inventory_total(id, m) > 0 and int(farm.state.get("tool_craft_stage", 0)) == st:
+			farm.consume_ingredients(id, {m: 1})
+			var gain := 2 if m != "Lenha" else 1
+			var prog := int(farm.state.get("tool_craft_progress", 0)) + gain
+			if prog >= int(step_cfg.cost):
+				for t_idx: int in step_cfg.unlocks:
+					farm.unlock_tool(t_idx)
+					if t_idx == 1: farm.state.water = maxi(1, int(farm.state.water))
+				farm.state.tool_craft_stage = st + 1
+				farm.state.tool_craft_progress = 0
+				dirty = true
+				var msg := "Ferramenta construída: %s!" % str(step_cfg.name)
+				feedback(id, "craft_bench", msg, "unlock")
+				if online: feedback.rpc(id, "craft_bench", msg, "unlock")
+				if hud.workshop_page.visible and id == multiplayer.get_unique_id():
+					hud.refresh_workshop(farm, id)
+				return true
+			farm.state.tool_craft_progress = prog
+			need = int(step_cfg.cost) - prog
+	dirty = true
+	if hud.workshop_page.visible and id == multiplayer.get_unique_id():
+		hud.refresh_workshop(farm, id)
+	return false
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_travel_portal(portal_key: String) -> void:
+	if not multiplayer.is_server(): return
+	perform_travel_portal(multiplayer.get_remote_sender_id(), portal_key)
+
+func perform_travel_portal(id: int, portal_key: String) -> void:
+	if not Layout.PORTALS.has(portal_key) or not actors.has(id): return
+	var pcfg: Dictionary = Layout.PORTALS[portal_key]
+	if actors[id].position.distance_to(pcfg.pos) > 130.0: return
+	actors[id].position = pcfg.arrival
+	if destinations.has(id): destinations[id] = pcfg.arrival
+	var zname: String = Layout.ZONE_NAMES.get(str(pcfg.target_zone), "")
+	if id == multiplayer.get_unique_id():
+		hud.status("Região: %s" % zname)
+	elif online:
+		feedback.rpc_id(id, portal_key, "Região: %s" % zname, "discover")
+
+func play_portal_transition(portal_key: String) -> void:
+	if sleeping_busy or not Layout.PORTALS.has(portal_key): return
+	sleeping_busy = true
+	await hud.fade_sleep(0.88, 0.28).finished
+	if connected:
+		request_travel_portal.rpc_id(1, portal_key)
+	else:
+		perform_travel_portal(multiplayer.get_unique_id(), portal_key)
+	await get_tree().create_timer(0.10).timeout
+	await hud.fade_sleep(0.0, 0.30).finished
+	sleeping_busy = false
+
 func use_target() -> void:
 	if joining: return
 	var me := multiplayer.get_unique_id()
@@ -711,6 +961,27 @@ func use_target() -> void:
 			return
 		use_consume()
 		return
+	if Layout.PORTALS.has(target):
+		play_portal_transition(target)
+		return
+	if target == "craft_bench":
+		hud.open_workshop(farm, me, "utensils")
+		return
+	if target == "shelter_work":
+		var hand_s: String = farm.hands.get(me, "")
+		if not Survival.SHELTER_MAT_GAINS.has(hand_s):
+			hud.open_workshop(farm, me, "shelter")
+			return
+	if farm.state.campfires.has(target) or farm.state.get("placed_stations", {}).has(target) or target in ["oven", "stove"]:
+		if target in ["oven", "stove"] and not farm.station_built(target):
+			pass
+		elif farm.state.jobs.has(target) and (farm.state.time >= float(farm.state.jobs[target].ready) or farm.can_tend(target)):
+			pass
+		elif farm.state.campfires.has(target) and farm.hands.get(me, "") in ["Lenha", "Resina de breu"]:
+			pass
+		elif not farm.state.jobs.has(target):
+			hud.open_station_panel(farm, me, target, farm.station_type_of(target))
+			return
 	if target.begins_with("plot") and hud.tool_id == 2 and farm.has_tool(2):
 		var p_idx := target.trim_prefix("plot").to_int()
 		if farm.plot_unlocked(p_idx) and int(farm.state.plots[p_idx].stage) <= 1:
@@ -769,7 +1040,9 @@ func request_action(key: String, expected_action: String, tool: int, seed_type: 
 	if not multiplayer.is_server() or not land.anchors.has(key): return
 	var id := multiplayer.get_remote_sender_id()
 	if tool < 0 or tool >= Survival.TOOL_NAMES.size(): return
-	if farm.prompt(id, key, tool, seed_type) == expected_action:
+	var cur_prompt := farm.prompt(id, key, tool, seed_type)
+	var coop_shelter: bool = (key == "shelter_work" and not str(farm.hands.get(id, "")).is_empty() and expected_action.begins_with("Aplicar %s na reforma" % str(farm.hands[id]).to_lower()))
+	if cur_prompt == expected_action or coop_shelter:
 		perform(id, key, tool, seed_type)
 
 func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
@@ -803,16 +1076,15 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 		kind = "unlock" if "construída:" in text else "chop"
 	elif is_building_station:
 		kind = "unlock" if "Construído no acampamento:" in text else "chop"
-	elif key in ["campfire", "camp_east", "camp_south"]:
-		if "construída!" in text:
-			kind = "chop"
-		else:
-			kind = "fire" if ("acesa" in text or "Lenha" in text or "Resina" in text) else ("sizzle" if "ponto" in text else "meal")
+	elif farm.state.campfires.has(key):
+		kind = "fire" if ("acesa" in text or "Lenha" in text or "Resina" in text) else ("sizzle" if "ponto" in text else "meal")
+	elif farm.state.get("placed_stations", {}).has(key):
+		kind = "fire" if "aceso" in text else ("sizzle" if "ponto" in text else "mill")
 	elif key == "shelter_work":
 		kind = "unlock" if "evoluído" in text else "chop"
 	elif key == "forest_book":
 		kind = "discover"
-	elif key == "stream_water" or "regado" in text or "água fresca" in text or "abastecida" in text:
+	elif key in ["stream_water", "water_varzea"] or "regado" in text or "água fresca" in text or "abastecida" in text:
 		kind = "water"
 	elif key == "pier":
 		kind = "discover" if ("★" in text or "Pirarucu" in text) else "fish"
@@ -825,12 +1097,12 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 			kind = "voice"
 	elif key in ["table", "bed"]:
 		kind = "heal"
-	elif Survival.HERB_SPOTS.has(key):
-		kind = "herb"
+	elif Survival.HERB_SPOTS.has(key) or Survival.GATHER_SPOTS.has(key):
+		kind = "harvest"
 	elif Survival.GROVES.has(key.get_slice("/", 0)) or key.begins_with("plot"):
 		if "plantadas" in text: kind = "seed"
 		else: kind = "harvest"
-	elif key in ["pan", "stove", "oven"]:
+	elif key in ["stove", "oven"]:
 		kind = "sizzle" if "ponto" in text else "mill"
 	if "Estação inadequada" in text or "desandou" in text or "Chuva forte!" in text:
 		kind = "fail"
@@ -1077,7 +1349,7 @@ func _physics_process(dt: float) -> void:
 				avatar.position = Layout.HOME_ENTRY
 			elif was_in and avatar.position.y > 790.0 and absf(avatar.position.x - Layout.HOME_ROOM_ORIGIN.x) < 42.0:
 				avatar.position = Layout.HOME_PORCH
-			var clamp_box: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", avatar.position) else Layout.BOUNDS
+			var clamp_box: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", avatar.position) else land.zone_bounds(avatar.position)
 			avatar.position = avatar.position.clamp(clamp_box.position, clamp_box.end)
 			avatar.fishing_active = farm.state.jobs.has("pier") and land.anchors.has("pier") and avatar.position.distance_to(land.anchors["pier"]) < 72.0
 			avatar.fishing_biting = avatar.fishing_active and farm.can_tend("pier")
@@ -1086,7 +1358,7 @@ func _physics_process(dt: float) -> void:
 			if farm.near_any_lit_fire(avatar.position, land.anchors, 175.0) or land.inside_building("home", avatar.position):
 				warm_peers.append(peer)
 
-		if online or not (sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible):
+		if online or not (sleeping_busy or hud.is_intro_open() or hud.cover.visible or hud.page.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible or hud.station_page.visible or hud.workshop_page.visible):
 			var faint_events: Array = farm.tick(dt, warm_peers)
 			for fev: Dictionary in faint_events:
 				dirty = true
@@ -1138,21 +1410,23 @@ func _physics_process(dt: float) -> void:
 		foot_distance = 0.0
 		sound.play(self, viewer, "step", -14)
 
-	var in_home := land.inside_building("home", viewer)
-	var prev_in_home := camera.limit_left >= int(Layout.WORLD_SIZE.x)
-	if in_home:
+	var cur_zone := land.zone_for_point(viewer)
+	var in_home := cur_zone == "home"
+	if cur_zone == "home":
 		camera.limit_left = int(Layout.HOME_ROOM_ORIGIN.x) - 550
 		camera.limit_top = int(Layout.HOME_ROOM_ORIGIN.y) - 490
 		camera.limit_right = int(Layout.HOME_ROOM_ORIGIN.x) + 550
 		camera.limit_bottom = int(Layout.HOME_ROOM_ORIGIN.y) + 220
 		camera.position = viewer + Vector2(0, -100)
 	else:
-		camera.limit_left = 0
-		camera.limit_top = 0
-		camera.limit_right = int(Layout.WORLD_SIZE.x)
-		camera.limit_bottom = int(Layout.WORLD_SIZE.y)
+		var zr: Rect2 = Layout.ZONE_RECTS.get(cur_zone, Layout.ZONE_RECTS["mata"])
+		camera.limit_left = int(zr.position.x)
+		camera.limit_top = int(zr.position.y)
+		camera.limit_right = int(zr.end.x)
+		camera.limit_bottom = int(zr.end.y)
 		camera.position = viewer + Vector2(36, -145)
-	if in_home != prev_in_home:
+	if cur_zone != current_zone_id:
+		current_zone_id = cur_zone
 		camera.reset_smoothing()
 
 	var season_idx := Weather.season_index(farm.state.time)
@@ -1172,14 +1446,33 @@ func _physics_process(dt: float) -> void:
 	_update_env()
 	land.reveal_rooms(viewer, dt)
 
+	if placement_ghost:
+		placement_ghost.visible = placement_active
+		if placement_active:
+			var mouse_w: Vector2 = get_global_mouse_position()
+			var av: Actor = actors[id]
+			var cand: Vector2 = mouse_w if viewer.distance_to(mouse_w) <= 220.0 else (viewer + av.last_dir.normalized() * 68.0)
+			placement_pos = cand
+			var g_key := "campfire_lit" if placement_kind == "campfire" else str(farm.station_def(placement_kind).get("sprite", "clay_oven"))
+			var g_h := 56.0 if placement_kind == "campfire" else float(farm.station_def(placement_kind).get("height", 104))
+			art.paint(placement_ghost, g_key, g_h)
+			placement_ghost.position = cand
+			var ok_place := land.can_place_world_object(cand)
+			placement_ghost.modulate = Color("#5ce67a", 0.72) if ok_place else Color("#ff645c", 0.72)
+
 	target = land.nearest(viewer)
-	highlight.visible = target != "" and not hud.page.visible
+	highlight.visible = target != "" and not hud.page.visible and not placement_active
 	if highlight.visible:
 		highlight.position = land.anchors[target]
 
 	update_goal(id)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))
 
+	for jkey: String in farm.state.jobs:
+		if not indicators.has(jkey) and land.visuals.has(jkey):
+			var js: Sprite2D = art.sprite("tacaca_bowl", 22)
+			land.visuals[jkey].add_child(js)
+			indicators[jkey] = js
 	for key: String in indicators:
 		var s: Sprite2D = indicators[key]
 		if key == "pier":
@@ -1188,14 +1481,14 @@ func _physics_process(dt: float) -> void:
 			s.visible = farm.state.jobs.has(key)
 		if s.visible:
 			var job: Dictionary = farm.state.jobs[key]
-			art.paint(s, Survival.ICON.get(job.product, "tacaca_bowl"), 22)
+			art.paint(s, farm.item_icon(str(job.product)), 22)
 			var tending_ready := farm.can_tend(key)
 			var is_tended := bool(job.get("tended", false))
 			s.modulate = Color("#ffe066") if tending_ready else (Color("#fff2b2") if is_tended else Color.WHITE)
 			var speed := 12.0 if tending_ready else 7.0
 			var amp := 2.8 if tending_ready else 1.7
-			var base_h: float = float(Layout.SITES[key][2]) if Layout.SITES.has(key) else 64.0
-			s.position.y = -base_h * float(DISPLAY_HEIGHT.get(key, 0.5)) + (sin(farm.state.time * speed) * amp if farm.state.time < float(job.ready) else 0.0)
+			var base_h: float = float(Layout.SITES[key][2]) if Layout.SITES.has(key) else float(farm.station_def(farm.station_type_of(key)).get("height", 64.0))
+			s.position.y = -base_h * float(DISPLAY_HEIGHT.get(key, 0.55)) + (sin(farm.state.time * speed) * amp if farm.state.time < float(job.ready) else 0.0)
 
 	var cur_min := Weather.minute_of_day(farm.state.time)
 	var hour := float(cur_min) / 1440.0
@@ -1221,13 +1514,20 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and not connected and not joining and not test_mode:
 		Save.write(farm)
 
+func _any_campfire_key(lit_only: bool = false) -> String:
+	for fk: String in farm.state.campfires:
+		if not lit_only or farm.campfire_lit(fk):
+			return fk
+	return ""
+
 func update_goal(id: int) -> void:
-	var goal := "campfire"
-	var caption := "Construa e acenda sua fogueira junto ao abrigo com Lenha"
+	var goal := "wood_clareira"
+	var caption := "Colha 2× Lenha e pressione [B] para posicionar sua primeira fogueira"
 	var hand: String = farm.hands.get(id, "")
 	var ate_once := int(farm.state.get("meals_eaten", 0)) > 0
-	var cooked_once: bool = bool(farm.state.book.has("Castanha torrada")) or bool(farm.state.book.has("Macaxeira assada")) or bool(farm.state.book.has("Peixe moqueado"))
-	# Ordem do roteiro inicial (15 min): casa → comer [R] → fogueira → 1ª receita → 1ª ferramenta → noite/dormir → 1º reparo
+	var cooked_once: bool = bool(farm.state.book.has("Castanha torrada")) or bool(farm.state.book.has("Macaxeira assada")) or bool(farm.state.book.has("Peixe moqueado")) or int(farm.state.get("cooked_meals", 0)) > 0
+	var any_camp := _any_campfire_key(false)
+	var lit_camp := _any_campfire_key(true)
 	if not bool(farm.state.get("book_found", false)):
 		goal = "forest_book"
 		caption = "Entre na casa abandonada e encontre o Livro da Floresta"
@@ -1238,63 +1538,56 @@ func update_goal(id: int) -> void:
 		goal = "healer"
 		caption = "Ferido! Trate-se com copaíba ou procure o Pajé na aldeia"
 	elif not ate_once:
-		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand):
+		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand) or not farm.culinary_dish_stats(hand).is_empty():
 			goal = "self"
 			caption = "Pressione [R] para comer %s e manter sua nutrição" % hand
 		else:
 			goal = "acaizal"
 			caption = "Colha Açaí no açaizal e pressione [R] para comer"
-	elif not farm.campfire_built("campfire"):
-		goal = "campfire" if hand in ["Lenha", "Material de abrigo"] else "wood_clareira"
-		caption = "Recolha Lenha na clareira e construa sua primeira fogueira"
-	elif not farm.campfire_lit("campfire") and (not bool(farm.state.get("first_fire_lit", false)) or Weather.is_night(farm.state.time)):
-		goal = "campfire" if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
-		caption = "Noite na mata! Acenda a fogueira do abrigo para afastar predadores" if Weather.is_night(farm.state.time) else "Traga mais Lenha e acenda sua fogueira"
+	elif any_camp == "":
+		if farm.inventory_total(id, "Lenha") >= 2:
+			goal = "self"
+			caption = "Pressione [B] e clique no chão para montar sua fogueira livre!"
+		else:
+			goal = "wood_clareira"
+			caption = "Recolha 2× Lenha na clareira e aperte [B] para montar sua fogueira"
+	elif lit_camp == "" and (not bool(farm.state.get("first_fire_lit", false)) or Weather.is_night(farm.state.time)):
+		goal = any_camp if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
+		caption = "Noite na mata! Acenda sua fogueira com Lenha ou Resina de breu"
 	elif float(farm.ensure_peer(id).get("hunger", 100.0)) < 35.0:
 		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand):
 			goal = "self"
 			caption = "Nutrição baixa · pressione [R] para comer %s" % hand
 		else:
-			goal = "campfire" if farm.campfire_lit("campfire") else "acaizal"
-			caption = "Nutrição baixa · colha frutos ou asse alimento e aperte [R]"
+			goal = lit_camp if lit_camp != "" else "acaizal"
+			caption = "Nutrição baixa · colha frutos ou cozinhe em uma estação"
 	elif not cooked_once:
-		if hand == "Castanha-do-pará" or farm.state.jobs.has("campfire"):
-			goal = "campfire"
-			caption = "Retire sua Castanha torrada na brasa" if farm.state.jobs.has("campfire") else "Asse a Castanha-do-pará na fogueira acesa"
-		elif not farm.campfire_lit("campfire"):
-			goal = "campfire" if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
-			caption = "Reacenda a fogueira para assar sua primeira receita"
+		if hand == "Castanha-do-pará" or (lit_camp != "" and farm.state.jobs.has(lit_camp)):
+			goal = lit_camp if lit_camp != "" else any_camp
+			caption = "Use [E] na fogueira para assar sua primeira receita"
+		elif lit_camp == "":
+			goal = any_camp if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
+			caption = "Reacenda a fogueira para preparar sua primeira receita"
 		else:
 			goal = "castanhal"
-			caption = "Colha Castanha-do-pará no castanhal e asse na fogueira"
+			caption = "Colha Castanha-do-pará e asse na fogueira [E]"
 	elif int(farm.state.get("tool_craft_stage", 0)) == 0:
 		goal = "craft_bench" if hand in ["Lenha", "Material de abrigo", "Resina de breu"] else "shelter_pile_1"
 		caption = "Construa no Tronco de Criação: " + str(Survival.TOOL_CRAFT_STEPS[0].name)
 	elif Weather.is_night(farm.state.time):
 		goal = "bed"
 		caption = "Noite na mata · mantenha o fogo ou entre na casa para dormir"
-	elif int(farm.state.get("shelter_stage", 0)) == 0:
-		if hand in ["Material de abrigo", "Lenha"]:
-			goal = "shelter_work"
-			caption = "Reforme o abrigo → " + Survival.SHELTER_STAGES[1]
-		else:
-			goal = "shelter_pile_1"
-			caption = "Junte Material de abrigo na mata e cubra o telhado (Abrigo Coberto)"
-	elif int(farm.state.get("tool_craft_stage", 0)) < Survival.TOOL_CRAFT_STEPS.size():
-		var next_t: String = str(Survival.TOOL_CRAFT_STEPS[int(farm.state.get("tool_craft_stage", 0))].name)
-		goal = "craft_bench" if hand in ["Lenha", "Material de abrigo", "Resina de breu"] else "shelter_pile_1"
-		caption = "Construa no Tronco de Criação: " + next_t
-	elif int(farm.state.get("shelter_stage", 0)) < 3:
+	elif int(farm.state.get("shelter_stage", 0)) < 5:
 		var st := int(farm.state.get("shelter_stage", 0))
-		if hand in ["Material de abrigo", "Lenha"]:
+		if hand in Survival.SHELTER_MAT_GAINS:
 			goal = "shelter_work"
-			caption = "Reforme o abrigo → " + Survival.SHELTER_STAGES[st + 1]
+			caption = "Reforme a casa (%d/5) → %s" % [st, Survival.SHELTER_STAGES[st + 1]]
 		else:
 			goal = "shelter_pile_1"
-			caption = "Colete materiais na mata e restaure seu abrigo (%s)" % Survival.SHELTER_STAGES[st]
+			caption = "Reúna materiais para reparar buracos e rachaduras da casa (%d/5)" % st
 	else:
-		goal = "healer"
-		caption = "Guardião da Mata · cace, cozinhe e compartilhe saberes com a aldeia"
+		goal = "portal_to_varzea" if land.zone_for_point(actors[id].position if actors.has(id) else Layout.SPAWN) == "mata" else "healer"
+		caption = "Explore a Várzea & Engenho para preparar os 20 pratos brasileiros!"
 
 	var in_home := actors.has(id) and land.inside_building("home", actors[id].position)
 	var target_in_home := goal in Layout.HOME_INDOOR

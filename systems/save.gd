@@ -11,20 +11,26 @@ static func slot_path(slot: int = -1) -> String:
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
 	var SurvivalScript := preload("res://systems/survival.gd")
-	if s.get("version") != 14: return false
+	if s.get("version") != 15: return false
 	for k: String in defaults:
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
 	if not is_finite(float(s.time)) or float(s.time) < 0.0: return false
-	if int(s.shelter_stage) < 0 or int(s.shelter_stage) > 3: return false
+	if int(s.shelter_stage) < 0 or int(s.shelter_stage) > 5: return false
 	if int(s.age_stage) < 0 or int(s.age_stage) > 3: return false
 	if int(s.avatar) < 0 or int(s.avatar) > 3: return false
-	if int(s.water) < 0 or int(s.water) > 6: return false
+	if int(s.water) < 0 or int(s.water) > 9: return false
 	for t: Variant in s.unlocked_tools:
 		if not t is int or int(t) < 0 or int(t) >= SurvivalScript.TOOL_NAMES.size():
 			return false
+	for u: Variant in s.get("crafted_utensils", []):
+		if not u is String: return false
 	for items: Array in [s.storage, s.book]:
 		for item: Variant in items:
 			if not item is String: return false
+	for inv_key: Variant in s.get("inventories", {}):
+		var inv: Variant = s.inventories[inv_key]
+		if not inv is Array or inv.size() < SurvivalScript.INV_SLOTS:
+			return false
 	if s.plots.size() != defaults.plots.size(): return false
 	for p: Variant in s.plots:
 		if not p is Dictionary or not p.get("stage") is int or not p.get("crop") is int or not p.get("ready") is float:
@@ -32,10 +38,18 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		if p.stage < 0 or p.stage > 4 or p.crop < 0 or p.crop >= SurvivalScript.CROPS.size():
 			return false
 	for fk: Variant in s.campfires:
-		if not defaults.campfires.has(fk) or not s.campfires[fk] is Dictionary:
+		if not fk is String or not s.campfires[fk] is Dictionary:
 			return false
 		var cf: Dictionary = s.campfires[fk]
 		if not cf.get("built") is bool or not cf.get("lit") is bool or not is_finite(float(cf.get("fuel", 0.0))):
+			return false
+		if cf.has("pos") and (not cf.pos is Array or cf.pos.size() != 2):
+			return false
+	for sk: Variant in s.get("placed_stations", {}):
+		if not sk is String or not s.placed_stations[sk] is Dictionary:
+			return false
+		var ps: Dictionary = s.placed_stations[sk]
+		if not ps.get("type") is String or not ps.get("pos") is Array or ps.pos.size() != 2:
 			return false
 	for spot: String in defaults.herbs:
 		if not s.herbs.has(spot): s.herbs[spot] = 0.0

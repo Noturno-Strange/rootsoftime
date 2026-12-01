@@ -105,6 +105,9 @@ var carousel_idx := 0
 var inventory_page: PanelContainer
 var inv_capacity_label: Label
 var inv_swap_hint: Label
+var inv_grid: GridContainer
+var inv_category := "Todos"
+var inv_cat_buttons: Dictionary = {}
 var inv_slot_buttons: Array[Button] = []
 var inv_slot_icons: Array[TextureRect] = []
 var inv_slot_counts: Array[Label] = []
@@ -113,6 +116,14 @@ var inv_tool_buttons: Array[Button] = []
 var inv_detail_art := TextureRect.new()
 var inv_detail_name: Label
 var inv_detail_cat: Label
+
+var station_page: PanelContainer
+var workshop_page: PanelContainer
+var on_station_recipe: Callable
+var on_craft_utensil: Callable
+var on_enter_placement: Callable
+var on_shelter_apply: Callable
+var on_craft_tool_step: Callable
 var inv_detail_desc: Label
 var inv_btn_equip: Button
 var inv_btn_consume: Button
@@ -515,6 +526,22 @@ func _ready() -> void:
 		hotbar_counts.append(hcnt)
 		hotbar_nums.append(num_lbl)
 
+	var fire_btn := Button.new()
+	fire_btn.custom_minimum_size = Vector2(54, 46)
+	fire_btn.focus_mode = Control.FOCUS_NONE
+	fire_btn.text = "🔥 B"
+	fire_btn.tooltip_text = "Escolher local para Fogueira [B] (2× Lenha)"
+	fire_btn.add_theme_font_size_override("font_size", 13)
+	fire_btn.add_theme_color_override("font_color", Color("#ffd57a"))
+	var fire_sb := _hotbar_sb_norm.duplicate()
+	fire_sb.border_color = Color("#b86b2a")
+	for st_f in ["normal", "hover", "pressed"]:
+		fire_btn.add_theme_stylebox_override(st_f, fire_sb)
+	fire_btn.pressed.connect(func() -> void:
+		if on_enter_placement.is_valid():
+			on_enter_placement.call("campfire"))
+	hb_row.add_child(fire_btn)
+
 	# Bottom-center contextual prompt (positioned neatly above the 8-slot hotbar)
 	var context := VBoxContainer.new()
 	base.add_child(context)
@@ -533,9 +560,11 @@ func _ready() -> void:
 	build_dialogue()
 	_build_avatar_picker()
 	_build_forest_book()
+	_build_station_page()
+	_build_workshop_page()
 
 	var update_hud_widgets := func() -> void:
-		var modal := page.visible or storage_page.visible or seed_page.visible or inventory_page.visible or (avatar_picker != null and avatar_picker.visible)
+		var modal := page.visible or storage_page.visible or seed_page.visible or inventory_page.visible or station_page.visible or workshop_page.visible or (avatar_picker != null and avatar_picker.visible)
 		for widget in [almanac, vitals_hud, tools]:
 			widget.visible = not modal
 		hotbar_panel.visible = (not modal) and (not dialogue.visible)
@@ -544,6 +573,8 @@ func _ready() -> void:
 	storage_page.visibility_changed.connect(update_hud_widgets)
 	seed_page.visibility_changed.connect(update_hud_widgets)
 	inventory_page.visibility_changed.connect(update_hud_widgets)
+	station_page.visibility_changed.connect(update_hud_widgets)
+	workshop_page.visibility_changed.connect(update_hud_widgets)
 	dialogue.visibility_changed.connect(update_hud_widgets)
 	avatar_picker.visibility_changed.connect(update_hud_widgets)
 
@@ -643,8 +674,7 @@ func _build_forest_book() -> void:
 		recipe_filter.add_item(category)
 	var surv := Survival.new()
 	var station_names := {
-		"campfire": "Fogueira", "pan": "Chapa",
-		"stove": "Fogão de barro", "oven": "Forno de barro"
+		"campfire": "Fogueira", "stove": "Fogão a lenha", "oven": "Forno a lenha"
 	}
 	catalog.assign(Survival.MEALS)
 	for rem_k: String in Survival.REMEDIES:
@@ -652,18 +682,25 @@ func _build_forest_book() -> void:
 	for st: String in surv.recipes:
 		for ing: String in surv.recipes[st]:
 			var prod: String = surv.recipes[st][ing][0]
-			methods[prod] = [station_names[st], [ing]]
+			methods[prod] = [station_names.get(st, st), [ing]]
 			if not catalog.has(prod): catalog.append(prod)
-	for pair: String in Survival.BLENDS:
-		var bprod: String = Survival.BLENDS[pair]
-		methods[bprod] = ["Cuia de mistura", pair.split("|")]
-		if not catalog.has(bprod): catalog.append(bprod)
+	for rec: Dictionary in surv.culinary.get("dish_recipes", []):
+		var rname := str(rec.out)
+		var st_ids: Array = rec.get("stations", [])
+		var st_disp: Array[String] = []
+		for sid: Variant in st_ids:
+			var sd := surv.station_def(str(sid))
+			st_disp.append(str(sd.name) if not sd.is_empty() else "Fogueira")
+		var ing_list: Array = rec.get("ingredients", {}).keys()
+		methods[rname] = [", ".join(st_disp), ing_list]
+		if not catalog.has(rname): catalog.append(rname)
 	catalog.sort()
 	recipe_index.assign(catalog)
 	recipe_filter.item_selected.connect(func(category: int) -> void:
 		recipe_index.clear()
 		for rname in catalog:
-			if category == 0 or (rname in Survival.MEALS) == (category == 1):
+			var is_meal := (rname in Survival.MEALS) or not surv.culinary_dish_stats(rname).is_empty()
+			if category == 0 or is_meal == (category == 1):
 				recipe_index.append(rname)
 		show_recipe(0))
 	var plates := GridContainer.new()
@@ -1265,7 +1302,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			var unlocked: bool = bool(survival.has_tool(hi))
 			sb_btn.disabled = not unlocked
 			if hi == 0 and tool_id == 0 and item != "" and (active_inv_slot < 0 or active_inv_slot >= 3):
-				hico.texture = art.textures.get(Survival.ICON.get(item, "basket"))
+				hico.texture = art.textures.get(survival.item_icon(item))
 				hico.modulate = Color.WHITE
 				hcnt.text = str(stack_cnt) if stack_cnt > 1 else ""
 				sb_btn.tooltip_text = "%s%s [1]" % [item, (" (×%d)" % stack_cnt) if stack_cnt > 1 else ""]
@@ -1280,7 +1317,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			var cnt := int(sl.get("count", 0))
 			var nm := str(sl.get("item", ""))
 			if cnt > 0 and nm != "":
-				hico.texture = art.textures.get(Survival.ICON.get(nm, "basket"))
+				hico.texture = art.textures.get(survival.item_icon(nm))
 				hico.modulate = Color.WHITE
 				hico.visible = true
 				hcnt.text = str(cnt)
@@ -1892,76 +1929,42 @@ func build_inventory_page(binding: StyleBoxTexture) -> void:
 
 	# LEFT LEAF: 4x3 woven Amazonian backpack grid + 5 tool medallions
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 8)
+	left.add_theme_constant_override("separation", 4)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	book_leaf(spread).add_child(left)
 
-	label(left, "Mochila da Floresta", 30, Color("#4e2c16"), true)
-	inv_capacity_label = label(left, "Espaços: 0 / 12  ·  Coleta empilhável até 12 por espaço", 14, Color("#3a2412"))
-	inv_swap_hint = label(left, "", 14, Color("#1f5e2c"), true)
+	label(left, "Mochila da Floresta", 26, Color("#4e2c16"), true)
+	inv_capacity_label = label(left, "Capacidade ilimitada  ·  Empilhamento livre", 13, Color("#3a2412"))
+	var cat_row := HBoxContainer.new()
+	cat_row.add_theme_constant_override("separation", 6)
+	left.add_child(cat_row)
+	for cname: String in ["Todos", "Ingredientes", "Pratos", "Materiais"]:
+		var cb := button(cat_row, cname, func() -> void:
+			inv_category = cname
+			if _last_inv_survival != null:
+				refresh_inventory(_last_inv_survival, _last_inv_me))
+		cb.custom_minimum_size = Vector2(92, 24)
+		cb.add_theme_font_size_override("font_size", 12)
+		inv_cat_buttons[cname] = cb
+	inv_swap_hint = label(left, "", 13, Color("#1f5e2c"), true)
 	inv_swap_hint.visible = false
 
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	left.add_child(grid)
+	var inv_scroll := ScrollContainer.new()
+	inv_scroll.custom_minimum_size = Vector2(420, 224)
+	inv_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(inv_scroll)
+
+	inv_grid = GridContainer.new()
+	inv_grid.columns = 4
+	inv_grid.add_theme_constant_override("h_separation", 10)
+	inv_grid.add_theme_constant_override("v_separation", 10)
+	inv_scroll.add_child(inv_grid)
 
 	inv_slot_buttons.clear()
 	inv_slot_icons.clear()
 	inv_slot_counts.clear()
 	inv_slot_stars.clear()
-	for i in range(Survival.INV_SLOTS):
-		var slot_btn := Button.new()
-		slot_btn.custom_minimum_size = Vector2(96, 74)
-		slot_btn.focus_mode = Control.FOCUS_NONE
-		var idx_copy := i
-		slot_btn.pressed.connect(func() -> void: _on_inv_slot_clicked(idx_copy))
-		grid.add_child(slot_btn)
-
-		var inner := Control.new()
-		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		slot_btn.add_child(inner)
-
-		var ico := TextureRect.new()
-		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		ico.custom_minimum_size = Vector2(44, 44)
-		ico.size = Vector2(44, 44)
-		ico.position = Vector2(-22, -24)
-		inner.add_child(ico)
-
-		var cnt := Label.new()
-		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cnt.add_theme_font_size_override("font_size", 14)
-		cnt.add_theme_color_override("font_color", Color("#241407"))
-		cnt.add_theme_color_override("font_outline_color", Color("#f8ebcb"))
-		cnt.add_theme_constant_override("outline_size", 3)
-		cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		cnt.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		cnt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		cnt.offset_right = -6
-		cnt.offset_bottom = -3
-		inner.add_child(cnt)
-
-		var star := Label.new()
-		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		star.add_theme_font_size_override("font_size", 13)
-		star.add_theme_color_override("font_color", Color("#c78614"))
-		star.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		star.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		star.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		star.offset_right = -6
-		star.offset_top = 2
-		inner.add_child(star)
-
-		inv_slot_buttons.append(slot_btn)
-		inv_slot_icons.append(ico)
-		inv_slot_counts.append(cnt)
-		inv_slot_stars.append(star)
+	_ensure_inv_slot_widgets(Survival.INV_SLOTS)
 
 	label(left, "Ferramentas construídas", 17, Color("#4e2c16"), true)
 	var tool_row := HBoxContainer.new()
@@ -2111,25 +2114,102 @@ func _item_category(item: String) -> String:
 	if item in Survival.FISH_SPECIES: return "Peixe do igarapé"
 	return "Recurso natural"
 
+func _ensure_inv_slot_widgets(count: int) -> void:
+	while inv_slot_buttons.size() < count:
+		var i := inv_slot_buttons.size()
+		var slot_btn := Button.new()
+		slot_btn.custom_minimum_size = Vector2(92, 68)
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		var idx_copy := i
+		slot_btn.pressed.connect(func() -> void: _on_inv_slot_clicked(idx_copy))
+		inv_grid.add_child(slot_btn)
+
+		var inner := Control.new()
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		slot_btn.add_child(inner)
+
+		var ico := TextureRect.new()
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		ico.custom_minimum_size = Vector2(42, 42)
+		ico.size = Vector2(42, 42)
+		ico.position = Vector2(-21, -23)
+		inner.add_child(ico)
+
+		var cnt := Label.new()
+		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cnt.add_theme_font_size_override("font_size", 13)
+		cnt.add_theme_color_override("font_color", Color("#241407"))
+		cnt.add_theme_color_override("font_outline_color", Color("#f8ebcb"))
+		cnt.add_theme_constant_override("outline_size", 3)
+		cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		cnt.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		cnt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cnt.offset_right = -5
+		cnt.offset_bottom = -2
+		inner.add_child(cnt)
+
+		var star := Label.new()
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		star.add_theme_font_size_override("font_size", 12)
+		star.add_theme_color_override("font_color", Color("#c78614"))
+		star.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		star.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		star.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		star.offset_right = -5
+		star.offset_top = 2
+		inner.add_child(star)
+
+		inv_slot_buttons.append(slot_btn)
+		inv_slot_icons.append(ico)
+		inv_slot_counts.append(cnt)
+		inv_slot_stars.append(star)
+
+func _inv_matches_cat(survival: RefCounted, nm: String, cat: String) -> bool:
+	if cat == "Todos" or nm == "":
+		return true
+	var is_dish: bool = Survival.MEAL_VALUES.has(nm) or not survival.culinary_dish_stats(nm).is_empty() or Survival.REMEDIES.has(nm)
+	if cat == "Pratos":
+		return is_dish
+	var is_mat := nm in ["Lenha", "Argila", "Material de abrigo", "Resina de breu", "Cipó", "Pedra", "Palha de milho", "Barbante vegetal"]
+	if cat == "Materiais":
+		return is_mat
+	return (not is_dish) and (not is_mat)
+
 func refresh_inventory(survival: RefCounted, me: int) -> void:
 	_last_inv_survival = survival
 	_last_inv_me = me
 	var inv: Array = survival.ensure_inventory(me)
+	_ensure_inv_slot_widgets(inv.size())
+	for cname: String in inv_cat_buttons:
+		var cb: Button = inv_cat_buttons[cname]
+		var act_c := cname == inv_category
+		cb.add_theme_color_override("font_color", Color("#ffe082") if act_c else CREAM)
 	var active_slot: int = int(survival.selected_slot_of(me))
 	var used := 0
+	var total_items := 0
 	for i in range(inv_slot_buttons.size()):
+		var btn := inv_slot_buttons[i]
+		if i >= inv.size():
+			btn.visible = false
+			continue
 		var sl: Dictionary = inv[i]
 		var cnt := int(sl.get("count", 0))
 		var nm := str(sl.get("item", ""))
 		var sp := bool(sl.get("special", false))
 		var occupied := cnt > 0 and nm != ""
-		if occupied: used += 1
-		var btn := inv_slot_buttons[i]
+		if occupied:
+			used += 1
+			total_items += cnt
+		btn.visible = (not occupied and inv_category == "Todos") or (occupied and _inv_matches_cat(survival, nm, inv_category))
 		var ico := inv_slot_icons[i]
 		var clbl := inv_slot_counts[i]
 		var slbl := inv_slot_stars[i]
 		if occupied:
-			ico.texture = art.textures.get(Survival.ICON.get(nm, "basket"))
+			ico.texture = art.textures.get(survival.item_icon(nm))
 			ico.visible = true
 			clbl.text = "×%d" % cnt
 			slbl.text = "★" if sp else ""
@@ -2157,7 +2237,7 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 		for st_name in ["normal", "hover", "pressed"]:
 			btn.add_theme_stylebox_override(st_name, sb)
 
-	inv_capacity_label.text = "Espaços usados: %d / %d  ·  Até %d itens iguais por espaço" % [used, Survival.INV_SLOTS, Survival.MAX_STACK]
+	inv_capacity_label.text = "Tipos guardados: %d (%d itens)  ·  Capacidade e pilhas ilimitadas" % [used, total_items]
 	inv_swap_hint.visible = inv_moving_from >= 0
 
 	for ti in range(inv_tool_buttons.size()):
@@ -2176,12 +2256,15 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 	var fnm := str(fsl.get("item", ""))
 	var fcnt := int(fsl.get("count", 0))
 	var fsp := bool(fsl.get("special", false))
+	var dstats: Dictionary = survival.culinary_dish_stats(fnm) if occupied_name(fnm, fcnt) else {}
 	if fcnt > 0 and fnm != "":
-		inv_detail_art.texture = art.textures.get(Survival.ICON.get(fnm, "basket"))
+		inv_detail_art.texture = art.textures.get(survival.item_icon(fnm))
 		inv_detail_name.text = fnm + (" ★" if fsp else "") + "  (×%d)" % fcnt
 		inv_detail_cat.text = _item_category(fnm)
-		var desc := str(Survival.COMPENDIUM.get(fnm, "Recurso coletado na floresta amazônica."))
-		if Survival.MEAL_VALUES.has(fnm):
+		var desc := str(Survival.COMPENDIUM.get(fnm, "Recurso ou preparo tradicional brasileiro."))
+		if not dstats.is_empty():
+			desc += "\n\n+%d Nutrição · +%d Vigor · +%d Saúde" % [int(dstats.get("hunger", 35)), int(dstats.get("stamina", 24)), int(dstats.get("hp", 12))]
+		elif Survival.MEAL_VALUES.has(fnm):
 			var mv: Array = Survival.MEAL_VALUES[fnm]
 			desc += "\n\n+%d Nutrição · +%d Vigor · +%d Saúde" % [int(mv[0]), int(mv[1]), int(mv[2])]
 		elif Survival.RAW_FOODS.has(fnm):
@@ -2191,7 +2274,7 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 			var rem: Dictionary = Survival.REMEDIES[fnm]
 			desc += "\n\n+%d Saúde · +%d Vigor" % [int(rem.get("heal", 0)), int(rem.get("stamina", 0))]
 		inv_detail_desc.text = desc
-		var edible := Survival.REMEDIES.has(fnm) or Survival.MEAL_VALUES.has(fnm) or Survival.RAW_FOODS.has(fnm)
+		var edible := Survival.REMEDIES.has(fnm) or Survival.MEAL_VALUES.has(fnm) or Survival.RAW_FOODS.has(fnm) or not dstats.is_empty()
 		inv_btn_equip.disabled = false
 		inv_btn_move.disabled = false
 		inv_btn_drop.disabled = false
@@ -2199,10 +2282,455 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 	else:
 		inv_detail_art.texture = art.textures["basket"]
 		inv_detail_name.text = "Espaço livre"
-		inv_detail_cat.text = "Mochila de fibra amazônica"
-		inv_detail_desc.text = "Colete frutos, lenha, ervas medicinais e materiais pela mata.
-Use a roda do mouse fora do livro para alternar itens no carrossel acima da cabeça."
+		inv_detail_cat.text = "Mochila ilimitada"
+		inv_detail_desc.text = "Colete frutos, lenha, ervas medicinais e ingredientes brasileiros à vontade sem limite de espaço."
 		inv_btn_equip.disabled = true
 		inv_btn_move.disabled = true
 		inv_btn_drop.disabled = true
 		inv_btn_consume.visible = false
+
+func occupied_name(nm: String, cnt: int) -> bool:
+	return cnt > 0 and nm != ""
+
+# ===================== PAINEL ESTILIZADO DE ESTAÇÃO =====================
+
+var _st_key := ""
+var _st_type := ""
+var _st_rec_id := ""
+var _staged_ings: Dictionary = {}
+var _st_surv: RefCounted
+var _st_me := 1
+var _st_header_ico: TextureRect
+var _st_header_lbl: Label
+var _st_fire_lbl: Label
+var _st_list_box: VBoxContainer
+var _st_detail_box: VBoxContainer
+
+func _build_station_page() -> void:
+	station_page = panel(base, true)
+	station_page.add_theme_stylebox_override("panel", box(Color("#241b13", 0.96), Color("#d8b36a"), 16))
+	station_page.custom_minimum_size = Vector2(910, 570)
+	station_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	station_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	station_page.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+	var root_box := VBoxContainer.new()
+	root_box.add_theme_constant_override("separation", 10)
+	station_page.add_child(root_box)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 12)
+	root_box.add_child(hdr)
+	_st_header_ico = TextureRect.new()
+	_st_header_ico.custom_minimum_size = Vector2(44, 44)
+	_st_header_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_st_header_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hdr.add_child(_st_header_ico)
+	var hinfo := VBoxContainer.new()
+	hinfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(hinfo)
+	_st_header_lbl = label(hinfo, "Estação de Preparo", 24, Color("#f6dfb0"), true)
+	_st_fire_lbl = label(hinfo, "Pronta para preparo", 13, Color("#a5d68c"))
+	var close_b := button(hdr, "Fechar  [Esc]", close_station_panel)
+	close_b.custom_minimum_size = Vector2(126, 36)
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_box.add_child(body)
+
+	var left_fr := PanelContainer.new()
+	left_fr.add_theme_stylebox_override("panel", box(Color("#1a140e", 0.90), Color("#7d623b"), 10))
+	left_fr.custom_minimum_size = Vector2(300, 410)
+	body.add_child(left_fr)
+	var lscr := ScrollContainer.new()
+	lscr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_fr.add_child(lscr)
+	_st_list_box = VBoxContainer.new()
+	_st_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_st_list_box.add_theme_constant_override("separation", 6)
+	lscr.add_child(_st_list_box)
+
+	var right_fr := PanelContainer.new()
+	right_fr.add_theme_stylebox_override("panel", box(Color("#e8d4ad", 0.96), Color("#a88246"), 12))
+	right_fr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(right_fr)
+	var rscr := ScrollContainer.new()
+	rscr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_fr.add_child(rscr)
+	_st_detail_box = VBoxContainer.new()
+	_st_detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_st_detail_box.add_theme_constant_override("separation", 10)
+	rscr.add_child(_st_detail_box)
+
+	station_page.hide()
+
+func open_station_panel(survival: RefCounted, me: int, st_key: String, st_type: String) -> void:
+	page.hide()
+	inventory_page.hide()
+	workshop_page.hide()
+	storage_page.hide()
+	seed_page.hide()
+	dialogue.hide()
+	_st_surv = survival
+	_st_me = me
+	_st_key = st_key
+	_st_type = st_type
+	_staged_ings.clear()
+	var recs: Array = survival.recipes_for_station(st_type)
+	_st_rec_id = str(recs[0].id) if not recs.is_empty() else ""
+	_refresh_station_panel()
+	station_page.show()
+
+func close_station_panel() -> void:
+	if station_page:
+		station_page.hide()
+	base.get_viewport().gui_release_focus()
+
+func _refresh_station_panel() -> void:
+	if _st_surv == null: return
+	for c in _st_list_box.get_children(): c.queue_free()
+	for c in _st_detail_box.get_children(): c.queue_free()
+
+	var sdef: Dictionary = _st_surv.station_def(_st_type)
+	_st_header_ico.texture = art.textures.get("campfire_lit" if _st_type == "campfire" else str(sdef.get("sprite", "clay_oven")))
+	_st_header_lbl.text = "Fogueira de Acampamento" if _st_type == "campfire" else str(sdef.get("name", _st_type))
+	if _st_type == "campfire":
+		_st_fire_lbl.text = "🔥 Brasa acesa" if _st_surv.campfire_lit(_st_key) else "🪵 Apagada (acende com 1× Lenha ao iniciar)"
+	elif bool(sdef.get("thermal", false)):
+		var ps: Dictionary = _st_surv.state.get("placed_stations", {}).get(_st_key, {})
+		_st_fire_lbl.text = "🔥 Calor pronto na estação" if ps.is_empty() or bool(ps.get("lit", false)) else "🪵 Sem brasa (consome 1× Lenha ao acender)"
+	else:
+		_st_fire_lbl.text = "⚙ Equipamento artesanal — " + str(sdef.get("desc", ""))
+
+	var recs: Array = _st_surv.recipes_for_station(_st_type)
+	var selected_rec := {}
+	for r: Dictionary in recs:
+		if str(r.id) == _st_rec_id:
+			selected_rec = r
+		var can_u := true
+		for uid: Variant in r.get("utensils", []):
+			if not _st_surv.has_utensil(str(uid)):
+				can_u = false
+				break
+		var can_i: bool = _st_surv.has_ingredients(_st_me, r.get("ingredients", {}))
+		var row := button(_st_list_box, ("✓ " if (can_u and can_i) else "") + str(r.out), func() -> void:
+			_st_rec_id = str(r.id)
+			_staged_ings.clear()
+			_refresh_station_panel())
+		row.icon = art.textures.get(_st_surv.item_icon(str(r.out)))
+		row.expand_icon = true
+		row.add_theme_constant_override("icon_max_width", 26)
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.custom_minimum_size = Vector2(274, 38)
+		var is_sel := str(r.id) == _st_rec_id
+		row.add_theme_color_override("font_color", Color("#ffe285") if is_sel else (Color("#9be084") if (can_u and can_i) else CREAM))
+
+	if selected_rec.is_empty():
+		label(_st_detail_box, "Nenhuma receita disponível para este equipamento.", 16, INK)
+		return
+
+	var top_h := HBoxContainer.new()
+	top_h.add_theme_constant_override("separation", 12)
+	_st_detail_box.add_child(top_h)
+	var rico := TextureRect.new()
+	rico.texture = art.textures.get(_st_surv.item_icon(str(selected_rec.out)))
+	rico.custom_minimum_size = Vector2(56, 56)
+	rico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top_h.add_child(rico)
+	var rmeta := VBoxContainer.new()
+	rmeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_h.add_child(rmeta)
+	label(rmeta, str(selected_rec.out) + (" (×%d)" % int(selected_rec.get("qty", 1)) if int(selected_rec.get("qty", 1)) > 1 else ""), 22, Color("#3e210e"), true)
+	var st_info: Dictionary = selected_rec.get("stats", {})
+	if not st_info.is_empty():
+		label(rmeta, "+%d Nutrição · +%d Vigor · +%d Saúde · Tempo: %.1fs" % [int(st_info.get("hunger", 30)), int(st_info.get("stamina", 20)), int(st_info.get("hp", 10)), float(selected_rec.get("time", 4.5))], 13, Color("#4e3418"))
+	else:
+		label(rmeta, "Beneficiamento artesanal · Tempo: %.1fs" % float(selected_rec.get("time", 4.0)), 13, Color("#4e3418"))
+
+	var proc_lbl := label(_st_detail_box, "Processo: " + str(selected_rec.get("process", "")), 13, Color("#4b2e16"))
+	proc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var req_utensils: Array = selected_rec.get("utensils", [])
+	var all_utensils_ok := true
+	if not req_utensils.is_empty():
+		label(_st_detail_box, "Ferramentas / Utensílios necessários:", 14, INK, true)
+		var uflow := HFlowContainer.new()
+		uflow.add_theme_constant_override("h_separation", 8)
+		uflow.add_theme_constant_override("v_separation", 6)
+		_st_detail_box.add_child(uflow)
+		for uid: Variant in req_utensils:
+			var ok_u: bool = _st_surv.has_utensil(str(uid))
+			if not ok_u: all_utensils_ok = false
+			var uname := str(uid)
+			for ud: Dictionary in _st_surv.utensil_defs():
+				if str(ud.id) == str(uid):
+					uname = str(ud.name)
+					break
+			var chip := label(uflow, ("✓ " if ok_u else "✗ ") + uname, 12, Color("#1f5a27") if ok_u else Color("#9e2b1d"), true)
+			chip.add_theme_stylebox_override("normal", _inv_slot_style(Color("#dff0d8") if ok_u else Color("#f8dcd6"), Color("#4b8352") if ok_u else Color("#b04a3c"), 1))
+
+	label(_st_detail_box, "Encaixe os ingredientes da mochila na estação:", 15, INK, true)
+	var ing_grid := HFlowContainer.new()
+	ing_grid.add_theme_constant_override("h_separation", 10)
+	ing_grid.add_theme_constant_override("v_separation", 10)
+	_st_detail_box.add_child(ing_grid)
+
+	var reqs: Dictionary = selected_rec.get("ingredients", {})
+	var all_staged := true
+	for ing_name: String in reqs:
+		var need_qty := int(reqs[ing_name])
+		var bag_qty := int(_st_surv.inventory_total(_st_me, ing_name))
+		var cur_staged := int(_staged_ings.get(ing_name, 0))
+		if cur_staged < need_qty:
+			all_staged = false
+		var slot_card := Button.new()
+		slot_card.custom_minimum_size = Vector2(150, 74)
+		slot_card.focus_mode = Control.FOCUS_NONE
+		var filled := cur_staged >= need_qty
+		var can_fill := bag_qty >= need_qty
+		var sb := _inv_slot_style(
+			Color("#d8f0cf") if filled else (Color("#f8ebd0") if can_fill else Color("#efd8cc")),
+			Color("#2c7238") if filled else (Color("#9b7442") if can_fill else Color("#a64c3d")),
+			2
+		)
+		for st_nm in ["normal", "hover", "pressed"]:
+			slot_card.add_theme_stylebox_override(st_nm, sb)
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		slot_card.add_child(vb)
+		var rline := HBoxContainer.new()
+		rline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(rline)
+		var i_tex := TextureRect.new()
+		i_tex.texture = art.textures.get(_st_surv.item_icon(ing_name))
+		i_tex.custom_minimum_size = Vector2(30, 30)
+		i_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		i_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rline.add_child(i_tex)
+		label(rline, "%d/%d" % [cur_staged, need_qty], 15, Color("#224f28") if filled else INK, true)
+		var ilbl := label(vb, ing_name, 12, Color("#2a190a"), true)
+		ilbl.clip_text = true
+		label(vb, "Mochila: %d" % bag_qty, 11, Color("#5e4324") if can_fill else Color("#9e2b1d"))
+		var ing_copy := ing_name
+		var nq_copy := need_qty
+		slot_card.pressed.connect(func() -> void:
+			if int(_staged_ings.get(ing_copy, 0)) >= nq_copy:
+				_staged_ings.erase(ing_copy)
+			elif int(_st_surv.inventory_total(_st_me, ing_copy)) >= nq_copy:
+				_staged_ings[ing_copy] = nq_copy
+			_refresh_station_panel())
+		ing_grid.add_child(slot_card)
+
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 10)
+	_st_detail_box.add_child(act_row)
+	var fill_all := button(act_row, "Encaixar Todos os Ingredientes", func() -> void:
+		for ing_name: String in reqs:
+			var nq := int(reqs[ing_name])
+			if int(_st_surv.inventory_total(_st_me, ing_name)) >= nq:
+				_staged_ings[ing_name] = nq
+		_refresh_station_panel())
+	fill_all.custom_minimum_size = Vector2(236, 38)
+
+	var cook_btn := button(act_row, "Fabricar / Cozinhar", func() -> void:
+		close_station_panel()
+		if on_station_recipe.is_valid():
+			on_station_recipe.call(_st_key, str(selected_rec.id)))
+	cook_btn.custom_minimum_size = Vector2(210, 38)
+	cook_btn.disabled = not (all_staged and all_utensils_ok)
+
+# ===================== PAINEL DA OFICINA & REFORMA DA CASA =====================
+
+var _ws_tab := "utensils"
+var _ws_surv: RefCounted
+var _ws_me := 1
+var _ws_body: VBoxContainer
+var _ws_tab_btns: Dictionary = {}
+
+func _build_workshop_page() -> void:
+	workshop_page = panel(base, true)
+	workshop_page.add_theme_stylebox_override("panel", box(Color("#241b13", 0.96), Color("#d8b36a"), 16))
+	workshop_page.custom_minimum_size = Vector2(880, 520)
+	workshop_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	workshop_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	workshop_page.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+	var root_box := VBoxContainer.new()
+	root_box.add_theme_constant_override("separation", 10)
+	workshop_page.add_child(root_box)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	root_box.add_child(hdr)
+	label(hdr, "Bancada Artesanal & Reforma da Casa", 24, Color("#f6dfb0"), true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for t_pair: Array in [["utensils", "Utensílios & Ferramentas"], ["stations", "16 Equipamentos"], ["shelter", "Reforma da Casa"]]:
+		var tid: String = t_pair[0]
+		var tb := button(hdr, str(t_pair[1]), func() -> void:
+			_ws_tab = tid
+			if _ws_surv != null:
+				refresh_workshop(_ws_surv, _ws_me))
+		tb.custom_minimum_size = Vector2(168, 34)
+		_ws_tab_btns[tid] = tb
+	var wclose := button(hdr, "Fechar  [Esc]", close_workshop)
+	wclose.custom_minimum_size = Vector2(118, 34)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(840, 420)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_box.add_child(scroll)
+
+	_ws_body = VBoxContainer.new()
+	_ws_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ws_body.add_theme_constant_override("separation", 8)
+	scroll.add_child(_ws_body)
+
+	workshop_page.hide()
+
+func open_workshop(survival: RefCounted, me: int, initial_tab: String = "utensils") -> void:
+	page.hide()
+	inventory_page.hide()
+	station_page.hide()
+	storage_page.hide()
+	seed_page.hide()
+	dialogue.hide()
+	_ws_tab = initial_tab
+	refresh_workshop(survival, me)
+	workshop_page.show()
+
+func close_workshop() -> void:
+	if workshop_page:
+		workshop_page.hide()
+	base.get_viewport().gui_release_focus()
+
+func _cost_str(survival: RefCounted, me: int, cost: Dictionary) -> String:
+	var parts: Array[String] = []
+	for k: String in cost:
+		var need := int(cost[k])
+		var have := int(survival.inventory_total(me, k))
+		parts.append("%s (%d/%d)" % [k, have, need])
+	return ", ".join(parts)
+
+func refresh_workshop(survival: RefCounted, me: int) -> void:
+	_ws_surv = survival
+	_ws_me = me
+	for tid: String in _ws_tab_btns:
+		var tb: Button = _ws_tab_btns[tid]
+		tb.add_theme_color_override("font_color", Color("#ffe285") if tid == _ws_tab else CREAM)
+	for c in _ws_body.get_children():
+		c.queue_free()
+
+	if _ws_tab == "utensils":
+		var tc_st := int(survival.state.get("tool_craft_stage", 0))
+		if tc_st < Survival.TOOL_CRAFT_STEPS.size():
+			var scfg: Dictionary = Survival.TOOL_CRAFT_STEPS[tc_st]
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			_ws_body.add_child(row)
+			label(row, "Ferramenta de Sobrevivência: %s (%d/%d recursos)" % [str(scfg.name), int(survival.state.get("tool_craft_progress", 0)), int(scfg.cost)], 15, Color("#ffd57a"), true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var tbtn := button(row, "Construir Etapa", func() -> void:
+				if on_craft_tool_step.is_valid(): on_craft_tool_step.call())
+			tbtn.custom_minimum_size = Vector2(150, 32)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		_ws_body.add_child(grid)
+		for ud: Dictionary in survival.utensil_defs():
+			var uid := str(ud.id)
+			var owned: bool = survival.has_utensil(uid)
+			var afford: bool = survival.has_ingredients(me, ud.get("cost", {}))
+			var card := PanelContainer.new()
+			card.custom_minimum_size = Vector2(405, 86)
+			card.add_theme_stylebox_override("panel", _inv_slot_style(Color("#3a2f22") if not owned else Color("#243925"), Color("#8e6c3f") if not owned else Color("#5ca662"), 2))
+			grid.add_child(card)
+			var hb := HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 10)
+			card.add_child(hb)
+			var ico := TextureRect.new()
+			ico.texture = art.textures.get(str(ud.icon))
+			ico.custom_minimum_size = Vector2(44, 44)
+			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hb.add_child(ico)
+			var vb := VBoxContainer.new()
+			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hb.add_child(vb)
+			label(vb, str(ud.name), 15, Color("#f5e3ba"), true)
+			label(vb, str(ud.desc), 11, Color("#d4c39e")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label(vb, "Custo: " + _cost_str(survival, me, ud.get("cost", {})), 11, Color("#ffe082") if afford else Color("#eb8b78"))
+			var ub := button(hb, "✓ Pronto" if owned else "Produzir", func() -> void:
+				if on_craft_utensil.is_valid(): on_craft_utensil.call(uid))
+			ub.disabled = owned or not afford
+			ub.custom_minimum_size = Vector2(96, 34)
+
+	elif _ws_tab == "stations":
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		_ws_body.add_child(grid)
+		for sd: Dictionary in survival.station_defs():
+			var sid := str(sd.id)
+			var afford: bool = survival.has_ingredients(me, sd.get("cost", {}))
+			var card := PanelContainer.new()
+			card.custom_minimum_size = Vector2(405, 88)
+			card.add_theme_stylebox_override("panel", _inv_slot_style(Color("#32271d"), Color("#8e6c3f"), 2))
+			grid.add_child(card)
+			var hb := HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 10)
+			card.add_child(hb)
+			var ico := TextureRect.new()
+			ico.texture = art.textures.get(str(sd.sprite))
+			ico.custom_minimum_size = Vector2(48, 48)
+			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hb.add_child(ico)
+			var vb := VBoxContainer.new()
+			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hb.add_child(vb)
+			label(vb, str(sd.name), 15, Color("#f5e3ba"), true)
+			label(vb, str(sd.desc), 11, Color("#d4c39e")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label(vb, _cost_str(survival, me, sd.get("cost", {})), 11, Color("#9be084") if afford else Color("#eb8b78"))
+			var pbtn := button(hb, "Posicionar", func() -> void:
+				if on_enter_placement.is_valid(): on_enter_placement.call(sid))
+			pbtn.disabled = not afford
+			pbtn.custom_minimum_size = Vector2(104, 34)
+
+	else:
+		var st := clampi(int(survival.state.get("shelter_stage", 0)), 0, 5)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 18)
+		_ws_body.add_child(hb)
+		var prev := TextureRect.new()
+		prev.texture = art.textures.get("cabin_stage_%d" % st)
+		prev.custom_minimum_size = Vector2(280, 240)
+		prev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		prev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hb.add_child(prev)
+		var rvb := VBoxContainer.new()
+		rvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rvb.add_theme_constant_override("separation", 10)
+		hb.add_child(rvb)
+		label(rvb, "Estágio %d / 5 · %s" % [st, Survival.SHELTER_STAGES[st]], 22, Color("#f6dfb0"), true)
+		if st < Survival.SHELTER_COSTS.size():
+			var need_p: int = Survival.SHELTER_COSTS[st]
+			var cur_p := int(survival.state.get("shelter_progress", 0))
+			label(rvb, "Próxima etapa: %s (%d / %d pts)" % [Survival.SHELTER_STAGES[st + 1], cur_p, need_p], 15, CREAM)
+			var mgrid := GridContainer.new()
+			mgrid.columns = 2
+			mgrid.add_theme_constant_override("h_separation", 8)
+			mgrid.add_theme_constant_override("v_separation", 8)
+			rvb.add_child(mgrid)
+			for mat_name: String in Survival.SHELTER_MAT_GAINS:
+				var have := int(survival.inventory_total(me, mat_name))
+				var gain := int(Survival.SHELTER_MAT_GAINS[mat_name])
+				var mb := button(mgrid, "%s (+%d) · [%d]" % [mat_name, gain, have], func() -> void:
+					if on_shelter_apply.is_valid(): on_shelter_apply.call(mat_name))
+				mb.disabled = have < 1
+				mb.custom_minimum_size = Vector2(236, 36)
+		else:
+			label(rvb, "Todos os buracos e rachaduras foram reparados! Morada amazônica completa.", 16, Color("#9be084"), true)

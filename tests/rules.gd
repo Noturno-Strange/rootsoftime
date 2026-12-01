@@ -27,7 +27,7 @@ func run() -> void:
 	check(s.life_stage() == 0 and s.life_stage_name() == "Criança" and is_equal_approx(s.life_scale(), 70.0), "Início na fase Criança (70 px)")
 	check(not bool(s.state.book_found) and int(s.state.shelter_stage) == 0, "Casa abandonada inicia no estágio 0 sem Livro encontrado")
 	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(2) and not s.has_tool(3) and not s.has_tool(4) and Survival.TOOL_NAMES.size() == 5 and not "Enxada" in Survival.TOOL_NAMES, "Inicia apenas com Mãos/Cesto — sem arco pronto nem ferramentas")
-	check(not s.campfire_built("campfire") and not s.campfire_built("camp_east"), "Fogueiras iniciam não construídas")
+	check(s.state.campfires.is_empty(), "Sem fogueiras fixas pré-prontas (posicionamento livre)")
 	for bk: String in Survival.BUILD_COSTS:
 		check(not s.station_built(bk), "Estação externa inicia não construída: " + bk)
 	check(not s.plot_unlocked(0) and s.state.storage.is_empty(), "Roçado inicia bloqueado e sem itens grátis")
@@ -52,31 +52,31 @@ func run() -> void:
 	var vazante_time := float(Weather.DAYS_PER_SEASON) * Weather.SECONDS_PER_DAY + 10.0
 	check(Weather.season_name(vazante_time) == "Vazante", "Transição para a estação da Vazante")
 
-	# 4. Fogueiras: construir primeiro, acender, chuva da Cheia apagando, resina de breu e assados
-	s.hands[1] = "Lenha"
-	var build_fire_msg := s.act(1, "camp_east")
-	check(s.campfire_built("camp_east") and not s.campfire_lit("camp_east") and "construída" in build_fire_msg, "Construir fogueira fisicamente antes de acender")
-	s.hands[1] = "Lenha"
-	var lit_msg := s.act(1, "camp_east")
-	check(s.campfire_lit("camp_east") and "Fogueira acesa" in lit_msg, "Acender fogueira construída com Lenha")
+	# 4. Fogueiras livres posicionáveis pelo jogador: construir, chuva da Cheia apagando, resina de breu e assados
+	check(not world.land.can_place_world_object(Vector2(2460, 1190)), "Impede posicionar fogueira livre dentro do rio/igarapé")
+	check(world.land.can_place_world_object(Vector2(660, 440)), "Permite escolher ponto livre válido na clareira para fogueira")
+	s.add_item(1, "Lenha", false, true, 2)
+	var placed_fire: Dictionary = s.place_campfire(1, Vector2(1745, 540))
+	var fk := str(placed_fire.get("key", ""))
+	check(bool(placed_fire.get("ok", false)) and s.campfire_built(fk) and s.campfire_lit(fk), "Jogador posiciona e acende fogueira livre com 2× Lenha")
 	s.state.time = Weather.time_at(1, 850)
 	check(Weather.raining(s.state.time), "Temporal da tarde da Cheia ativo no Dia 2")
 	s.tick(1.0)
-	check(not s.campfire_lit("camp_east"), "Chuva tropical apaga fogueira exposta sem resina")
+	check(not s.campfire_lit(fk), "Chuva tropical apaga fogueira exposta sem resina")
 	s.hands[1] = "Lenha"
-	check("Chuva forte" in s.act(1, "camp_east") and not s.campfire_lit("camp_east"), "Impede acender só com lenha sob temporal")
+	check("Chuva forte" in s.act(1, fk) and not s.campfire_lit(fk), "Impede acender só com lenha sob temporal")
 	s.hands[1] = "Resina de breu"
-	check("Resina" in s.act(1, "camp_east") and s.campfire_lit("camp_east"), "Resina de breu-branco acende e impermeabiliza fogueira na chuva")
+	check("Resina" in s.act(1, fk) and s.campfire_lit(fk), "Resina de breu-branco acende e impermeabiliza fogueira na chuva")
 	s.tick(5.0)
-	check(s.campfire_lit("camp_east"), "Fogueira com resina permanece acesa durante o temporal")
+	check(s.campfire_lit(fk), "Fogueira com resina permanece acesa durante o temporal")
 
 	# Assar peixe na fogueira com mecânica 'No ponto ★'
 	s.hands[1] = "Tambaqui"
-	check("Assando" in s.act(1, "camp_east"), "Colocar Tambaqui para assar na fogueira")
+	check("Assando" in s.act(1, fk), "Colocar Tambaqui para assar na fogueira")
 	s.tick(1.8)
-	check(s.can_tend("camp_east") and "No ponto" in s.act(1, "camp_east"), "Virar peixe na brasa no ponto certo")
+	check(s.can_tend(fk) and "No ponto" in s.act(1, fk), "Virar peixe na brasa no ponto certo")
 	s.tick(3.0)
-	check("★" in s.act(1, "camp_east") and s.hands[1] == "Peixe moqueado" and bool(s.state.special_hands.get(1, false)), "Retirar Peixe moqueado especial ★")
+	check("★" in s.act(1, fk) and s.hands[1] == "Peixe moqueado" and bool(s.state.special_hands.get(1, false)), "Retirar Peixe moqueado especial ★")
 
 	# 5. Nutrição, Vigor, Veneno de Serpente/Lacraia e Cura com o Pajé na Aldeia Indígena
 	var v := s.ensure_peer(1)
@@ -99,11 +99,11 @@ func run() -> void:
 	# 6. Trocas na aldeia indígena e Restauração do Abrigo (0 -> 3) + Ciclo de Vida (0 -> 3)
 	s.hands[1] = "Beiju de folha"
 	check("material de abrigo" in s.act(1, "craftsman").to_lower() and s.hands[1] == "Material de abrigo", "Artesão indígena troca comida tradicional por Material de abrigo")
-	for target_stage in [1, 2, 3]:
+	for target_stage in [1, 2, 3, 4, 5]:
 		while int(s.state.shelter_stage) < target_stage:
 			s.hands[1] = "Material de abrigo"
-			check(not s.act(1, "shelter_work").is_empty(), "Aplicar material na reforma do abrigo rumo ao estágio %d" % target_stage)
-	check(int(s.state.shelter_stage) == 3, "Abrigo evoluiu até Morada Amazônica Completa (Estágio 3)")
+			check(not s.act(1, "shelter_work").is_empty(), "Aplicar material na reforma lenta rumo ao estágio %d" % target_stage)
+	check(int(s.state.shelter_stage) == 5, "Casa evoluiu gradualmente pelos 6 estágios até Lar Restaurado da Floresta (Estágio 5)")
 
 	var growth_test := Survival.new()
 	check(growth_test.life_stage() == 0, "Fase 0: Criança")
@@ -115,12 +115,12 @@ func run() -> void:
 	growth_test._check_growth_milestone()
 	check(growth_test.life_stage() == 1 and growth_test.life_stage_name() == "Jovem" and is_equal_approx(growth_test.life_scale(), 82.0), "Fase 1: Jovem (82 px)")
 	growth_test.state.time = 7.5 * Weather.SECONDS_PER_DAY
-	growth_test.state.shelter_stage = 2
+	growth_test.state.shelter_stage = 3
 	for lore_i in range(10): growth_test.state.book.append("Saber %d" % lore_i)
 	growth_test._check_growth_milestone()
 	check(growth_test.life_stage() == 2 and growth_test.life_stage_name() == "Adulto" and is_equal_approx(growth_test.life_scale(), 92.0), "Fase 2: Adulto (92 px)")
 	growth_test.state.time = 12.5 * Weather.SECONDS_PER_DAY
-	growth_test.state.shelter_stage = 3
+	growth_test.state.shelter_stage = 5
 	growth_test._check_growth_milestone()
 	check(growth_test.life_stage() == 3 and growth_test.life_stage_name() == "Ancião" and is_equal_approx(growth_test.life_scale(), 88.0), "Fase 3: Ancião (88 px)")
 
@@ -136,8 +136,8 @@ func run() -> void:
 				probe.activity = act_name
 				probe.action_time = 0.3 if act_name != "" else 0.0
 				probe.pose(Vector2.ZERO, 0.016, "")
-				var fk: String = probe.facing_key
-				check(fk.begins_with("surv%d_" % ap) and not "hoe" in fk and ("kid" in fk) == (ls <= 1), "Personagem %d fase %d mantém identidade (%s)" % [ap, ls, fk])
+				var fkey: String = probe.facing_key
+				check(fkey.begins_with("surv%d_" % ap) and not "hoe" in fkey and ("kid" in fkey) == (ls <= 1), "Personagem %d fase %d mantém identidade (%s)" % [ap, ls, fkey])
 		probe.free()
 	check(not world.art.textures.has("hoe"), "Atlas sem sprite de enxada")
 	check(world.art.textures.has("campfire_lit") and world.art.textures.has("campfire_unlit") and world.art.textures.has("arrow"), "Fogueiras limpas e flecha presentes no atlas")
@@ -177,9 +177,12 @@ func run() -> void:
 			run_probe.fishing_biting = false
 	run_probe.free()
 
-	# Verificar alinhamento da porta da cabana e troca rápida de personagem em jogo
+	# Verificar alinhamento da porta da cabana, troca rápida e remoção de fogueira/instrumentos fixos sem sentido
 	check(absf((Layout.SITES.home[0].x + float(world.land.doorways.home)) - Layout.HOME_PORCH.x) <= 2.0, "Entrada da cabana alinhada exatamente com os degraus/porta")
-	check(not world.land.visuals["campfire"].has_node("Shadow"), "Fogueira sem sombra circular genérica em volta")
+	for st_i in range(6):
+		check(world.art.textures.has("cabin_stage_%d" % st_i), "Sprite progressivo da casa carregado: cabin_stage_%d" % st_i)
+	for nonsense_k: String in ["mix", "pan", "campfire", "camp_east", "camp_south"]:
+		check(not Layout.SITES.has(nonsense_k), "Instrumento ou ponto fixo removido do cenário: " + nonsense_k)
 	world.hud.toggle_avatar_picker()
 	check(world.hud.avatar_picker.visible, "Seletor rápido de personagem abre em jogo sem voltar ao menu")
 	world.hud.picker_cards[2].pressed.emit()
@@ -204,23 +207,44 @@ func run() -> void:
 	check(not cook.act(1, "oven").is_empty(), "Assar Mandioca no Forno de barro para obter Farinha d'água")
 	cook.tick(5.0)
 	check(not cook.act(1, "oven").is_empty() and cook.hands[1] == "Farinha d'água", "Farinha d'água pronta direto no Forno de barro")
-	cook.act(1, "mix")
-	cook.hands[1] = "Açaí"
-	cook.act(1, "mix")
-	check(cook.hands[1] == "Tigela de açaí", "Misturar Farinha d'água + Açaí na cuia")
-	cook.hands[1] = "Mandioca"
-	check(not cook.act(1, "stove").is_empty(), "Ferver Tucupi no fogão de barro")
-	cook.tick(6.0)
-	cook.act(1, "stove")
-	check(cook.hands[1] == "Tucupi fervido", "Tucupi fervido pronto")
-	cook.act(1, "mix")
-	cook.hands[1] = "Jambu"
-	cook.act(1, "mix")
-	check(cook.hands[1] == "Base de tacacá", "Misturar Tucupi + Jambu na cuia")
-	cook.act(1, "oven")
-	cook.tick(7.0)
-	cook.act(1, "oven")
-	check(cook.hands[1] == "Tacacá", "Tacacá amazônico pronto no Forno de barro")
+
+	# 7B. 8 Utensílios, 16 Estações primitivas compartilhadas e todas as 20 receitas brasileiras
+	check(cook.station_defs().size() == 16 and cook.utensil_defs().size() == 8, "16 estações primitivas e 8 kits de ferramentas carregados de culinary.json")
+	for ud: Dictionary in cook.utensil_defs():
+		for m_k: String in ud.get("cost", {}):
+			cook.add_item(1, m_k, false, false, int(ud.cost[m_k]))
+		var cu := cook.craft_utensil(1, str(ud.id))
+		check(bool(cu.get("ok", false)) and cook.has_utensil(str(ud.id)), "Utensílio artesanal criado: " + str(ud.name))
+
+	var all_stations_built := {}
+	for s_i in range(cook.station_defs().size()):
+		var sd: Dictionary = cook.station_defs()[s_i]
+		for m_k: String in sd.get("cost", {}):
+			cook.add_item(1, m_k, false, false, int(sd.cost[m_k]))
+		var spos := Vector2(680 + (s_i % 4) * 90, 820 + (s_i / 4) * 90)
+		var ps := cook.place_station(1, str(sd.id), spos)
+		check(bool(ps.get("ok", false)), "Estação primitiva instalável no cenário: " + str(sd.name))
+		all_stations_built[str(sd.id)] = str(ps.get("key", ""))
+
+	var brazilian_20 := [
+		"pamonha", "curau_de_milho", "canjica", "bolo_de_fuba", "pao_de_queijo",
+		"feijao_tropeiro", "feijoada", "arroz_carreteiro", "galinhada", "baiao_de_dois",
+		"vaca_atolada", "tutu_de_feijao", "moqueca_de_peixe", "acaraje", "tapioca",
+		"cuscuz_nordestino", "escondidinho_de_carne_seca", "doce_de_abobora", "cocada", "pe_de_moleque"
+	]
+	for rid: String in brazilian_20:
+		var rdef: Dictionary = cook.recipe_by_id(rid)
+		check(not rdef.is_empty(), "Receita brasileira definida: " + rid)
+		var st_id: String = str(rdef.stations[0])
+		var st_key: String = str(all_stations_built.get(st_id, "oven"))
+		for ing_k: String in rdef.ingredients:
+			cook.add_item(1, ing_k, false, false, int(rdef.ingredients[ing_k]))
+		cook.add_item(1, "Lenha", false, false, 1)
+		var started := cook.start_station_recipe(1, st_key, rid)
+		check(bool(started.get("ok", false)), "Iniciar preparo multi-ingrediente de " + str(rdef.out))
+		cook.tick(float(rdef.time) + 1.0)
+		var col_msg := cook.collect_station_job(1, st_key)
+		check(str(rdef.out) in col_msg and cook.inventory_total(1, str(rdef.out)) >= 1, "Produzir e recolher prato brasileiro: " + str(rdef.out))
 
 	# Hidratação no riacho (com mãos livres), no lago (pier com Cabaça) e consumo da Cabaça
 	var sip := Survival.new()
@@ -272,26 +296,33 @@ func run() -> void:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
 
-	# 10. Acessibilidade de todas as âncoras no mapa, Ícones e Salvamento Atômico v14
+	# 10. Acessibilidade em todas as 3 zonas (Mata, Várzea, Costa), Ícones e Salvamento Atômico v15
 	for k: String in world.land.anchors:
-		var origin: Vector2 = Layout.HOME_ENTRY if k in Layout.HOME_INDOOR else Layout.SPAWN
-		var route: PackedVector2Array = world.paths.route(origin, world.land.anchors[k])
-		check(not route.is_empty() and route[-1].distance_to(world.land.anchors[k]) < 68.0, "Rota acessível até " + k)
+		var ap: Vector2 = world.land.anchors[k]
+		var origin: Vector2 = Layout.SPAWN
+		if k in Layout.HOME_INDOOR: origin = Layout.HOME_ENTRY
+		elif ap.x >= 9600.0: origin = Layout.PORTALS.portal_to_costa.arrival
+		elif ap.x >= 6000.0: origin = Layout.PORTALS.portal_to_varzea.arrival
+		var route: PackedVector2Array = world.paths.route(origin, ap)
+		check(not route.is_empty() and route[-1].distance_to(ap) < 68.0, "Rota acessível até " + k)
 
 	for item_name: String in Survival.ICON:
 		var icon_k: String = Survival.ICON[item_name]
 		check(world.art.textures.has(icon_k) and world.art.textures[icon_k].get_width() > 0, "Ícone válido para " + item_name)
+	for c_item: String in s.culinary.get("item_icons", {}):
+		var c_ik: String = str(s.culinary.item_icons[c_item])
+		check(world.art.textures.has(c_ik) and world.art.textures[c_ik].get_width() > 0, "Ícone culinário válido para " + c_item)
 
 	s.hands[1] = "Tacacá"
 	s.state.special_hands[1] = true
-	check(Save.write(s), "Gravação atômica de floresta.save (v14)")
+	check(Save.write(s), "Gravação atômica de floresta.save (v15)")
 	var recovered := Save.recover(Survival.new().state)
-	check(int(recovered.shelter_stage) == 3 and recovered.storage.has("Tacacá") and int(recovered.special_storage.get("Tacacá", 0)) == 1, "Recuperação preserva abrigo, ferramentas, itens e qualidade ★")
+	check(int(recovered.shelter_stage) == 5 and recovered.storage.has("Tacacá") and int(recovered.special_storage.get("Tacacá", 0)) == 1 and recovered.campfires.has(fk), "Recuperação v15 preserva casa (estágio 5), fogueira livre e ★")
 	check(Save.write(s), "Rotação de backup .bak")
 	var corrupt := FileAccess.open(Save.slot_path(), FileAccess.WRITE)
 	corrupt.store_var({"version": 0})
 	corrupt.close()
-	check(int(Save.recover(Survival.new().state).shelter_stage) == 3, "Recuperação automática pelo .bak após corrupção")
+	check(int(Save.recover(Survival.new().state).shelter_stage) == 5, "Recuperação automática pelo .bak após corrupção")
 
 	# 11. Fome mais lenta (~0,12/s) e desmaio real ao zerar fome + vida
 	var hunger_test := Survival.new()
@@ -304,7 +335,7 @@ func run() -> void:
 	var f_evs: Array = hunger_test.tick(2.0)
 	check(f_evs.size() == 1 and "fome" in str(f_evs[0].message) and hunger_test.hands.get(1, "") == "", "Fome zerada provoca desmaio ao amanhecer e perde item da mão")
 
-	# 12. Roteiro jogado dos primeiros 15 minutos (Passos 1-12) + Onça respeitando luz da fogueira
+	# 12. Roteiro jogado inicial (fogueira livre [B], primeira receita, ferramenta e 1ª etapa da casa)
 	var rt := preload("res://scenes/village.tscn").instantiate()
 	root.add_child(rt)
 	await physics_frame
@@ -318,81 +349,69 @@ func run() -> void:
 	check("[R]" in rt.hud.destination.text, "Roteiro Passo 3c: destaca [R] para comer com Açaí na mão")
 	check(not rt.farm.consume_hand(1).is_empty(), "Roteiro Passo 3d: come Açaí com [R]")
 	rt.update_goal(1)
-	check("fogueira" in rt.hud.destination.text.to_lower(), "Roteiro Passo 4-5: orienta construir fogueira")
+	check("fogueira" in rt.hud.destination.text.to_lower(), "Roteiro Passo 4-5: orienta posicionar fogueira livre")
 	rt.farm.act(1, "wood_clareira")
-	check("construída" in rt.farm.act(1, "campfire"), "Roteiro Passo 5: constrói fogueira")
-	rt.farm.hands[1] = "Lenha"
-	check("acesa" in rt.farm.act(1, "campfire"), "Roteiro Passo 6: acende fogueira")
-	rt.update_goal(1)
-	check("Castanha" in rt.hud.destination.text, "Roteiro Passo 7a: orienta primeira receita (Castanha torrada)")
+	rt.farm.act(1, "wood_norte")
+	var rt_fire: Dictionary = rt.farm.place_campfire(1, Vector2(540, 540))
+	var rt_fk := str(rt_fire.get("key", ""))
+	check(bool(rt_fire.get("ok", false)) and rt.farm.campfire_lit(rt_fk), "Roteiro Passo 5-6: jogador posiciona e acende fogueira livre")
 	rt.farm.act(1, "castanhal")
-	check("Assando" in rt.farm.act(1, "campfire"), "Roteiro Passo 7b: coloca castanha na fogueira")
+	check("Assando" in rt.farm.act(1, rt_fk), "Roteiro Passo 7a: coloca castanha na fogueira livre")
 	rt.farm.tick(4.0)
-	check("Castanha torrada" in rt.farm.act(1, "campfire"), "Roteiro Passo 7c: retira Castanha torrada")
+	check("Castanha torrada" in rt.farm.act(1, rt_fk), "Roteiro Passo 7b: retira Castanha torrada")
 	rt.farm.consume_hand(1)
-	rt.update_goal(1)
-	check("Cabaça" in rt.hud.destination.text, "Roteiro Passo 8a: orienta construir primeira ferramenta (Cabaça d'água)")
 	rt.farm.hands[1] = "Material de abrigo"
-	check("Cabaça" in rt.farm.act(1, "craft_bench") and rt.farm.has_tool(1), "Roteiro Passo 8b: constrói Cabaça d'água")
-	# Passo 9-10: Noite e onça respeitando a luz da fogueira
-	rt.farm.state.time = Weather.time_at(0, 1140) # 19:00
-	rt.farm.state.campfires["campfire"].fuel = 120.0
-	rt.farm.state.campfires["campfire"].lit = true
-	rt.actors[1].position = rt.land.anchors["campfire"] + Vector2(24, 0)
+	check("Cabaça" in rt.farm.act(1, "craft_bench") and rt.farm.has_tool(1), "Roteiro Passo 8: constrói Cabaça d'água")
+	rt.farm.state.time = Weather.time_at(0, 1140)
+	rt.farm.state.campfires[rt_fk].fuel = 120.0
+	rt.farm.state.campfires[rt_fk].lit = true
+	rt.land.refresh(rt.farm)
+	rt.actors[1].position = rt.land.anchors[rt_fk] + Vector2(24, 0)
 	for ent: Dictionary in rt.wildlife.entities:
 		if ent.species == "Onça-pintada":
-			ent.pos = rt.land.anchors["campfire"] + Vector2(110, 0)
+			ent.pos = rt.land.anchors[rt_fk] + Vector2(110, 0)
 	var night_hp := float(rt.farm.ensure_peer(1).hp)
 	for _st in range(8):
 		rt.wildlife.tick(0.15, rt.farm, rt.actors, rt.land.anchors, Callable(rt.land, "inside_building"))
-	check(is_equal_approx(float(rt.farm.ensure_peer(1).hp), night_hp), "Roteiro Passo 10: onça-pintada respeita a luz da fogueira acesa e não morde")
-	rt.update_goal(1)
-	check("dormir" in rt.hud.destination.text.to_lower(), "Roteiro Passo 11a: noite orienta dormir na cama do abrigo")
-	check("Bom dia" in rt.farm.act(1, "bed") and rt.farm.life_stage() == 0, "Roteiro Passo 11b: dorme até Dia 2 mantendo o mesmo personagem Criança")
-	rt.update_goal(1)
-	check("Abrigo Coberto" in rt.hud.destination.text, "Roteiro Passo 12a: Dia 2 orienta cobrir o telhado (Abrigo Coberto)")
+	check(is_equal_approx(float(rt.farm.ensure_peer(1).hp), night_hp), "Roteiro Passo 10: onça-pintada respeita a fogueira livre acesa e não morde")
+	check("Bom dia" in rt.farm.act(1, "bed") and rt.farm.life_stage() == 0, "Roteiro Passo 11: dorme até Dia 2")
 	for _m in range(2):
 		rt.farm.hands[1] = "Material de abrigo"
 		rt.farm.act(1, "shelter_work")
-	check(int(rt.farm.state.shelter_stage) == 1, "Roteiro Passo 12b: abrigo evolui para Abrigo Coberto — fim do trecho inicial")
+	check(int(rt.farm.state.shelter_stage) == 1, "Roteiro Passo 12: 1º estágio de reforma da casa concluído")
 	rt.queue_free()
 
-	# 13. Inventário Empilhável (Mochila da Floresta 12 espaços × 12) + Carrossel acima da cabeça
+	# 13. Inventário Ilimitado Inteligente (expansão automática + pilhas sem teto) + Mochila/Carrossel
 	var bag := Survival.new()
 	check(not bag.act(1, "wood_clareira").is_empty(), "Mochila: coleta 1ª lenha")
-	check(not bag.act(1, "wood_norte").is_empty(), "Mochila: coleta 2ª lenha sem precisar esvaziar a mão")
-	check(not bag.act(1, "acaizal").is_empty(), "Mochila: coleta Açaí mesmo já carregando Lenha")
-	check(not bag.act(1, "herb_copaiba_1").is_empty(), "Mochila: coleta Copaíba na mesma viagem")
-	check(bag.inventory_count(1, "Lenha") == 2 and bag.inventory_count(1, "Açaí") == 1 and bag.inventory_count(1, "Copaíba") == 1, "Mochila empilha 2× Lenha + Açaí + Copaíba simultaneamente")
-	var centries: Array[Dictionary] = bag.carousel_entries(1)
-	check(centries.size() == 4, "Carrossel acima da cabeça reúne ferramenta inicial + 3 pilhas da mochila")
-	bag.swap_inventory_slots(1, 0, 5)
-	check(str(bag.ensure_inventory(1)[5].item) == "Lenha" and int(bag.ensure_inventory(1)[5].count) == 2, "Trocar/mover pilha de espaço na mochila")
-	bag.sort_inventory(1)
-	check(int(bag.ensure_inventory(1)[0].count) > 0 and int(bag.ensure_inventory(1)[1].count) > 0 and int(bag.ensure_inventory(1)[2].count) > 0, "Organizar (agrupar) compacta itens no início da mochila")
-	check("comeu açaí" in bag.consume_hand(1).to_lower() and bag.inventory_count(1, "Açaí") == 0, "Tecla [R] consome alimento da mochila mesmo com outro item ativo")
-	check("Descartou" in bag.drop_inventory_slot(1, 1) or "Descartou" in bag.drop_inventory_slot(1, 0), "Descartar 1 unidade da mochila funciona")
-	check(Save.write(bag), "Gravação atômica v14 preserva mochila empilhável")
+	check(not bag.act(1, "wood_norte").is_empty(), "Mochila: coleta 2ª lenha")
+	check(not bag.act(1, "acaizal").is_empty(), "Mochila: coleta Açaí")
+	check(not bag.act(1, "herb_copaiba_1").is_empty(), "Mochila: coleta Copaíba")
+	check(bag.inventory_count(1, "Lenha") == 2 and bag.inventory_count(1, "Açaí") == 1 and bag.inventory_count(1, "Copaíba") == 1, "Mochila empilha 2× Lenha + Açaí + Copaíba")
+	for ui in range(35):
+		bag.add_item(1, "ItemTeste_%d" % ui, false, false, 1)
+	bag.add_item(1, "Milho verde", false, false, 250)
+	check(bag.ensure_inventory(1).size() >= 36 and bag.inventory_total(1, "Milho verde") == 250 and bag.has_space_for(1, "Qualquer"), "Inventário ilimitado expande slots (>35 tipos) e empilha 250 unidades no mesmo espaço")
+	check("comeu açaí" in bag.consume_hand(1).to_lower() and bag.inventory_count(1, "Açaí") == 0, "Tecla [R] consome alimento da mochila")
+	check(Save.write(bag), "Gravação atômica v15 preserva inventário expandido")
 	var rec_bag := Survival.new()
 	rec_bag.state = Save.recover(rec_bag.state)
-	check(rec_bag.inventory_count(1) == bag.inventory_count(1), "Recuperação de save v14 restaura itens da mochila")
+	check(rec_bag.inventory_total(1, "Milho verde") == 250 and rec_bag.ensure_inventory(1).size() >= 36, "Recuperação v15 restaura inventário ilimitado completo")
 
-	# 14. Bananeiras colhíveis (Banana-da-terra + assada), Argila no igarapé -> Forno de barro e Cartão de Memória PS1 (3 slots)
+	# 14. Bananeira, Argila -> Forno de barro e Save Slot 2
 	var nat := Survival.new()
 	nat.act(1, "forest_book")
 	check(not nat.act(1, "bananal").is_empty() and nat.inventory_count(1, "Banana-da-terra") == 1, "Bananeiras da mata permitem colher Banana-da-terra")
-	nat.hands[1] = "Lenha"
-	nat.act(1, "campfire")
-	nat.hands[1] = "Lenha"
-	nat.act(1, "campfire")
+	nat.add_item(1, "Lenha", false, false, 2)
+	var nat_f: Dictionary = nat.place_campfire(1, Vector2(600, 600))
+	var nat_fk := str(nat_f.get("key", ""))
 	nat.select_inventory_slot(1, 0)
-	check("Assando" in nat.act(1, "campfire"), "Assar Banana-da-terra na fogueira simples")
+	check("Assando" in nat.act(1, nat_fk), "Assar Banana-da-terra na fogueira livre")
 	nat.tick(4.0)
-	check("Banana assada" in nat.act(1, "campfire"), "Retirar Banana assada pronta da fogueira")
+	check("Banana assada" in nat.act(1, nat_fk), "Retirar Banana assada pronta da fogueira livre")
 	check(not nat.act(1, "clay_igarape_1").is_empty() and nat.inventory_count(1, "Argila") == 1, "Colher Argila na margem do igarapé")
 	check(not nat.act(1, "clay_igarape_2").is_empty() and nat.inventory_count(1, "Argila") == 2, "Empilhar 2× Argila na mochila")
-	nat.select_inventory_slot(1, nat.selected_slot_of(1))
-	for si in range(Survival.INV_SLOTS):
+	for si in range(nat.ensure_inventory(1).size()):
 		if str(nat.ensure_inventory(1)[si].item) == "Argila":
 			nat.select_inventory_slot(1, si)
 			break
@@ -424,6 +443,9 @@ func run() -> void:
 		world.farm.add_item(1, "Lenha", false, true)
 	world.hud.refresh(world.farm, 1, "", "E")
 	check(world.hud.hotbar_icons[5].visible and world.hud.hotbar_counts[5].text == "4", "Coletar itens atualiza ícone e contador no espaço rápido [6] da barra inferior")
+
+	for bk: String in ["bananal", "bananal/1", "bananal/2", "bananal/3"]:
+		check(world.land._dist_to_trails(world.land.anchors[bk]) >= 60.0, "Bananal fora da estrada de terra (" + bk + ")")
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

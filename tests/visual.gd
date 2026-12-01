@@ -39,15 +39,12 @@ func run() -> void:
 
 	var survivor: CharacterBody2D = world.actors[1]
 
-	# 2. Clareira inicial selvagem (Ruína Abandonada, sem estações pré-prontas) -> construir e acender fogueira
-	survivor.position = world.land.anchors["campfire"] + Vector2(-42, 18)
-	world.farm.hands[1] = "Lenha"
-	if not world.perform(1, "campfire", 0):
-		fail("build campfire")
-	await create_timer(0.25).timeout
-	world.farm.hands[1] = "Lenha"
-	if not world.perform(1, "campfire", 0):
-		fail("light campfire")
+	# 2. Clareira inicial selvagem (Ruína cheia de buracos/rachaduras -> fogueira posicionada livremente)
+	world.farm.add_item(1, "Lenha", false, true, 4)
+	if not world.perform_place_campfire(1, Vector2(548, 438)):
+		fail("place free campfire")
+	survivor.position = Vector2(468, 534)
+	world.land.update_environment(world.farm)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
 	await snap("vila")
@@ -84,36 +81,36 @@ func run() -> void:
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
 	await snap("pesca")
-	world.hud.equip_tool(4)
-	survivor.position = Vector2(1305, 1520)
+	# 5B. Zona 2 — Várzea dos Cultivos & Engenho (plantas, cana, engenho comunitário)
+	survivor.position = Vector2(7040, 840)
+	world.land.refresh(world.farm)
 	world.camera.reset_smoothing()
-	await create_timer(0.25).timeout
-	world.perform_hunt(1, Vector2.RIGHT)
-	await create_timer(0.12).timeout
+	await create_timer(0.35).timeout
 	await snap("horta")
 
-	# 6. Evolução construída do abrigo (Estágio 3), estações construídas e fase Adulto (92 px) à noite
-	world.farm.state.shelter_stage = 3
+	# 6. Evolução completa da casa (Estágio 5: sem buracos/rachaduras) + estações construídas
+	world.farm.state.shelter_stage = 5
 	world.farm.state.age_stage = 2
 	for bk: String in world.farm.BUILD_COSTS:
 		world.farm.state.built_stations[bk] = 2
 	world.farm.state.time = 390.0
 	world.land.refresh(world.farm)
 	world.land.update_environment(world.farm)
-	survivor.position = world.land.anchors["campfire"] + Vector2(46, 16)
+	survivor.position = Vector2(470, 520)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
 	await snap("refeicao")
 
-	# 7. Livro da Floresta aberto (Jornada de Criação e Receitas Amazônicas)
-	world.hud.toggle()
-	world.hud.tabs.current_tab = 2
-	await create_timer(0.2).timeout
-	await snap("personagens")
-	world.hud.tabs.current_tab = 1
-	await create_timer(0.2).timeout
+	# 7. Painel estilizado da estação culinária (Pamonha) & Mochila Ilimitada
+	world.farm.add_item(1, "Milho ralado", false, false, 4)
+	world.farm.add_item(1, "Leite", false, false, 2)
+	world.farm.add_item(1, "Açúcar mascavo", false, false, 2)
+	world.farm.add_item(1, "Palha de milho", false, false, 2)
+	world.farm.add_item(1, "Barbante vegetal", false, false, 2)
+	world.hud.open_station_panel(world.farm, 1, "fogao_demo", "fogao_lenha")
+	await create_timer(0.25).timeout
 	await snap("caderno")
-	world.hud.toggle()
+	world.hud.close_station_panel()
 
 	# 8. Mochila da Floresta (Inventário nas folhas do livro) + Carrossel de ícones acima da cabeça
 	for demo_item in ["Lenha", "Lenha", "Lenha", "Açaí", "Açaí", "Castanha-do-pará", "Material de abrigo", "Material de abrigo", "Copaíba", "Tacacá"]:

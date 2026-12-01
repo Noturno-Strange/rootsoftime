@@ -2469,5 +2469,313 @@
     658,
     64,
     64
+  ],
+  "cabin_stage_0": [
+    "cabin_stages",
+    25,
+    97,
+    462,
+    372
+  ],
+  "cabin_stage_1": [
+    "cabin_stages",
+    537,
+    97,
+    462,
+    372
+  ],
+  "cabin_stage_2": [
+    "cabin_stages",
+    1049,
+    97,
+    462,
+    372
+  ],
+  "cabin_stage_3": [
+    "cabin_stages",
+    38,
+    585,
+    447,
+    413
+  ],
+  "cabin_stage_4": [
+    "cabin_stages",
+    550,
+    585,
+    447,
+    413
+  ],
+  "cabin_stage_5": [
+    "cabin_stages",
+    1062,
+    585,
+    447,
+    413
+  ],
+  "moenda_cana": [
+    "brazilian_culinary",
+    38,
+    20,
+    179,
+    211
+  ],
+  "pilao_madeira": [
+    "brazilian_culinary",
+    304,
+    49,
+    160,
+    172
+  ],
+  "tipiti": [
+    "brazilian_culinary",
+    557,
+    28,
+    167,
+    200
+  ],
+  "prensa_queijo": [
+    "brazilian_culinary",
+    808,
+    20,
+    175,
+    208
+  ],
+  "batedor_manteiga": [
+    "brazilian_culinary",
+    1060,
+    32,
+    184,
+    194
+  ],
+  "defumador": [
+    "brazilian_culinary",
+    1308,
+    34,
+    200,
+    200
+  ],
+  "tacho_cobre": [
+    "brazilian_culinary",
+    1580,
+    67,
+    168,
+    171
+  ],
+  "panela_barro": [
+    "brazilian_culinary",
+    1864,
+    74,
+    111,
+    162
+  ],
+  "esteira_secagem": [
+    "brazilian_culinary",
+    24,
+    336,
+    208,
+    135
+  ],
+  "portal_arch": [
+    "brazilian_culinary",
+    274,
+    281,
+    216,
+    207
+  ],
+  "fogao_lenha_ext": [
+    "brazilian_culinary",
+    534,
+    305,
+    212,
+    205
+  ],
+  "sugarcane_clump": [
+    "brazilian_culinary",
+    822,
+    317,
+    148,
+    151
+  ],
+  "coconut_palm": [
+    "brazilian_culinary",
+    1081,
+    279,
+    154,
+    225
+  ],
+  "dende_palm": [
+    "brazilian_culinary",
+    1337,
+    279,
+    154,
+    225
+  ],
+  "pumpkin_patch": [
+    "brazilian_culinary",
+    1581,
+    318,
+    165,
+    151
+  ],
+  "peanut_patch": [
+    "brazilian_culinary",
+    1828,
+    335,
+    184,
+    134
+  ],
+  "greens_patch": [
+    "brazilian_culinary",
+    32,
+    575,
+    192,
+    149
+  ],
+  "spice_patch": [
+    "brazilian_culinary",
+    313,
+    631,
+    134,
+    79
+  ],
+  "pig_rustic": [
+    "brazilian_culinary",
+    560,
+    592,
+    160,
+    144
+  ],
+  "beef_rack": [
+    "brazilian_culinary",
+    813,
+    542,
+    167,
+    194
+  ],
+  "shrimp_trap": [
+    "brazilian_culinary",
+    1108,
+    610,
+    86,
+    88
+  ],
+  "salt_rock": [
+    "brazilian_culinary",
+    1324,
+    589,
+    168,
+    117
+  ],
+  "utensil_knife": [
+    "brazilian_culinary",
+    1585,
+    564,
+    158,
+    151
+  ],
+  "utensil_mattock": [
+    "brazilian_culinary",
+    1858,
+    579,
+    109,
+    117
+  ],
+  "fishing_net": [
+    "brazilian_culinary",
+    64,
+    826,
+    128,
+    142
+  ],
+  "milk_bucket": [
+    "brazilian_culinary",
+    315,
+    804,
+    138,
+    184
+  ],
+  "utensil_bowl_spoon": [
+    "brazilian_culinary",
+    568,
+    834,
+    144,
+    136
+  ],
+  "utensil_board_mold": [
+    "brazilian_culinary",
+    820,
+    830,
+    152,
+    138
+  ],
+  "utensil_iron_pot": [
+    "brazilian_culinary",
+    1068,
+    835,
+    168,
+    124
+  ],
+  "utensil_cuscuzeira": [
+    "brazilian_culinary",
+    1339,
+    819,
+    137,
+    155
+  ],
+  "pao_de_queijo": [
+    "brazilian_culinary",
+    1574,
+    839,
+    180,
+    119
+  ],
+  "feijoada_bowl": [
+    "brazilian_culinary",
+    1830,
+    827,
+    180,
+    144
+  ],
+  "galinhada_pan": [
+    "brazilian_culinary",
+    36,
+    1083,
+    184,
+    143
+  ],
+  "vaca_atolada_pot": [
+    "brazilian_culinary",
+    299,
+    1080,
+    170,
+    150
+  ],
+  "acaraje_plate": [
+    "brazilian_culinary",
+    550,
+    1081,
+    180,
+    147
+  ],
+  "escondidinho_dish": [
+    "brazilian_culinary",
+    806,
+    1099,
+    180,
+    112
+  ],
+  "cocada_plate": [
+    "brazilian_culinary",
+    1078,
+    1087,
+    148,
+    136
+  ],
+  "pe_de_moleque_plate": [
+    "brazilian_culinary",
+    1318,
+    1082,
+    180,
+    145
   ]
 }

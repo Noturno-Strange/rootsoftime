@@ -7,7 +7,7 @@ O projeto utiliza **Godot 4.7.2 (GL Compatibility)** e **GDScript estaticamente 
 ### Modelo de Rede P2P (1 a 4 Jogadores)
 - **Topologia:** Peer-to-Peer com Anfitrião Autoritativo (*Listen-Server* via `ENetMultiplayerPeer`, porta padrão `UDP 31842`).
 - **Fluxo:** Clientes enviam intenções de movimento, uso de ferramenta/arco (`shoot_arrow`), consumo de alimento/remédio (`request_consume`) e interação física no cenário (`request_action`). O par anfitrião valida alcance, vigor, ferramenta equipada e estado do mundo, aplicando a mutação e replicando deltas confiáveis de estado (`push_delta`) + snapshots rápidos interpolados de posição para jogadores e fauna ativa (`push_wildlife`).
-- **Persistência:** Salvamento atômico versionado (`version: 14`) com rotação `.bak` (`user://floresta_slot1..3.save`), preservando inventários de pares desconectados no cesto do abrigo.
+- **Persistência:** Salvamento atômico versionado (`version: 15`) com rotação `.bak` (`user://floresta_slot1..3.save`), preservando inventários ilimitados, estações/fogueiras dinâmicas, utensílios e casa em 6 estágios (`0..5`).
 
 ---
 
