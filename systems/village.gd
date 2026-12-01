@@ -54,8 +54,12 @@ var sleeping_busy := false
 var placement_active := false
 var placement_kind := "campfire"
 var placement_pos := Vector2.ZERO
+var placement_spot_key := ""
 var placement_ghost: Sprite2D
 var current_zone_id := "mata"
+var zone_transition_cooldown := 0.0
+var _last_float_msg := ""
+var _last_float_ms := 0
 var connected := false
 var joining := false
 var online := false
@@ -145,6 +149,12 @@ func _ready() -> void:
 			perform_craft_utensil(1, uid)
 	hud.on_enter_placement = func(kind: String) -> void:
 		enter_placement_mode(kind)
+	hud.on_build_station_at_spot = func(sid: String, spot_key: String) -> void:
+		hud.close_workshop()
+		if connected:
+			request_place_station_at_spot.rpc_id(1, sid, spot_key)
+		else:
+			perform_place_station_at_spot(1, sid, spot_key)
 	hud.on_shelter_apply = func(mat_name: String) -> void:
 		if connected:
 			request_shelter_apply.rpc_id(1, mat_name)
@@ -767,10 +777,15 @@ func enter_placement_mode(kind: String) -> void:
 	hud.close_station_panel()
 	placement_active = true
 	placement_kind = kind
-	hud.status("Escolha o local no terreno · [Clique / E] Posicionar  ·  [Esc] Cancelar")
+	placement_spot_key = ""
+	if kind == "campfire":
+		hud.status("Escolha o local no terreno · [Clique / E] Posicionar fogueira  ·  [Esc] Cancelar")
+	else:
+		hud.status("Aproxime-se de um marco de construção (estacas) para integrar %s · [Clique / E] Construir" % str(farm.station_def(kind).name))
 
 func cancel_placement_mode() -> void:
 	placement_active = false
+	placement_spot_key = ""
 	if placement_ghost:
 		placement_ghost.visible = false
 	hud.status("Posicionamento cancelado.")
@@ -778,19 +793,47 @@ func cancel_placement_mode() -> void:
 func confirm_placement_mode() -> void:
 	if not placement_active: return
 	var pos := placement_pos
-	if not land.can_place_world_object(pos):
-		report_blocked("Local obstruído ou perto demais de trilhas/água/estruturas!")
-		return
 	var kind := placement_kind
+	var spot_k := placement_spot_key
+	if kind == "campfire":
+		if not land.can_place_world_object(pos):
+			report_blocked("Local obstruído ou perto demais de trilhas/água/estruturas!")
+			return
+	else:
+		if spot_k == "" or not Layout.STATION_BUILD_SPOTS.has(spot_k):
+			report_blocked("Aproxime-se de um marco de construção (estacas) para integrar a estação ao cenário.")
+			return
 	placement_active = false
+	placement_spot_key = ""
 	if placement_ghost:
 		placement_ghost.visible = false
 	if kind == "campfire":
 		if connected: request_place_campfire.rpc_id(1, pos)
 		else: perform_place_campfire(1, pos)
 	else:
-		if connected: request_place_station.rpc_id(1, kind, pos)
-		else: perform_place_station(1, kind, pos)
+		if connected: request_place_station_at_spot.rpc_id(1, kind, spot_k)
+		else: perform_place_station_at_spot(1, kind, spot_k)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_place_station_at_spot(station_type: String, spot_key: String) -> void:
+	if not multiplayer.is_server(): return
+	perform_place_station_at_spot(multiplayer.get_remote_sender_id(), station_type, spot_key)
+
+func perform_place_station_at_spot(id: int, station_type: String, spot_key: String) -> bool:
+	if not Layout.STATION_BUILD_SPOTS.has(spot_key):
+		if id == multiplayer.get_unique_id(): report_blocked("Marco de construção inválido.")
+		return false
+	var pos: Vector2 = Layout.STATION_BUILD_SPOTS[spot_key]
+	var res := farm.place_station(id, station_type, pos, spot_key)
+	if not bool(res.get("ok", false)):
+		if id == multiplayer.get_unique_id(): report_blocked(str(res.msg))
+		elif online: report_blocked.rpc_id(id, str(res.msg))
+		return false
+	dirty = true
+	land.refresh(farm)
+	feedback(id, str(res.key), str(res.msg), "unlock")
+	if online: feedback.rpc(id, str(res.key), str(res.msg), "unlock")
+	return true
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_place_campfire(pos: Vector2) -> void:
@@ -922,32 +965,32 @@ func perform_craft_tool_step(id: int) -> bool:
 	return false
 
 @rpc("any_peer", "call_remote", "reliable")
-func request_travel_portal(portal_key: String) -> void:
+func request_zone_travel(exit_key: String) -> void:
 	if not multiplayer.is_server(): return
-	perform_travel_portal(multiplayer.get_remote_sender_id(), portal_key)
+	perform_zone_travel(multiplayer.get_remote_sender_id(), exit_key)
 
-func perform_travel_portal(id: int, portal_key: String) -> void:
-	if not Layout.PORTALS.has(portal_key) or not actors.has(id): return
-	var pcfg: Dictionary = Layout.PORTALS[portal_key]
-	if actors[id].position.distance_to(pcfg.pos) > 130.0: return
-	actors[id].position = pcfg.arrival
-	if destinations.has(id): destinations[id] = pcfg.arrival
-	var zname: String = Layout.ZONE_NAMES.get(str(pcfg.target_zone), "")
+func perform_zone_travel(id: int, exit_key: String) -> void:
+	if not Layout.ZONE_EXITS.has(exit_key) or not actors.has(id): return
+	var ecfg: Dictionary = Layout.ZONE_EXITS[exit_key]
+	if not (ecfg.rect as Rect2).grow(56.0).has_point(actors[id].position): return
+	actors[id].position = ecfg.arrival
+	if destinations.has(id): destinations[id] = ecfg.arrival
+	var zname: String = Layout.ZONE_NAMES.get(str(ecfg.target_zone), "")
 	if id == multiplayer.get_unique_id():
 		hud.status("Região: %s" % zname)
 	elif online:
-		feedback.rpc_id(id, portal_key, "Região: %s" % zname, "discover")
+		feedback.rpc_id(id, exit_key, "Região: %s" % zname, "discover")
 
-func play_portal_transition(portal_key: String) -> void:
-	if sleeping_busy or not Layout.PORTALS.has(portal_key): return
+func play_zone_transition(exit_key: String) -> void:
+	if sleeping_busy or not Layout.ZONE_EXITS.has(exit_key): return
 	sleeping_busy = true
-	await hud.fade_sleep(0.88, 0.28).finished
+	await hud.fade_sleep(0.88, 0.24).finished
 	if connected:
-		request_travel_portal.rpc_id(1, portal_key)
+		request_zone_travel.rpc_id(1, exit_key)
 	else:
-		perform_travel_portal(multiplayer.get_unique_id(), portal_key)
-	await get_tree().create_timer(0.10).timeout
-	await hud.fade_sleep(0.0, 0.30).finished
+		perform_zone_travel(multiplayer.get_unique_id(), exit_key)
+	await get_tree().create_timer(0.08).timeout
+	await hud.fade_sleep(0.0, 0.26).finished
 	sleeping_busy = false
 
 func use_target() -> void:
@@ -961,8 +1004,8 @@ func use_target() -> void:
 			return
 		use_consume()
 		return
-	if Layout.PORTALS.has(target):
-		play_portal_transition(target)
+	if target.begins_with("spot_") and not farm.state.get("placed_stations", {}).has(target):
+		hud.open_workshop(farm, me, "stations", target)
 		return
 	if target == "craft_bench":
 		hud.open_workshop(farm, me, "utensils")
@@ -1121,6 +1164,11 @@ func report_blocked(reason: String) -> void:
 
 func spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
 	if DisplayServer.get_name() == "headless": return
+	var now_ms := Time.get_ticks_msec()
+	if text == _last_float_msg and (now_ms - _last_float_ms) < 650:
+		return
+	_last_float_msg = text
+	_last_float_ms = now_ms
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.position = pos - Vector2(75, 0)
@@ -1143,10 +1191,6 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 		if actors.has(id): land.face_speaker(key, actors[id].position)
 		if multiplayer.get_unique_id() == id:
 			hud.show_dialogue(key, message)
-			if kind == "heal":
-				spawn_float_text(land.anchors.get(key, actors[id].position) - Vector2(0, 56), "Saúde & Vigor!", Color("#b4f09c"))
-			elif kind == "unlock":
-				spawn_float_text(land.anchors.get(key, actors[id].position) - Vector2(0, 56), "Troca concluída!", Color("#d8f59c"))
 		sound.play(self, land.anchors.get(key, camera.position), kind, -10 if kind in ["heal", "unlock"] else -15)
 		return
 	if multiplayer.get_unique_id() == id:
@@ -1318,7 +1362,8 @@ func _physics_process(dt: float) -> void:
 			var vel: Vector2 = ent.vel
 			if vel.length() > 5.0:
 				ent.anim_phase = float(ent.anim_phase) + vel.length() * dt * 0.115
-				ent.pos = (Vector2(ent.pos) + vel * dt).clamp(Vector2(110, 210), Vector2(2760, 2060))
+				ent.pos = wildlife.clamp_to_zone(Vector2(ent.pos) + vel * dt, Vector2(ent.home))
+		wildlife.tick_ambient(dt, farm.state.time)
 		wildlife.sync_visuals(farm.state.time)
 	else:
 		directions[1] = dir
@@ -1429,6 +1474,15 @@ func _physics_process(dt: float) -> void:
 		current_zone_id = cur_zone
 		camera.reset_smoothing()
 
+	zone_transition_cooldown = maxf(0.0, zone_transition_cooldown - dt)
+	if not sleeping_busy and zone_transition_cooldown <= 0.0 and not hud.cover.visible and not hud.page.visible and not hud.dialogue.visible and not placement_active:
+		for exit_k: String in Layout.ZONE_EXITS:
+			var ecfg: Dictionary = Layout.ZONE_EXITS[exit_k]
+			if str(ecfg.zone) == cur_zone and (ecfg.rect as Rect2).has_point(viewer):
+				zone_transition_cooldown = 1.2
+				play_zone_transition(exit_k)
+				break
+
 	var season_idx := Weather.season_index(farm.state.time)
 	var is_night := Weather.is_night(farm.state.time)
 	var is_raining := Weather.raining(farm.state.time)
@@ -1452,12 +1506,23 @@ func _physics_process(dt: float) -> void:
 			var mouse_w: Vector2 = get_global_mouse_position()
 			var av: Actor = actors[id]
 			var cand: Vector2 = mouse_w if viewer.distance_to(mouse_w) <= 220.0 else (viewer + av.last_dir.normalized() * 68.0)
-			placement_pos = cand
+			var ok_place := false
+			if placement_kind == "campfire":
+				placement_spot_key = ""
+				placement_pos = cand
+				ok_place = land.can_place_world_object(cand)
+			else:
+				placement_spot_key = land.find_nearest_free_spot(cand, farm.state.get("placed_stations", {}), 140.0)
+				if placement_spot_key != "":
+					placement_pos = Layout.STATION_BUILD_SPOTS[placement_spot_key]
+					ok_place = true
+				else:
+					placement_pos = cand
+					ok_place = false
 			var g_key := "campfire_lit" if placement_kind == "campfire" else str(farm.station_def(placement_kind).get("sprite", "clay_oven"))
 			var g_h := 56.0 if placement_kind == "campfire" else float(farm.station_def(placement_kind).get("height", 104))
 			art.paint(placement_ghost, g_key, g_h)
-			placement_ghost.position = cand
-			var ok_place := land.can_place_world_object(cand)
+			placement_ghost.position = placement_pos
 			placement_ghost.modulate = Color("#5ce67a", 0.72) if ok_place else Color("#ff645c", 0.72)
 
 	target = land.nearest(viewer)
@@ -1586,22 +1651,35 @@ func update_goal(id: int) -> void:
 			goal = "shelter_pile_1"
 			caption = "Reúna materiais para reparar buracos e rachaduras da casa (%d/5)" % st
 	else:
-		goal = "portal_to_varzea" if land.zone_for_point(actors[id].position if actors.has(id) else Layout.SPAWN) == "mata" else "healer"
-		caption = "Explore a Várzea & Engenho para preparar os 20 pratos brasileiros!"
+		goal = "mata_to_varzea" if land.zone_for_point(actors[id].position if actors.has(id) else Layout.SPAWN) == "mata" else "healer"
+		caption = "Explore a Várzea seguindo a trilha leste até a borda!"
 
 	var in_home := actors.has(id) and land.inside_building("home", actors[id].position)
 	var target_in_home := goal in Layout.HOME_INDOOR
-	var world_anchor: Vector2 = (actors[id].position - Vector2(0, 74)) if (goal == "self" and actors.has(id)) else (land.anchors.get(goal, Layout.SPAWN) - Vector2(0, 36))
+	var player_pos: Vector2 = actors[id].position if actors.has(id) else Layout.SPAWN
+	var pzone: String = land.zone_for_point(player_pos)
+	var world_anchor: Vector2 = (player_pos - Vector2(0, 74)) if goal == "self" else (Layout.ZONE_EXITS[goal].pos if Layout.ZONE_EXITS.has(goal) else (land.anchors.get(goal, Layout.SPAWN) - Vector2(0, 36)))
 	if goal != "self":
 		if in_home and not target_in_home:
 			world_anchor = Layout.HOME_ROOM_ORIGIN + Vector2(0, -18)
 		elif not in_home and target_in_home:
 			world_anchor = Layout.SITES.home[0] + Vector2(float(land.doorways.get("home", -63.0)), -12.0)
+		elif not in_home and not target_in_home:
+			var tzone: String = land.zone_for_point(world_anchor)
+			if pzone != tzone:
+				if pzone == "mata":
+					world_anchor = Layout.ZONE_EXITS["mata_to_varzea"].pos
+				elif pzone == "varzea":
+					world_anchor = Layout.ZONE_EXITS["varzea_to_costa" if tzone == "costa" else "varzea_to_mata"].pos
+				elif pzone == "costa":
+					world_anchor = Layout.ZONE_EXITS["costa_to_varzea"].pos
 
 	var point: Vector2 = get_canvas_transform() * world_anchor
 	var safe := point.clamp(Vector2(20, 92), get_viewport_rect().size - Vector2(48, 90))
 	var direction := point - safe
 	goal_pin.text = "◆" if direction.length() < 1.0 else ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][posmod(roundi(direction.angle() / (PI / 4.0)), 8)]
 	goal_pin.position = safe + Vector2(0, 3.0 * sin(farm.state.time * 3.0))
-	goal_pin.visible = not hud.page.visible and not hud.dialogue.visible
+	var near_self := goal == "self"
+	var near_target := actors.has(id) and land.zone_for_point(world_anchor) == pzone and player_pos.distance_to(world_anchor) < 68.0 and direction.length() < 1.0
+	goal_pin.visible = not hud.page.visible and not hud.dialogue.visible and not near_self and not near_target
 	hud.destination.text = "◆  " + caption

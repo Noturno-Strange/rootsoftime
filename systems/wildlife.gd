@@ -18,7 +18,11 @@ const SPAWNS := [
 	{"id": "jaguar_1", "species": "Onça-pintada", "anim": "onca", "height": 66.0, "home": Vector2(1420, 1520), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
 	{"id": "prey_1", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(980, 920), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
 	{"id": "prey_2", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(1740, 1080), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
-	{"id": "prey_3", "species": "Paca", "anim": "cutia", "height": 34.0, "home": Vector2(620, 1280), "radius": 145.0, "speed": 98.0, "hostile": false, "hp": 1}
+	{"id": "prey_3", "species": "Paca", "anim": "cutia", "height": 34.0, "home": Vector2(620, 1280), "radius": 145.0, "speed": 98.0, "hostile": false, "hp": 1},
+	{"id": "prey_varzea_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(6650, 620), "radius": 145.0, "speed": 90.0, "hostile": false, "hp": 1},
+	{"id": "prey_varzea_2", "species": "Cutia", "anim": "cutia", "height": 32.0, "home": Vector2(7380, 1460), "radius": 150.0, "speed": 94.0, "hostile": false, "hp": 1},
+	{"id": "prey_varzea_3", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(7720, 740), "radius": 140.0, "speed": 90.0, "hostile": false, "hp": 1},
+	{"id": "prey_costa_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(10180, 820), "radius": 145.0, "speed": 92.0, "hostile": false, "hp": 1}
 ]
 
 const RESPAWN_TIME := 38.0
@@ -30,16 +34,35 @@ const SAFE_ZONES := [
 var entities: Array[Dictionary] = []
 var nodes: Dictionary = {}
 var alert_badges: Dictionary = {}
+var ambient_layer: Node2D
+var flying_birds: Array[Dictionary] = []
+var butterflies: Array[Dictionary] = []
 var art_ref: RefCounted
+
+static func clamp_to_zone(pt: Vector2, home: Vector2) -> Vector2:
+	if home.x >= 9600.0:
+		return pt.clamp(Vector2(9690, 140), Vector2(11000, 1360))
+	if home.x >= 6000.0:
+		return pt.clamp(Vector2(6090, 160), Vector2(8020, 1690))
+	return pt.clamp(Vector2(110, 210), Vector2(2760, 2060))
 
 func build(display: Node2D, art: RefCounted) -> void:
 	art_ref = art
 	for k: String in nodes:
 		if is_instance_valid(nodes[k]):
 			nodes[k].queue_free()
+	if is_instance_valid(ambient_layer):
+		ambient_layer.queue_free()
 	entities.clear()
 	nodes.clear()
 	alert_badges.clear()
+	flying_birds.clear()
+	butterflies.clear()
+
+	ambient_layer = Node2D.new()
+	ambient_layer.z_index = 45
+	display.add_child(ambient_layer)
+	_build_ambient_life()
 	for cfg: Dictionary in SPAWNS:
 		var ent := cfg.duplicate(true)
 		ent["pos"] = cfg.home
@@ -77,6 +100,83 @@ func build(display: Node2D, art: RefCounted) -> void:
 
 		nodes[cfg.id] = holder
 		alert_badges[cfg.id] = badge
+
+func _build_ambient_life() -> void:
+	var bird_cfgs := [
+		{"origin": Vector2(540, 480), "rx": 360.0, "ry": 210.0, "speed": 0.42, "phase": 0.2, "color": Color("#d93829"), "accent": Color("#f5c23b")}, # Arara vermelha (Zona 1 clareira)
+		{"origin": Vector2(1580, 920), "rx": 480.0, "ry": 260.0, "speed": 0.36, "phase": 1.8, "color": Color("#2a7fd4"), "accent": Color("#ffd34d")}, # Arara azul (Zona 1 mata)
+		{"origin": Vector2(2360, 1180), "rx": 240.0, "ry": 310.0, "speed": 0.34, "phase": 2.9, "color": Color("#f4f6f0"), "accent": Color("#f0ba54")}, # Garça branca (Igarapé)
+		{"origin": Vector2(6980, 740), "rx": 420.0, "ry": 250.0, "speed": 0.40, "phase": 0.9, "color": Color("#2a7fd4"), "accent": Color("#ffd34d")}, # Arara (Zona 2)
+		{"origin": Vector2(7860, 880), "rx": 260.0, "ry": 340.0, "speed": 0.35, "phase": 3.4, "color": Color("#f4f6f0"), "accent": Color("#f0ba54")}, # Garça (Riacho Zona 2)
+		{"origin": Vector2(10280, 720), "rx": 320.0, "ry": 220.0, "speed": 0.38, "phase": 1.3, "color": Color("#d93829"), "accent": Color("#f5c23b")}, # Arara (Zona 3)
+		{"origin": Vector2(10780, 760), "rx": 220.0, "ry": 280.0, "speed": 0.32, "phase": 4.1, "color": Color("#f4f6f0"), "accent": Color("#f0ba54")}  # Garça (Foz Zona 3)
+	]
+	for bcfg: Dictionary in bird_cfgs:
+		var root := Node2D.new()
+		ambient_layer.add_child(root)
+		var gshadow := Polygon2D.new()
+		gshadow.polygon = PackedVector2Array([Vector2(-9, 0), Vector2(0, -3.5), Vector2(9, 0), Vector2(0, 3.5)])
+		gshadow.color = Color(0.08, 0.12, 0.06, 0.28)
+		gshadow.position = Vector2(12, 74)
+		root.add_child(gshadow)
+		var bird_body := Node2D.new()
+		root.add_child(bird_body)
+		var w_l := Polygon2D.new()
+		w_l.polygon = PackedVector2Array([Vector2(0, -2), Vector2(-14, -7), Vector2(-17, -1), Vector2(-3, 2)])
+		w_l.color = bcfg.color
+		bird_body.add_child(w_l)
+		var w_r := Polygon2D.new()
+		w_r.polygon = PackedVector2Array([Vector2(0, -2), Vector2(14, -7), Vector2(17, -1), Vector2(3, 2)])
+		w_r.color = bcfg.color
+		bird_body.add_child(w_r)
+		var torso := Polygon2D.new()
+		torso.polygon = PackedVector2Array([Vector2(-3, -6), Vector2(3, -6), Vector2(4, 2), Vector2(0, 9), Vector2(-4, 2)])
+		torso.color = bcfg.accent
+		bird_body.add_child(torso)
+		flying_birds.append({"cfg": bcfg, "root": root, "body": bird_body, "wl": w_l, "wr": w_r, "last_pos": bcfg.origin})
+
+	var fly_spots := [
+		Vector2(480, 520), Vector2(720, 495), Vector2(1980, 1240), Vector2(2180, 590),
+		Vector2(6620, 590), Vector2(7150, 740), Vector2(7460, 440), Vector2(7680, 1020),
+		Vector2(10180, 620), Vector2(10460, 780)
+	]
+	var fly_colors := [Color("#40c4ff"), Color("#ffe066"), Color("#ff9c54"), Color("#8ef59a")]
+	for fi in range(fly_spots.size()):
+		var bf := Node2D.new()
+		bf.position = fly_spots[fi]
+		ambient_layer.add_child(bf)
+		var wing_l := Polygon2D.new()
+		wing_l.polygon = PackedVector2Array([Vector2(0, 0), Vector2(-5.5, -3.5), Vector2(-4.5, 3.0)])
+		wing_l.color = fly_colors[fi % fly_colors.size()]
+		bf.add_child(wing_l)
+		var wing_r := Polygon2D.new()
+		wing_r.polygon = PackedVector2Array([Vector2(0, 0), Vector2(5.5, -3.5), Vector2(4.5, 3.0)])
+		wing_r.color = fly_colors[fi % fly_colors.size()]
+		bf.add_child(wing_r)
+		butterflies.append({"node": bf, "wl": wing_l, "wr": wing_r, "home": fly_spots[fi], "phase": float(fi) * 1.17})
+
+func tick_ambient(_dt: float, now: float) -> void:
+	for b: Dictionary in flying_birds:
+		var cfg: Dictionary = b.cfg
+		var th := now * float(cfg.speed) + float(cfg.phase)
+		var npos: Vector2 = cfg.origin + Vector2(cos(th) * float(cfg.rx), sin(th * 1.35) * float(cfg.ry))
+		var vel := npos - Vector2(b.last_pos)
+		b.last_pos = npos
+		var root: Node2D = b.root
+		root.position = npos
+		var body: Node2D = b.body
+		if vel.length() > 0.05:
+			body.rotation = vel.angle() + PI * 0.5
+		var flap := sin(now * 9.5 + float(cfg.phase))
+		(b.wl as Polygon2D).scale.x = 0.65 + 0.45 * flap
+		(b.wr as Polygon2D).scale.x = 0.65 + 0.45 * flap
+	for f: Dictionary in butterflies:
+		var ph := now * 1.6 + float(f.phase)
+		var fnode: Node2D = f.node
+		fnode.position = Vector2(f.home) + Vector2(cos(ph) * 34.0 + sin(ph * 2.1) * 12.0, sin(ph * 1.4) * 22.0 - 12.0)
+		var flutter := 0.35 + 0.65 * absf(sin(now * 13.0 + float(f.phase)))
+		(f.wl as Polygon2D).scale.x = flutter
+		(f.wr as Polygon2D).scale.x = flutter
 
 func _in_safe_zone(pt: Vector2, survival: RefCounted, anchors: Dictionary) -> bool:
 	for sz: Array in SAFE_ZONES:
@@ -156,13 +256,14 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 					target_vel = (wander - pos).normalized() * float(ent.speed) * 0.35
 
 		ent.vel = target_vel
-		ent.pos = (pos + target_vel * dt).clamp(Vector2(110, 210), Vector2(2760, 2060))
+		ent.pos = clamp_to_zone(pos + target_vel * dt, home)
 		if target_vel.length() > 5.0:
 			ent.anim_phase = float(ent.anim_phase) + target_vel.length() * dt * 0.115
 		if not ent.alert and alert_now:
 			events.append({"kind": "alert", "species": ent.species, "pos": ent.pos})
 		ent.alert = alert_now
 
+	tick_ambient(dt, now)
 	sync_visuals(now)
 	return events
 

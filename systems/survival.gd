@@ -284,16 +284,7 @@ var hands: Dictionary = {}
 var participants := 1
 
 func _default_placed_stations() -> Dictionary:
-	return {
-		"engenho_moenda": {"type": "moenda_cana", "pos": [6850.0, 810.0], "lit": false, "fuel": 0.0},
-		"engenho_tacho": {"type": "tacho_cobre", "pos": [7040.0, 760.0], "lit": true, "fuel": 240.0},
-		"engenho_farinha": {"type": "forno_farinha", "pos": [7255.0, 800.0], "lit": true, "fuel": 240.0},
-		"engenho_pilao": {"type": "pilao_madeira", "pos": [6880.0, 1005.0], "lit": false, "fuel": 0.0},
-		"engenho_esteira": {"type": "esteira_secagem", "pos": [7065.0, 1020.0], "lit": false, "fuel": 0.0},
-		"engenho_defumador": {"type": "defumador", "pos": [7250.0, 1025.0], "lit": true, "fuel": 240.0},
-		"engenho_prensa": {"type": "prensa_mandioca", "pos": [6730.0, 915.0], "lit": false, "fuel": 0.0},
-		"engenho_peneira": {"type": "peneira_artesanal", "pos": [7360.0, 915.0], "lit": false, "fuel": 0.0}
-	}
+	return {}
 
 func _default_herbs() -> Dictionary:
 	var d := {}
@@ -1183,24 +1174,29 @@ func dismantle_campfire(id: int, fire_key: String) -> String:
 	add_item(id, "Lenha", false, true, 1)
 	return "Fogueira recolhida (+1 Lenha)."
 
-func place_station(id: int, station_type: String, pos: Vector2) -> Dictionary:
+func place_station(id: int, station_type: String, pos: Vector2, spot_id: String = "") -> Dictionary:
 	var sdef := station_def(station_type)
 	if sdef.is_empty():
 		return {"ok": false, "msg": "Equipamento desconhecido."}
+	var pmap: Dictionary = state.get("placed_stations", {})
+	if spot_id != "" and pmap.has(spot_id):
+		return {"ok": false, "msg": "Este ponto de construção já está ocupado."}
 	var cost: Dictionary = sdef.get("cost", {})
 	if not consume_ingredients(id, cost):
 		return {"ok": false, "msg": "Faltam materiais na mochila para construir %s." % str(sdef.name)}
 	spend_stamina(id, 8.0)
-	var nid := int(state.get("next_dyn_id", 1))
-	state["next_dyn_id"] = nid + 1
-	var key := "st_%s_%d" % [station_type, nid]
+	var key := spot_id
+	if key == "":
+		var nid := int(state.get("next_dyn_id", 1))
+		state["next_dyn_id"] = nid + 1
+		key = "st_%s_%d" % [station_type, nid]
 	var thermal := bool(sdef.get("thermal", false))
-	var pmap: Dictionary = state.get("placed_stations", {})
 	pmap[key] = {
 		"type": str(sdef.id),
 		"pos": [pos.x, pos.y],
 		"lit": thermal,
-		"fuel": 180.0 if thermal else 0.0
+		"fuel": 180.0 if thermal else 0.0,
+		"spot": spot_id
 	}
 	state.placed_stations = pmap
 	discover(str(sdef.name))
@@ -1776,10 +1772,8 @@ func hint_is_passive(id: int, target: String, tool: int = 0) -> bool:
 	return false
 
 func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
-	if target == "portal_to_varzea": return "Seguir trilha → Várzea dos Cultivos & Engenho"
-	if target == "portal_from_varzea": return "Voltar trilha → Clareira & Igarapé"
-	if target == "portal_to_costa": return "Seguir trilha → Foz dos Coqueirais & Dendê"
-	if target == "portal_from_costa": return "Voltar trilha → Várzea dos Cultivos & Engenho"
+	if target.begins_with("spot_") and not state.get("placed_stations", {}).has(target):
+		return "Marco de construção · [E] Construir equipamento integrado aqui"
 	var reason := unavailable_reason(id, target, tool)
 	if reason != "": return reason
 	var hand: String = hands.get(id, "")

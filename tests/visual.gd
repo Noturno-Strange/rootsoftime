@@ -19,8 +19,11 @@ func snap(name: String) -> void:
 
 func run() -> void:
 	world = preload("res://scenes/village.tscn").instantiate()
+	world.test_mode = true
 	root.add_child(world)
-	await create_timer(0.4).timeout
+	await create_timer(0.3).timeout
+	world.start_new_game()
+	await create_timer(0.2).timeout
 
 	# 1. Tela inicial estilo Memory Card PS1 (3 slots com retrato e tempo de jogo) + Seleção de Personagem
 	world.hud.refresh_save_slots([
@@ -81,12 +84,29 @@ func run() -> void:
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
 	await snap("pesca")
-	# 5B. Zona 2 — Várzea dos Cultivos & Engenho (plantas, cana, engenho comunitário)
-	survivor.position = Vector2(7040, 840)
+	# 5B. Saída da trilha leste até a borda da Zona 1 (sem portal)
+	survivor.position = Vector2(2660, 495)
+	world.camera.reset_smoothing()
+	await create_timer(0.25).timeout
+	await snap("trilha_borda")
+
+	# 5C. Zona 2 — Várzea natural/selvagem + 1 ponto fixo construído integrado ao solo
+	world.farm.add_item(1, "Argila", false, false, 4)
+	world.farm.add_item(1, "Pedra", false, false, 4)
+	world.farm.add_item(1, "Lenha", false, false, 4)
+	world.perform_place_station_at_spot(1, "fogao_lenha", "spot_varzea_1")
+	survivor.position = Vector2(6920, 740)
 	world.land.refresh(world.farm)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
 	await snap("horta")
+
+	# 5D. Zona 3 — Foz dos Coqueirais & Margem costeira
+	survivor.position = Vector2(10180, 620)
+	world.land.refresh(world.farm)
+	world.camera.reset_smoothing()
+	await create_timer(0.35).timeout
+	await snap("costa")
 
 	# 6. Evolução completa da casa (Estágio 5: sem buracos/rachaduras) + estações construídas
 	world.farm.state.shelter_stage = 5

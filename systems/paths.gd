@@ -91,11 +91,11 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var target := to
 	if z_from != z_to and land_ref:
 		if z_from == "mata":
-			target = land_ref.PORTALS["portal_to_varzea"].pos
+			target = land_ref.ZONE_EXITS["mata_to_varzea"].pos
 		elif z_from == "varzea":
-			target = land_ref.PORTALS["portal_to_costa" if z_to == "costa" else "portal_from_varzea"].pos
+			target = land_ref.ZONE_EXITS["varzea_to_costa" if z_to == "costa" else "varzea_to_mata"].pos
 		elif z_from == "costa":
-			target = land_ref.PORTALS["portal_from_costa"].pos
+			target = land_ref.ZONE_EXITS["costa_to_varzea"].pos
 	var g: AStarGrid2D = grids.get(z_from, grid)
 	var start := walkable_in(g, from)
 	var end := walkable_in(g, target)

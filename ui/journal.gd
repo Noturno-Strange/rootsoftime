@@ -122,6 +122,7 @@ var workshop_page: PanelContainer
 var on_station_recipe: Callable
 var on_craft_utensil: Callable
 var on_enter_placement: Callable
+var on_build_station_at_spot: Callable
 var on_shelter_apply: Callable
 var on_craft_tool_step: Callable
 var inv_detail_desc: Label
@@ -2549,6 +2550,7 @@ var _ws_surv: RefCounted
 var _ws_me := 1
 var _ws_body: VBoxContainer
 var _ws_tab_btns: Dictionary = {}
+var _ws_spot_key := ""
 
 func _build_workshop_page() -> void:
 	workshop_page = panel(base, true)
@@ -2590,7 +2592,7 @@ func _build_workshop_page() -> void:
 
 	workshop_page.hide()
 
-func open_workshop(survival: RefCounted, me: int, initial_tab: String = "utensils") -> void:
+func open_workshop(survival: RefCounted, me: int, initial_tab: String = "utensils", target_spot_key: String = "") -> void:
 	page.hide()
 	inventory_page.hide()
 	station_page.hide()
@@ -2598,6 +2600,7 @@ func open_workshop(survival: RefCounted, me: int, initial_tab: String = "utensil
 	seed_page.hide()
 	dialogue.hide()
 	_ws_tab = initial_tab
+	_ws_spot_key = target_spot_key
 	refresh_workshop(survival, me)
 	workshop_page.show()
 
@@ -2668,6 +2671,11 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			ub.custom_minimum_size = Vector2(96, 34)
 
 	elif _ws_tab == "stations":
+		var has_spot := _ws_spot_key != ""
+		if has_spot:
+			label(_ws_body, "Marco de construção selecionado — escolha um equipamento para integrar ao cenário:", 13, Color("#a8eb98"), true)
+		else:
+			label(_ws_body, "Equipamentos integram-se aos marcos de construção espalhados pela floresta e várzea.", 12, Color("#d4c39e"))
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 10)
@@ -2695,10 +2703,13 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			label(vb, str(sd.name), 15, Color("#f5e3ba"), true)
 			label(vb, str(sd.desc), 11, Color("#d4c39e")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label(vb, _cost_str(survival, me, sd.get("cost", {})), 11, Color("#9be084") if afford else Color("#eb8b78"))
-			var pbtn := button(hb, "Posicionar", func() -> void:
-				if on_enter_placement.is_valid(): on_enter_placement.call(sid))
+			var pbtn := button(hb, "Construir aqui" if has_spot else "Posicionar", func() -> void:
+				if has_spot:
+					if on_build_station_at_spot.is_valid(): on_build_station_at_spot.call(sid, _ws_spot_key)
+				elif on_enter_placement.is_valid():
+					on_enter_placement.call(sid))
 			pbtn.disabled = not afford
-			pbtn.custom_minimum_size = Vector2(104, 34)
+			pbtn.custom_minimum_size = Vector2(112, 34)
 
 	else:
 		var st := clampi(int(survival.state.get("shelter_stage", 0)), 0, 5)

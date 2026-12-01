@@ -9,7 +9,7 @@ const HOME_FLOOR_RECT := Rect2(4195, 612, 810, 188)
 const PLOT_STEP := Vector2(92.0, 84.0)
 const SPAWN := Vector2(610, 680)
 const WORLD_SIZE := Vector2(2880, 2200)
-const BOUNDS := Rect2(90, 175, 2700, 1950)
+const BOUNDS := Rect2(48, 130, 2800, 2020)
 
 const ZONE_RECTS := {
 	"mata": Rect2(0, 0, 2880, 2200),
@@ -22,15 +22,16 @@ const ZONE_NAMES := {
 	"varzea": "Várzea dos Cultivos & Engenho",
 	"costa": "Foz dos Coqueirais & Dendê"
 }
-const PORTALS := {
-	"portal_to_varzea": {"pos": Vector2(2640, 480), "target_zone": "varzea", "arrival": Vector2(6150, 920)},
-	"portal_from_varzea": {"pos": Vector2(6085, 920), "target_zone": "mata", "arrival": Vector2(2565, 480)},
-	"portal_to_costa": {"pos": Vector2(7680, 1685), "target_zone": "costa", "arrival": Vector2(9780, 220)},
-	"portal_from_costa": {"pos": Vector2(9700, 160), "target_zone": "varzea", "arrival": Vector2(7640, 1600)}
+const ZONE_EXITS := {
+	"mata_to_varzea": {"zone": "mata", "rect": Rect2(2785, 415, 95, 155), "pos": Vector2(2830, 492), "target_zone": "varzea", "arrival": Vector2(6140, 918)},
+	"varzea_to_mata": {"zone": "varzea", "rect": Rect2(6000, 840, 85, 155), "pos": Vector2(6040, 918), "target_zone": "mata", "arrival": Vector2(2715, 492)},
+	"varzea_to_costa": {"zone": "varzea", "rect": Rect2(7595, 1715, 175, 85), "pos": Vector2(7682, 1758), "target_zone": "costa", "arrival": Vector2(9795, 175)},
+	"costa_to_varzea": {"zone": "costa", "rect": Rect2(9600, 0, 225, 110), "pos": Vector2(9712, 55), "target_zone": "varzea", "arrival": Vector2(7670, 1645)}
 }
 
 const TRAIL_POLYLINES := [
 	[Vector2(305, 412), Vector2(485, 515), Vector2(780, 535), Vector2(1120, 512), Vector2(1440, 514), Vector2(1745, 542), Vector2(2060, 540)],
+	[Vector2(2205, 535), Vector2(2445, 505), Vector2(2670, 492), Vector2(2880, 490)],
 	[Vector2(790, 535), Vector2(1045, 680), Vector2(1325, 865), Vector2(1655, 1085), Vector2(1960, 1265), Vector2(2095, 1275)],
 	[Vector2(525, 538), Vector2(470, 745), Vector2(390, 965), Vector2(610, 1190), Vector2(880, 1345), Vector2(1190, 1460), Vector2(1490, 1505), Vector2(1830, 1410), Vector2(2035, 1335)],
 	[Vector2(610, 1190), Vector2(565, 1350), Vector2(465, 1545), Vector2(390, 1720)],
@@ -45,6 +46,25 @@ const RIVER_SPINE := [
 	Vector2(2595, 1545), Vector2(2785, 1765), Vector2(3040, 2030)
 ]
 
+const STATION_BUILD_SPOTS := {
+	"spot_mata_1": Vector2(615, 345),
+	"spot_mata_2": Vector2(178, 595),
+	"spot_mata_3": Vector2(805, 435),
+	"spot_mata_4": Vector2(305, 650),
+	"spot_varzea_1": Vector2(6820, 675),
+	"spot_varzea_2": Vector2(6995, 760),
+	"spot_varzea_3": Vector2(7210, 790),
+	"spot_varzea_4": Vector2(7435, 710),
+	"spot_varzea_5": Vector2(7410, 945),
+	"spot_varzea_6": Vector2(7620, 1045),
+	"spot_varzea_7": Vector2(7015, 1065),
+	"spot_varzea_8": Vector2(7245, 1185),
+	"spot_varzea_9": Vector2(6915, 1265),
+	"spot_varzea_10": Vector2(7415, 1345),
+	"spot_costa_1": Vector2(10335, 655),
+	"spot_costa_2": Vector2(10585, 835)
+}
+
 const SITES := {
 	"home": [Vector2(365, 375), "cabin_stage_0", 282, 152],
 	"craft_bench": [Vector2(404, 488), "craft_stump", 44, 18],
@@ -53,15 +73,12 @@ const SITES := {
 	"stove": [Vector2(4380, 658), "home_stove", 96, 44],
 	"table": [Vector2(4600, 712), "home_table", 80, 44],
 	"bed": [Vector2(4864, 634), "home_bed", 68, 38],
-	"forest_book": [Vector2(4726, 654), "home_diary", 54, 20],
-	"portal_to_varzea": [Vector2(2640, 480), "portal_arch", 118, 18],
-	"portal_from_varzea": [Vector2(6085, 920), "portal_arch", 118, 18],
-	"portal_to_costa": [Vector2(7680, 1685), "portal_arch", 118, 18],
-	"portal_from_costa": [Vector2(9700, 160), "portal_arch", 118, 18]
+	"forest_book": [Vector2(4726, 654), "home_diary", 54, 20]
 }
 
 var dyn_camp_nodes: Dictionary = {}
 var dyn_station_nodes: Dictionary = {}
+var station_spot_markers: Dictionary = {}
 var dyn_obstacles: Dictionary = {}
 var dyn_job_badges: Dictionary = {}
 
@@ -171,8 +188,12 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	if key == "village_hut":
 		hut_exteriors.append(illustration)
 	if solid > 0:
+		var col_half_w := solid
 		var depth := minf(62.0, height * 0.24)
-		var col := obstacle(node, solid, depth)
+		if key == "fallen_mossy_log":
+			col_half_w = maxf(solid, sprite_width * 0.36)
+			depth = 24.0
+		var col := obstacle(node, col_half_w, depth)
 		if site_key != "":
 			site_obstacles[site_key] = col
 	return node
@@ -268,7 +289,19 @@ func zone_bounds(p: Vector2) -> Rect2:
 	if z == "home":
 		return HOME_FLOOR_RECT
 	var zr: Rect2 = ZONE_RECTS.get(z, ZONE_RECTS["mata"])
-	return Rect2(zr.position + Vector2(85.0, 120.0), zr.size - Vector2(170.0, 210.0))
+	return Rect2(zr.position + Vector2(28.0, 36.0), zr.size - Vector2(56.0, 72.0))
+
+func find_nearest_free_spot(pos: Vector2, placed_stations: Dictionary, max_dist: float = 140.0) -> String:
+	var best_k := ""
+	var best_d := max_dist
+	for sk: String in STATION_BUILD_SPOTS:
+		if placed_stations.has(sk):
+			continue
+		var d := pos.distance_to(STATION_BUILD_SPOTS[sk])
+		if d < best_d:
+			best_d = d
+			best_k = sk
+	return best_k
 
 func can_place_world_object(p: Vector2, min_dist: float = 56.0) -> bool:
 	if HOME_FLOOR_RECT.has_point(p):
@@ -430,92 +463,185 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	_build_biodiversity()
 	_build_varzea_zone()
 	_build_costa_zone()
+	_build_station_spots()
+	_build_wildflowers()
 
 func _add_gather_site(key: String, sprite_key: String, pos: Vector2, height: float, solid: float = 10.0) -> void:
 	visuals[key] = place(sprite_key, pos, height, solid, key)
 	anchors[key] = pos + Vector2(0, 14)
 
+func _build_station_spots() -> void:
+	for sk: String in STATION_BUILD_SPOTS:
+		var pos: Vector2 = STATION_BUILD_SPOTS[sk]
+		var pad := Sprite2D.new()
+		pad.texture = _make_moss_texture()
+		pad.position = pos + Vector2(0, 4)
+		pad.scale = Vector2(1.25, 0.72)
+		pad.modulate = Color(0.92, 0.90, 0.80, 0.65)
+		soil_layer.add_child(pad)
+
+		var marker := Node2D.new()
+		marker.position = pos
+		display.add_child(marker)
+		var stake: Sprite2D = art.sprite("build_stake", 42)
+		stake.modulate = Color(0.96, 0.93, 0.86, 0.88)
+		marker.add_child(stake)
+		if art.textures.has("grass_tuft"):
+			for tcfg: Array in [[Vector2(-24, 5), 18.0, false], [Vector2(24, 4), 16.0, true]]:
+				var tuft: Sprite2D = art.sprite("grass_tuft", float(tcfg[1]))
+				tuft.position = tcfg[0]
+				tuft.flip_h = bool(tcfg[2])
+				tuft.modulate = Color(0.90, 0.96, 0.84, 0.92)
+				marker.add_child(tuft)
+		station_spot_markers[sk] = marker
+		anchors[sk] = pos + Vector2(0, 12)
+
+func _place_wildflower_cluster(pos: Vector2, palette_idx: int) -> void:
+	var palettes := [
+		[Color("#f5da5b"), Color("#fff3b8")],
+		[Color("#f7f0de"), Color("#ffe699")],
+		[Color("#e8714a"), Color("#ffbe78")],
+		[Color("#c98ee6"), Color("#f0d8ff")]
+	]
+	var pal: Array = palettes[posmod(palette_idx, palettes.size())]
+	var cl := Node2D.new()
+	cl.position = pos
+	soil_layer.add_child(cl)
+	if art.textures.has("grass_tuft"):
+		var tuft: Sprite2D = art.sprite("grass_tuft", 16.0 + float(palette_idx % 3) * 3.0)
+		tuft.modulate = Color(0.88, 0.95, 0.84, 0.88)
+		cl.add_child(tuft)
+	var offsets := [Vector2(-7, -4), Vector2(0, -7), Vector2(7, -3), Vector2(-3, -1), Vector2(5, -6)]
+	for fi in range(offsets.size()):
+		var petal := Polygon2D.new()
+		petal.polygon = PackedVector2Array([Vector2(-2.2, 0), Vector2(0, -2.0), Vector2(2.2, 0), Vector2(0, 1.8)])
+		petal.color = pal[fi % pal.size()]
+		petal.position = offsets[fi]
+		cl.add_child(petal)
+
+func _build_wildflowers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4096
+	for _i in range(44):
+		var p := Vector2(rng.randf_range(120.0, 2720.0), rng.randf_range(210.0, 2060.0))
+		if _in_river(p, 26.0) or _dist_to_trails(p) < 34.0: continue
+		if Rect2(220, 260, 320, 260).has_point(p): continue
+		_place_wildflower_cluster(p, _i)
+	var vo := ZONE_RECTS["varzea"].position
+	for _j in range(48):
+		var vp := vo + Vector2(rng.randf_range(140.0, 1920.0), rng.randf_range(150.0, 1660.0))
+		var too_close := false
+		for sk: String in STATION_BUILD_SPOTS:
+			if vp.distance_to(STATION_BUILD_SPOTS[sk]) < 56.0:
+				too_close = true
+				break
+		if too_close: continue
+		_place_wildflower_cluster(vp, _j + 1)
+	var co := ZONE_RECTS["costa"].position
+	for _k in range(28):
+		var cp := co + Vector2(rng.randf_range(140.0, 1340.0), rng.randf_range(140.0, 1320.0))
+		_place_wildflower_cluster(cp, _k + 2)
+
 func _build_varzea_zone() -> void:
 	var vo := ZONE_RECTS["varzea"].position  # (6000, 0)
-	# Cultivated dark-soil crop beds along northern terrace (Y = 340 and 495)
-	for row_y in [345.0, 515.0]:
-		for bx in [6550.0, 7180.0, 7720.0]:
-			var g_bed := Sprite2D.new()
-			g_bed.texture = preload("res://assets/garden_ground.webp")
-			g_bed.centered = false
-			g_bed.position = Vector2(bx - 190.0, row_y - 54.0)
-			g_bed.scale = Vector2(0.46, 0.30)
-			soil_layer.add_child(g_bed)
+	# Cultivos nativos e temperos distribuídos em clareiras orgânicas ao longo da trilha curva norte e margens do riacho
+	var flora_spots := [
+		["crop_milho_verde_1", "corn", vo + Vector2(520, 520), 96, 12, false],
+		["crop_milho_verde_2", "corn", vo + Vector2(615, 425), 104, 12, true],
+		["crop_milho_branco", "corn", vo + Vector2(820, 345), 92, 12, false],
+		["crop_cana_1", "sugarcane_real", vo + Vector2(1060, 330), 122, 12, false],
+		["crop_cana_2", "sugarcane_real", vo + Vector2(1185, 365), 128, 12, true],
+		["crop_arroz_1", "rice", vo + Vector2(1890, 610), 64, 10, false],
+		["crop_arroz_2", "rice", vo + Vector2(1915, 760), 68, 10, true],
+		["crop_feijao", "bean", vo + Vector2(735, 575), 62, 10, false],
+		["crop_feijao_variedades", "bean", vo + Vector2(965, 515), 66, 10, true],
+		["crop_abobora", "bean", vo + Vector2(1340, 385), 68, 12, false],
+		["crop_amendoim", "herb_camomila", vo + Vector2(1515, 435), 54, 10, false],
+		["crop_horta", "cassava", vo + Vector2(1690, 520), 68, 12, true],
+		["crop_temperos_1", "herb_cidreira", vo + Vector2(1745, 745), 56, 10, false],
+		["crop_temperos_2", "herb_alecrim", vo + Vector2(1820, 965), 58, 10, true],
+		["crop_especiarias", "herb_alecrim", vo + Vector2(1615, 625), 64, 10, false]
+	]
+	for fs: Array in flora_spots:
+		_add_gather_site(fs[0], fs[1], fs[2], fs[3], fs[4])
+		var ill := visuals[fs[0]].get_node("Illustration") as Sprite2D
+		if ill and bool(fs[5]):
+			ill.flip_h = true
+		if art.textures.has("grass_tuft"):
+			var tuft: Sprite2D = art.sprite("grass_tuft", 20.0)
+			tuft.position = Vector2(16.0 if bool(fs[5]) else -16.0, 5.0)
+			visuals[fs[0]].add_child(tuft)
 
-	# Crops & spice harvest sites in northern terraces (north & south of horizontal path Y=425)
-	_add_gather_site("crop_milho_verde_1", "corn", vo + Vector2(540, 345), 96, 12)
-	_add_gather_site("crop_milho_verde_2", "corn", vo + Vector2(680, 345), 96, 12)
-	_add_gather_site("crop_milho_branco", "corn", vo + Vector2(860, 345), 96, 12)
-	_add_gather_site("crop_cana_1", "sugarcane_clump", vo + Vector2(1140, 345), 116, 12)
-	_add_gather_site("crop_cana_2", "sugarcane_clump", vo + Vector2(1290, 345), 116, 12)
-	_add_gather_site("crop_arroz_1", "rice", vo + Vector2(1580, 345), 62, 10)
-	_add_gather_site("crop_arroz_2", "rice", vo + Vector2(1740, 345), 62, 10)
-	_add_gather_site("crop_feijao", "bean", vo + Vector2(540, 510), 62, 10)
-	_add_gather_site("crop_feijao_variedades", "bean", vo + Vector2(720, 510), 62, 10)
-	_add_gather_site("crop_abobora", "pumpkin_patch", vo + Vector2(1180, 515), 74, 12)
-	_add_gather_site("crop_amendoim", "peanut_patch", vo + Vector2(1380, 515), 72, 12)
-	_add_gather_site("crop_horta", "greens_patch", vo + Vector2(1580, 515), 82, 12)
-	_add_gather_site("crop_temperos_1", "spice_patch", vo + Vector2(1740, 515), 76, 10)
-	_add_gather_site("crop_temperos_2", "spice_patch", vo + Vector2(1870, 515), 76, 10)
-	_add_gather_site("crop_especiarias", "herb_alecrim", vo + Vector2(1870, 345), 74, 10)
+	# Pastagem rústica SW (sprites limpos, sem objetos kitbashed)
+	place("village_log_bench_ew", vo + Vector2(545, 1275), 34, 8)
+	place("village_log_bench_ew", vo + Vector2(795, 1495), 34, 8)
+	_add_gather_site("curral_vaca", "cow", vo + Vector2(560, 1390), 92, 16)
+	_add_gather_site("curral_galinheiro", "hen", vo + Vector2(705, 1445), 54, 10)
+	_add_gather_site("curral_porcos", "wash", vo + Vector2(795, 1370), 62, 14)
+	_add_gather_site("curral_boi", "cow", vo + Vector2(665, 1305), 96, 14)
+	var boi_ill := visuals["curral_boi"].get_node("Illustration") as Sprite2D
+	if boi_ill:
+		boi_ill.flip_h = true
+		boi_ill.modulate = Color("#d8c2ab")
 
-	# Curral & Galinheiro SW (around relative (680, 1375))
-	place("village_log_bench_ew", vo + Vector2(540, 1255), 34, 8)
-	place("village_log_bench_ew", vo + Vector2(820, 1255), 34, 8)
-	place("village_log_bench_ew", vo + Vector2(560, 1510), 34, 8)
-	place("village_log_bench_ew", vo + Vector2(810, 1510), 34, 8)
-	_add_gather_site("curral_vaca", "cow", vo + Vector2(560, 1380), 92, 16)
-	_add_gather_site("curral_galinheiro", "hen", vo + Vector2(720, 1445), 54, 10)
-	_add_gather_site("curral_porcos", "pig_rustic", vo + Vector2(820, 1365), 76, 14)
-	_add_gather_site("curral_boi", "beef_rack", vo + Vector2(675, 1300), 104, 14)
-
-	# Stones, wood & fresh water stream on east edge
-	_add_gather_site("varzea_pedra", "mossy_boulder_1", vo + Vector2(1460, 880), 68, 22)
+	# Pedras, água fresca do riacho e mata selvagem natural em moldura orgânica
+	_add_gather_site("varzea_pedra", "mossy_boulder_1", vo + Vector2(1740, 1220), 68, 22)
 	var water_v := Node2D.new()
-	water_v.position = vo + Vector2(1945, 915)
+	water_v.position = vo + Vector2(1955, 860)
 	display.add_child(water_v)
 	visuals["water_varzea"] = water_v
 	anchors["water_varzea"] = water_v.position
 
-	# Irrigation stream water obstacle column on east margin (x >= 8045)
+	# Colisão do riacho de irrigação na borda leste (x >= 8045)
 	for sy in [220.0, 620.0, 1020.0, 1440.0]:
 		var wblock := Node2D.new()
 		wblock.position = vo + Vector2(2150.0, sy)
 		display.add_child(wblock)
 		obstacle(wblock, 115.0, 220.0)
 
-	# Perimeter rainforest frame trees (keeping portals and paths wide open)
+	# Árvores, arbustos e troncos formando clareiras orgânicas (mantendo saídas oeste/sul e marcos livres)
 	for tp: Array in [
-		["acai_tree", Vector2(260, 240), 195, 18],
-		["castanha_tree", Vector2(280, 660), 210, 22],
-		["pequi_tree", Vector2(290, 1180), 188, 20],
+		["acai_tree", Vector2(210, 240), 198, 18],
+		["castanha_tree", Vector2(310, 560), 212, 22],
+		["pequi_tree", Vector2(240, 1180), 188, 20],
 		["mango", Vector2(310, 1580), 185, 18],
-		["castanha_tree", Vector2(1140, 180), 210, 22],
-		["acai_tree", Vector2(1580, 180), 195, 18],
-		["mango", Vector2(1180, 1580), 190, 18],
-		["castanha_tree", Vector2(1900, 1560), 210, 22]
+		["castanha_tree", Vector2(1080, 175), 214, 22],
+		["acai_tree", Vector2(1580, 195), 196, 18],
+		["pequi_tree", Vector2(1890, 265), 182, 18],
+		["mango", Vector2(1180, 1610), 192, 18],
+		["castanha_tree", Vector2(1915, 1580), 210, 22],
+		["acerola_tree", Vector2(1540, 1595), 165, 16],
+		["banana", Vector2(395, 1185), 152, 16]
 	]:
 		place(tp[0], vo + tp[1], tp[2], tp[3])
+	for bp: Array in [
+		["heliconia_clump", Vector2(410, 745), 90, 0],
+		["tropical_bush_1", Vector2(540, 1015), 96, 0],
+		["tropical_bush_2", Vector2(1265, 625), 98, 0],
+		["heliconia_clump", Vector2(1615, 865), 92, 0],
+		["fallen_mossy_log", Vector2(1120, 1425), 74, 16],
+		["mossy_boulder_2", Vector2(1865, 1345), 56, 18],
+		["tropical_bush_1", Vector2(1425, 1650), 102, 0]
+	]:
+		place(bp[0], vo + bp[1], bp[2], bp[3])
 
 func _build_costa_zone() -> void:
 	var co := ZONE_RECTS["costa"].position  # (9600, 0)
 	_add_gather_site("costa_coco_1", "coconut_palm", co + Vector2(640, 460), 215, 20)
 	_add_gather_site("costa_coco_2", "coconut_palm", co + Vector2(440, 960), 215, 20)
-	_add_gather_site("costa_dende_1", "dende_palm", co + Vector2(1060, 520), 205, 20)
-	_add_gather_site("costa_dende_2", "dende_palm", co + Vector2(760, 1020), 205, 20)
-	_add_gather_site("costa_sal", "salt_rock", co + Vector2(1260, 1040), 78, 22)
-	_add_gather_site("costa_camarao", "shrimp_trap", co + Vector2(1420, 860), 68, 10)
+	_add_gather_site("costa_dende_1", "acai_tree", co + Vector2(1060, 520), 205, 20)
+	_add_gather_site("costa_dende_2", "acai_tree", co + Vector2(760, 1020), 205, 20)
+	_add_gather_site("costa_sal", "mossy_boulder_2", co + Vector2(1260, 1040), 72, 22)
+	_add_gather_site("costa_camarao", "basket", co + Vector2(1410, 860), 54, 10)
 	_add_gather_site("costa_peixe", "fish_drying_rack", co + Vector2(1340, 560), 104, 16)
 
 	place("wooden_canoe", co + Vector2(1440, 660), 80, 12)
 	place("heliconia_clump", co + Vector2(540, 620), 90, 0)
+	place("heliconia_clump", co + Vector2(1110, 530), 82, 0)
 	place("tropical_bush_1", co + Vector2(360, 740), 96, 0)
 	place("tropical_bush_2", co + Vector2(980, 1180), 104, 0)
+	place("fallen_mossy_log", co + Vector2(655, 795), 72, 16)
+	place("mossy_boulder_1", co + Vector2(890, 415), 54, 16)
 
 	# Lagoon water collision on east/SE coastline
 	for lcol: Array in [
@@ -529,10 +655,10 @@ func _build_costa_zone() -> void:
 		display.add_child(lblock)
 		obstacle(lblock, lcol[1], lcol[2])
 
-	# Coastal edge palms
+	# Coastal edge palms (keeping NW exit corridor open)
 	for cp: Array in [
 		["coconut_palm", Vector2(260, 620), 210, 18],
-		["dende_palm", Vector2(240, 1160), 205, 18],
+		["acai_tree", Vector2(240, 1160), 200, 18],
 		["coconut_palm", Vector2(640, 1340), 215, 18]
 	]:
 		place(cp[0], co + cp[1], cp[2], cp[3])
@@ -618,7 +744,10 @@ func _is_clear_for_scenery(pos: Vector2, min_anchor_dist: float = 68.0, min_trai
 	if Rect2(370, 580, 465, 215).has_point(pos): return false
 	if Rect2(215, 250, 350, 295).has_point(pos): return false
 	if Rect2(1960, 340, 510, 395).has_point(pos): return false
+	if Rect2(2460, 415, 420, 160).has_point(pos): return false
 	if Rect2(1240, 1475, 290, 90).has_point(pos): return false
+	for sk: String in STATION_BUILD_SPOTS:
+		if pos.distance_to(STATION_BUILD_SPOTS[sk]) < 62.0: return false
 	for res: Rect2 in scenery_reservations:
 		if res.has_point(pos): return false
 	for k: String in anchors:
@@ -680,7 +809,7 @@ func _build_indigenous_village() -> void:
 		place("cassava", Vector2(1915 + cx_off, 662), 40, 0)
 
 	for npc_cfg: Array in [
-		["healer", "healer", Vector2(2335, 492)],
+		["healer", "healer", Vector2(2312, 528)],
 		["elder", "cook", Vector2(2065, 478)],
 		["craftsman", "weaver", Vector2(2125, 628)],
 		["hunter_npc", "gardener", Vector2(1980, 548)]
@@ -700,7 +829,7 @@ func _build_igarape() -> void:
 
 	# Vitórias-régias flutuando ao longo do leito do rio igarapé
 	for lily_cfg: Array in [
-		["lily_pad_cluster_1", Vector2(2285, 1205), 58],
+		["lily_pad_cluster_1", Vector2(2365, 1180), 58],
 		["lily_pad_cluster_2", Vector2(2390, 1322), 62],
 		["lily_pad_cluster_1", Vector2(2468, 1182), 54],
 		["lily_pad_cluster_2", Vector2(2575, 1085), 60],
@@ -1124,9 +1253,23 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 			var spr_key := str(sdef.get("sprite", "clay_oven"))
 			var spr_h := float(sdef.get("height", 104))
 			var snode := place(spr_key, pos, spr_h, 20.0, sk)
+			if station_spot_markers.has(sk) and art.textures.has("grass_tuft"):
+				for tcfg: Array in [[Vector2(-24, 6), 18.0, false], [Vector2(24, 5), 16.0, true]]:
+					var stuft: Sprite2D = art.sprite("grass_tuft", float(tcfg[1]))
+					stuft.position = tcfg[0]
+					stuft.flip_h = bool(tcfg[2])
+					stuft.modulate = Color(0.90, 0.96, 0.84, 0.92)
+					snode.add_child(stuft)
 			dyn_station_nodes[sk] = snode
 			visuals[sk] = snode
 			anchors[sk] = pos + Vector2(0, 14)
+
+	for sk: String in STATION_BUILD_SPOTS:
+		var occupied := p_map.has(sk)
+		if station_spot_markers.has(sk):
+			station_spot_markers[sk].visible = not occupied
+		if not occupied:
+			anchors[sk] = STATION_BUILD_SPOTS[sk] + Vector2(0, 12)
 
 func refresh(survival: RefCounted) -> void:
 	_sync_dynamic_objects(survival)

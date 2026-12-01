@@ -87,7 +87,13 @@ static func recover(defaults: Dictionary, slot: int = -1) -> Dictionary:
 			var f := FileAccess.open(p, FileAccess.READ)
 			if f:
 				var data: Variant = f.get_var(false)
-				if valid(data, defaults): return data
+				if valid(data, defaults):
+					var pm: Dictionary = data.get("placed_stations", {})
+					for lk: String in pm.keys():
+						if lk.begins_with("engenho_"):
+							pm.erase(lk)
+					data["placed_stations"] = pm
+					return data
 	return defaults
 
 static func slot_summary(slot: int, defaults: Dictionary) -> Dictionary:

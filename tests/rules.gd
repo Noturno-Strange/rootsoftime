@@ -296,13 +296,29 @@ func run() -> void:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
 
-	# 10. Acessibilidade em todas as 3 zonas (Mata, Várzea, Costa), Ícones e Salvamento Atômico v15
+	# 10. Acessibilidade em todas as 3 zonas (Mata, Várzea, Costa), Transições de Borda, Pontos Fixos, Ícones e Salvamento Atômico v15
+	for removed_portal: String in ["portal_to_varzea", "portal_from_varzea", "portal_to_costa", "portal_from_costa"]:
+		check(not Layout.SITES.has(removed_portal), "Portal clicável removido do cenário: " + removed_portal)
+	check(Layout.ZONE_EXITS.size() == 4, "4 saídas automáticas de borda de trilha configuradas em ZONE_EXITS")
+	for ek: String in Layout.ZONE_EXITS:
+		var ec: Dictionary = Layout.ZONE_EXITS[ek]
+		check(not (ec.rect as Rect2).has_point(ec.arrival), "Chegada de transição fora do gatilho de saída (" + ek + ")")
+	check(Survival.new().state.placed_stations.is_empty(), "Zona 2 inicia selvagem sem descampado com estações pré-espalhadas")
+
+	var spot_surv := Survival.new()
+	spot_surv.add_item(1, "Argila", false, false, 8)
+	spot_surv.add_item(1, "Pedra", false, false, 6)
+	spot_surv.add_item(1, "Lenha", false, false, 4)
+	var sp_ok := spot_surv.place_station(1, "forno_farinha", Layout.STATION_BUILD_SPOTS["spot_varzea_1"], "spot_varzea_1")
+	var sp_dup := spot_surv.place_station(1, "pilao_madeira", Layout.STATION_BUILD_SPOTS["spot_varzea_1"], "spot_varzea_1")
+	check(bool(sp_ok.get("ok", false)) and spot_surv.state.placed_stations.has("spot_varzea_1") and not bool(sp_dup.get("ok", false)), "Construção em marco fixo integrado funciona e impede duplicata no mesmo ponto")
+
 	for k: String in world.land.anchors:
 		var ap: Vector2 = world.land.anchors[k]
 		var origin: Vector2 = Layout.SPAWN
 		if k in Layout.HOME_INDOOR: origin = Layout.HOME_ENTRY
-		elif ap.x >= 9600.0: origin = Layout.PORTALS.portal_to_costa.arrival
-		elif ap.x >= 6000.0: origin = Layout.PORTALS.portal_to_varzea.arrival
+		elif ap.x >= 9600.0: origin = Layout.ZONE_EXITS.varzea_to_costa.arrival
+		elif ap.x >= 6000.0: origin = Layout.ZONE_EXITS.mata_to_varzea.arrival
 		var route: PackedVector2Array = world.paths.route(origin, ap)
 		check(not route.is_empty() and route[-1].distance_to(ap) < 68.0, "Rota acessível até " + k)
 
@@ -446,6 +462,13 @@ func run() -> void:
 
 	for bk: String in ["bananal", "bananal/1", "bananal/2", "bananal/3"]:
 		check(world.land._dist_to_trails(world.land.anchors[bk]) >= 60.0, "Bananal fora da estrada de terra (" + bk + ")")
+	var has_varzea_fauna := false
+	var has_costa_fauna := false
+	for ent: Dictionary in world.wildlife.entities:
+		var eh: Vector2 = ent.home
+		if eh.x >= 6000.0 and eh.x < 9600.0: has_varzea_fauna = true
+		elif eh.x >= 9600.0: has_costa_fauna = true
+	check(has_varzea_fauna and has_costa_fauna and world.wildlife.flying_birds.size() >= 6, "Fauna nativa, aves e borboletas presentes em todas as 3 zonas")
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout
