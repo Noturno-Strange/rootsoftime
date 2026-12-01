@@ -533,6 +533,15 @@ func _input(event: InputEvent) -> void:
 					hud.show_tool_wheel(0, actors[multiplayer.get_unique_id()], farm, multiplayer.get_unique_id())
 					sound.play(self, actors[multiplayer.get_unique_id()].position, "tool", -16)
 				get_viewport().set_input_as_handled()
+		elif event.keycode >= KEY_6 and event.keycode <= KEY_8 and not modal_open:
+			var bag_idx: int = int(event.keycode) - KEY_6
+			var me_k := multiplayer.get_unique_id()
+			if actors.has(me_k):
+				hud.equip_tool(0)
+				farm.select_inventory_slot(me_k, bag_idx)
+				dirty = true
+				sound.play(self, actors[me_k].position, "tool", -16)
+				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
 			if hud.avatar_picker and hud.avatar_picker.visible: hud.close_avatar_picker()
 			elif hud.inventory_page.visible: hud.close_inventory()

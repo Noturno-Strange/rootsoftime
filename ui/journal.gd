@@ -71,12 +71,21 @@ const BIOS := [
 var date_label: Label
 var objective: Label
 var hp_bar := ProgressBar.new()
-var hunger_bar := ProgressBar.new()
 var stamina_bar := ProgressBar.new()
+var water_bar := ProgressBar.new()
+var hunger_bar := ProgressBar.new()
 var vitals_label: Label
 var condition_label: Label
 var destination: Label
 var task_detail: Label
+
+var hotbar_panel: PanelContainer
+var hotbar_slots: Array[Button] = []
+var hotbar_icons: Array[TextureRect] = []
+var hotbar_counts: Array[Label] = []
+var hotbar_nums: Array[Label] = []
+var _hotbar_sb_norm: StyleBoxFlat
+var _hotbar_sb_active: StyleBoxFlat
 
 var carry_icon := TextureRect.new()
 var carry: Label
@@ -242,12 +251,48 @@ func panel(parent: Control, dark: bool = false) -> PanelContainer:
 	parent.add_child(p)
 	return p
 
-func _style_bar(bar: ProgressBar, fill_col: Color) -> void:
-	bar.custom_minimum_size = Vector2(96, 8)
+func _make_glossy_bar_fill(top_c: Color, mid_c: Color, bot_c: Color) -> StyleBoxTexture:
+	var w := 24
+	var h := 16
+	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var t := float(y) / float(h - 1)
+		var col := top_c.lerp(mid_c, clampf(t * 2.2, 0.0, 1.0)) if t < 0.45 else mid_c.lerp(bot_c, clampf((t - 0.45) / 0.55, 0.0, 1.0))
+		if y >= 2 and y <= 4:
+			col = col.lightened(0.24)
+		elif y >= h - 2:
+			col = col.darkened(0.18)
+		for x in range(w):
+			var a := 1.0
+			# Rounded 5 px capsule corners
+			var dx := maxf(0.0, 5.0 - float(x) if x < 5 else (float(x) - float(w - 6) if x > w - 6 else 0.0))
+			var dy := maxf(0.0, 5.0 - float(y) if y < 5 else (float(y) - float(h - 6) if y > h - 6 else 0.0))
+			if dx > 0.0 and dy > 0.0:
+				a = clampf(1.0 - (Vector2(dx, dy).length() - 4.4), 0.0, 1.0)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	var sb := StyleBoxTexture.new()
+	sb.texture = ImageTexture.create_from_image(img)
+	sb.texture_margin_left = 6
+	sb.texture_margin_right = 6
+	sb.texture_margin_top = 4
+	sb.texture_margin_bottom = 4
+	return sb
+
+func _style_vital_bar(bar: ProgressBar, top_c: Color, mid_c: Color, bot_c: Color) -> void:
+	bar.custom_minimum_size = Vector2(184, 17)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.max_value = 100
 	bar.show_percentage = false
-	bar.add_theme_stylebox_override("background", box(Color("#2a241b", 0.55), Color("#6d5a3e"), 0))
-	bar.add_theme_stylebox_override("fill", box(fill_col, fill_col.lightened(0.2), 0))
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#1b1d17", 0.88)
+	bg.border_color = Color("#6e5b3b")
+	bg.set_border_width_all(2)
+	bg.set_corner_radius_all(8)
+	bg.set_content_margin_all(2)
+	bg.shadow_color = Color(0.05, 0.04, 0.02, 0.42)
+	bg.shadow_size = 2
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", _make_glossy_bar_fill(top_c, mid_c, bot_c))
 
 func _ready() -> void:
 	var theme := Theme.new()
@@ -278,25 +323,64 @@ func _ready() -> void:
 	date_label = label(top_row, "", 16, INK, true)
 	objective = label(top_row, "", 14)
 
-	# Below almanac: Survival Vitals & Goal Card
-	var status_card := panel(base)
-	status_card.position = Vector2(16, 68)
+	# Below almanac: 4 stacked Amazon vital bars with painted icons + dark wood goal strip
+	var vitals_hud := VBoxContainer.new()
+	vitals_hud.position = Vector2(16, 62)
+	vitals_hud.add_theme_constant_override("separation", 5)
+	vitals_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	base.add_child(vitals_hud)
+
+	_style_vital_bar(hp_bar, Color("#f25c50"), Color("#d63329"), Color("#8e1912"))
+	_style_vital_bar(stamina_bar, Color("#f7c84d"), Color("#e39b1e"), Color("#9e630b"))
+	_style_vital_bar(water_bar, Color("#56c8fa"), Color("#228ed9"), Color("#12558a"))
+	_style_vital_bar(hunger_bar, Color("#7fda4c"), Color("#52a829"), Color("#2e6b12"))
+
+	var vital_specs := [
+		["hud_heart", hp_bar, "Saúde"],
+		["hud_bolt", stamina_bar, "Vigor"],
+		["hud_drop", water_bar, "Hidratação"],
+		["hud_leaf", hunger_bar, "Nutrição"]
+	]
+	for spec: Array in vital_specs:
+		var vrow := HBoxContainer.new()
+		vrow.add_theme_constant_override("separation", 8)
+		vrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vitals_hud.add_child(vrow)
+		var vico := TextureRect.new()
+		vico.texture = art.textures.get(str(spec[0]))
+		vico.custom_minimum_size = Vector2(24, 24)
+		vico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		vico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		vico.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		vico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vrow.add_child(vico)
+		var pbar: ProgressBar = spec[1]
+		pbar.tooltip_text = str(spec[2])
+		vrow.add_child(pbar)
+
+	var status_card := PanelContainer.new()
+	var goal_sb := StyleBoxFlat.new()
+	goal_sb.bg_color = Color("#182118", 0.80)
+	goal_sb.border_color = Color("#6e5b3b")
+	goal_sb.set_border_width_all(1)
+	goal_sb.set_corner_radius_all(6)
+	goal_sb.content_margin_left = 9
+	goal_sb.content_margin_right = 9
+	goal_sb.content_margin_top = 5
+	goal_sb.content_margin_bottom = 5
+	status_card.add_theme_stylebox_override("panel", goal_sb)
+	vitals_hud.add_child(status_card)
 	var status_col := VBoxContainer.new()
-	status_col.add_theme_constant_override("separation", 4)
+	status_col.add_theme_constant_override("separation", 2)
 	status_card.add_child(status_col)
-	vitals_label = label(status_col, "", 14, Color("#5b331c"), true)
-	var bars_row := HBoxContainer.new()
-	bars_row.add_theme_constant_override("separation", 6)
-	status_col.add_child(bars_row)
-	_style_bar(hp_bar, Color("#b83b2b"))
-	_style_bar(hunger_bar, Color("#c9822b"))
-	_style_bar(stamina_bar, Color("#3f7a44"))
-	bars_row.add_child(hp_bar)
-	bars_row.add_child(hunger_bar)
-	bars_row.add_child(stamina_bar)
-	condition_label = label(status_col, "", 14, Color("#8c271e"), true)
-	destination = label(status_col, "", 14, Color("#2f5630"))
-	task_detail = label(status_col, "", 13)
+	condition_label = label(status_col, "", 13, Color("#ff8e7a"), true)
+	destination = label(status_col, "", 13, CREAM)
+	destination.add_theme_color_override("font_outline_color", Color("#121610"))
+	destination.add_theme_constant_override("outline_size", 2)
+	task_detail = label(status_col, "", 12, Color("#d4e6c3"))
+	vitals_label = Label.new()
+	vitals_label.visible = false
+	status_col.add_child(vitals_label)
 
 	# Top-right: Personagem [C] + Mochila [I] + Livro da Floresta [Esc]
 	var tools := panel(base)
@@ -322,38 +406,122 @@ func _ready() -> void:
 	book_btn.tooltip_text = "Abrir Livro da Floresta (Esc)"
 	style_notebook_node(tools)
 
-	# Bottom-left: clean single active-item/tool emblem (sem barra fixa estilo hotbar)
+	# Hidden legacy bottom_left helpers preserved in tree to keep signal/property compatibility cleanly
 	var bottom_left := HBoxContainer.new()
-	bottom_left.add_theme_constant_override("separation", 8)
-	bottom_left.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	bottom_left.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom_left.offset_left = 16
-	bottom_left.offset_bottom = -16
+	bottom_left.visible = false
 	base.add_child(bottom_left)
-
-	var pouch := panel(bottom_left, true)
-	var held_row := HBoxContainer.new()
-	held_row.add_theme_constant_override("separation", 8)
-	pouch.add_child(held_row)
-	carry_icon.custom_minimum_size = Vector2(30, 30)
-	carry_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	carry_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	held_row.add_child(carry_icon)
-	carry = label(held_row, "", 15, CREAM)
-	# Keep hidden helper refs attached to tree so zero ObjectDB/RID leaks on exit
+	carry_icon.visible = false
+	bottom_left.add_child(carry_icon)
+	carry = Label.new()
+	carry.visible = false
+	bottom_left.add_child(carry)
 	tool_icon.visible = false
-	held_row.add_child(tool_icon)
+	bottom_left.add_child(tool_icon)
 	tool_label = Label.new()
 	tool_label.visible = false
-	held_row.add_child(tool_label)
+	bottom_left.add_child(tool_label)
 
-	# Bottom-center contextual prompt
+	# Bottom-center: Rustic wood/olive 8-slot hotbar (1-5 Ferramentas + 6-8 Mochila rápida)
+	hotbar_panel = PanelContainer.new()
+	var hb_frame := StyleBoxFlat.new()
+	hb_frame.bg_color = Color("#2c291e", 0.93)
+	hb_frame.border_color = Color("#6e5c3d")
+	hb_frame.set_border_width_all(2)
+	hb_frame.set_corner_radius_all(7)
+	hb_frame.set_content_margin_all(6)
+	hb_frame.shadow_color = Color(0.05, 0.04, 0.02, 0.45)
+	hb_frame.shadow_size = 3
+	hotbar_panel.add_theme_stylebox_override("panel", hb_frame)
+	hotbar_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hotbar_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hotbar_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hotbar_panel.offset_bottom = -12
+	base.add_child(hotbar_panel)
+
+	_hotbar_sb_norm = StyleBoxFlat.new()
+	_hotbar_sb_norm.bg_color = Color("#1c1a13", 0.92)
+	_hotbar_sb_norm.border_color = Color("#574931")
+	_hotbar_sb_norm.set_border_width_all(1)
+	_hotbar_sb_norm.set_corner_radius_all(5)
+
+	_hotbar_sb_active = StyleBoxFlat.new()
+	_hotbar_sb_active.bg_color = Color("#302a1a", 0.96)
+	_hotbar_sb_active.border_color = Color("#f0be49")
+	_hotbar_sb_active.set_border_width_all(2)
+	_hotbar_sb_active.set_corner_radius_all(5)
+
+	var hb_row := HBoxContainer.new()
+	hb_row.add_theme_constant_override("separation", 5)
+	hotbar_panel.add_child(hb_row)
+	hotbar_slots.clear()
+	hotbar_icons.clear()
+	hotbar_counts.clear()
+	hotbar_nums.clear()
+	for i in range(8):
+		var sb_btn := Button.new()
+		sb_btn.custom_minimum_size = Vector2(54, 54)
+		sb_btn.focus_mode = Control.FOCUS_NONE
+		for st_nm in ["normal", "hover", "pressed", "disabled"]:
+			sb_btn.add_theme_stylebox_override(st_nm, _hotbar_sb_norm)
+		var slot_idx := i
+		sb_btn.pressed.connect(func() -> void:
+			if slot_idx < 5:
+				inventory_tool_requested.emit(slot_idx)
+			else:
+				inventory_select_requested.emit(slot_idx - 5))
+		hb_row.add_child(sb_btn)
+
+		var inner := Control.new()
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		sb_btn.add_child(inner)
+
+		var num_lbl := Label.new()
+		num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		num_lbl.text = str(i + 1)
+		num_lbl.add_theme_font_size_override("font_size", 11)
+		num_lbl.add_theme_color_override("font_color", Color("#b8ae92"))
+		num_lbl.add_theme_color_override("font_outline_color", Color("#12100a"))
+		num_lbl.add_theme_constant_override("outline_size", 2)
+		num_lbl.position = Vector2(5, 2)
+		inner.add_child(num_lbl)
+
+		var hico := TextureRect.new()
+		hico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hico.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		hico.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		hico.custom_minimum_size = Vector2(36, 36)
+		hico.size = Vector2(36, 36)
+		hico.position = Vector2(-18, -17)
+		inner.add_child(hico)
+
+		var hcnt := Label.new()
+		hcnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hcnt.add_theme_font_size_override("font_size", 14)
+		hcnt.add_theme_color_override("font_color", Color("#fff6dc"))
+		hcnt.add_theme_color_override("font_outline_color", Color("#18120a"))
+		hcnt.add_theme_constant_override("outline_size", 3)
+		hcnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hcnt.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		hcnt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hcnt.offset_right = -5
+		hcnt.offset_bottom = -2
+		inner.add_child(hcnt)
+
+		hotbar_slots.append(sb_btn)
+		hotbar_icons.append(hico)
+		hotbar_counts.append(hcnt)
+		hotbar_nums.append(num_lbl)
+
+	# Bottom-center contextual prompt (positioned neatly above the 8-slot hotbar)
 	var context := VBoxContainer.new()
 	base.add_child(context)
 	context.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	context.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	context.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	context.offset_bottom = -64
+	context.offset_bottom = -84
 	news = label(context, "", 16, Color.WHITE)
 	hint = label(context, "", 16, CREAM)
 	hint.add_theme_stylebox_override("normal", box(Color("#243625"), Color("#b8955d"), 10))
@@ -368,8 +536,9 @@ func _ready() -> void:
 
 	var update_hud_widgets := func() -> void:
 		var modal := page.visible or storage_page.visible or seed_page.visible or inventory_page.visible or (avatar_picker != null and avatar_picker.visible)
-		for widget in [almanac, status_card, tools, bottom_left]:
+		for widget in [almanac, vitals_hud, tools]:
 			widget.visible = not modal
+		hotbar_panel.visible = (not modal) and (not dialogue.visible)
 		context.visible = (not modal) and (not dialogue.visible)
 	page.visibility_changed.connect(update_hud_widgets)
 	storage_page.visibility_changed.connect(update_hud_widgets)
@@ -1036,10 +1205,12 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var m_st: int = survival.max_stamina()
 	hp_bar.max_value = m_hp
 	hp_bar.value = float(v.hp)
-	hunger_bar.max_value = 100
-	hunger_bar.value = float(v.hunger)
 	stamina_bar.max_value = m_st
 	stamina_bar.value = float(v.stamina)
+	water_bar.max_value = 100
+	water_bar.value = float(v.get("thirst", 85.0))
+	hunger_bar.max_value = 100
+	hunger_bar.value = float(v.hunger)
 	vitals_label.text = "♥ %d/%d   Nutrição %d%%   ⚡ %d/%d" % [roundi(float(v.hp)), m_hp, roundi(float(v.hunger)), roundi(float(v.stamina)), m_st]
 
 	var conds := PackedStringArray()
@@ -1074,6 +1245,52 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			_:
 				var bag_total: int = int(survival.inventory_count(me))
 				carry.text = ("Mãos livres · Mochila %d [I]" % bag_total) if bag_total > 0 else "Mãos livres · [I] Mochila"
+
+	# Refresh bottom 8-slot hotbar (1-5 tools + 6-8 quick backpack slots)
+	var inv: Array = survival.ensure_inventory(me)
+	var active_inv_slot: int = int(survival.selected_slot_of(me))
+	var active_hotbar := (5 + active_inv_slot) if (tool_id == 0 and active_inv_slot >= 0 and active_inv_slot < 3) else tool_id
+	for hi in range(hotbar_slots.size()):
+		var sb_btn := hotbar_slots[hi]
+		var hico := hotbar_icons[hi]
+		var hcnt := hotbar_counts[hi]
+		var hnum := hotbar_nums[hi]
+		var is_active := hi == active_hotbar
+		var style := _hotbar_sb_active if is_active else _hotbar_sb_norm
+		for st_nm in ["normal", "hover", "pressed", "disabled"]:
+			sb_btn.add_theme_stylebox_override(st_nm, style)
+		hnum.add_theme_color_override("font_color", Color("#ffe082") if is_active else Color("#b8ae92"))
+
+		if hi < TOOL_NAMES.size():
+			var unlocked: bool = bool(survival.has_tool(hi))
+			sb_btn.disabled = not unlocked
+			if hi == 0 and tool_id == 0 and item != "" and (active_inv_slot < 0 or active_inv_slot >= 3):
+				hico.texture = art.textures.get(Survival.ICON.get(item, "basket"))
+				hico.modulate = Color.WHITE
+				hcnt.text = str(stack_cnt) if stack_cnt > 1 else ""
+				sb_btn.tooltip_text = "%s%s [1]" % [item, (" (×%d)" % stack_cnt) if stack_cnt > 1 else ""]
+			else:
+				hico.texture = art.textures.get(TOOL_ICONS[hi])
+				hico.modulate = Color.WHITE if unlocked else Color(0.42, 0.40, 0.34, 0.42)
+				hcnt.text = str(int(s.water)) if (hi == 1 and unlocked and int(s.water) > 0) else ""
+				sb_btn.tooltip_text = "%s [%d]" % [TOOL_NAMES[hi], hi + 1]
+			hico.visible = true
+		else:
+			var sl: Dictionary = inv[hi - 5]
+			var cnt := int(sl.get("count", 0))
+			var nm := str(sl.get("item", ""))
+			if cnt > 0 and nm != "":
+				hico.texture = art.textures.get(Survival.ICON.get(nm, "basket"))
+				hico.modulate = Color.WHITE
+				hico.visible = true
+				hcnt.text = str(cnt)
+				sb_btn.tooltip_text = "%s (×%d) [%d]" % [nm, cnt, hi + 1]
+				sb_btn.disabled = false
+			else:
+				hico.visible = false
+				hcnt.text = ""
+				sb_btn.tooltip_text = "Espaço rápido [%d]" % (hi + 1)
+				sb_btn.disabled = true
 
 	hint.text = survival.prompt(me, target, tool_id, seed_id) if target != "" else ""
 	var passive: bool = survival.hint_is_passive(me, target, tool_id)

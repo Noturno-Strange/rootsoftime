@@ -2329,5 +2329,145 @@
     1836,
     120,
     17
+  ],
+  "pier_deck": [
+    "amazon_scenery",
+    12,
+    12,
+    306,
+    188
+  ],
+  "mossy_boulder_1": [
+    "amazon_scenery",
+    332,
+    12,
+    436,
+    305
+  ],
+  "mossy_boulder_2": [
+    "amazon_scenery",
+    782,
+    12,
+    410,
+    286
+  ],
+  "heliconia_clump": [
+    "amazon_scenery",
+    1206,
+    12,
+    310,
+    299
+  ],
+  "tropical_bush_1": [
+    "amazon_scenery",
+    1530,
+    12,
+    335,
+    263
+  ],
+  "tropical_bush_2": [
+    "amazon_scenery",
+    12,
+    331,
+    290,
+    267
+  ],
+  "fallen_mossy_log": [
+    "amazon_scenery",
+    316,
+    331,
+    286,
+    160
+  ],
+  "lily_pad_cluster_1": [
+    "amazon_scenery",
+    616,
+    331,
+    188,
+    90
+  ],
+  "lily_pad_cluster_2": [
+    "amazon_scenery",
+    818,
+    331,
+    187,
+    98
+  ],
+  "wooden_canoe": [
+    "amazon_scenery",
+    1019,
+    331,
+    234,
+    116
+  ],
+  "fish_drying_rack": [
+    "amazon_scenery",
+    1267,
+    331,
+    175,
+    201
+  ],
+  "thatched_shed": [
+    "amazon_scenery",
+    1456,
+    331,
+    384,
+    313
+  ],
+  "village_log_bench_ew": [
+    "amazon_scenery",
+    12,
+    658,
+    220,
+    134
+  ],
+  "village_log_bench_ns": [
+    "amazon_scenery",
+    246,
+    658,
+    188,
+    168
+  ],
+  "indigenous_totem": [
+    "amazon_scenery",
+    448,
+    658,
+    48,
+    242
+  ],
+  "indigenous_pots": [
+    "amazon_scenery",
+    510,
+    658,
+    149,
+    113
+  ],
+  "hud_heart": [
+    "amazon_scenery",
+    673,
+    658,
+    64,
+    64
+  ],
+  "hud_bolt": [
+    "amazon_scenery",
+    751,
+    658,
+    64,
+    64
+  ],
+  "hud_drop": [
+    "amazon_scenery",
+    829,
+    658,
+    64,
+    64
+  ],
+  "hud_leaf": [
+    "amazon_scenery",
+    907,
+    658,
+    64,
+    64
   ]
 }

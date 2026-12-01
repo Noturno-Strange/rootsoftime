@@ -248,7 +248,7 @@ func _default_woods() -> Dictionary:
 	return d
 
 func _default_vitals() -> Dictionary:
-	return {"hp": 80.0, "hunger": 100.0, "stamina": 80.0, "poison": 0.0, "wound": 0.0}
+	return {"hp": 80.0, "hunger": 100.0, "thirst": 85.0, "stamina": 80.0, "poison": 0.0, "wound": 0.0}
 
 func _empty_inventory() -> Array:
 	var slots: Array = []
@@ -310,6 +310,8 @@ func ensure_peer(id: int) -> Dictionary:
 		v.stamina = float(max_stamina())
 		vitals_map[id] = v
 		state.vitals = vitals_map
+	elif not vitals_map[id].has("thirst"):
+		vitals_map[id]["thirst"] = 85.0
 	return vitals_map[id]
 
 func ensure_inventory(id: int) -> Array:
@@ -717,6 +719,7 @@ func consume_hand(id: int) -> String:
 		if bool(rem.get("cure_wound", false)): v.wound = 0.0
 		v.hp = minf(float(max_hp()), float(v.hp) + float(rem.get("heal", 15)) * mult)
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(rem.get("stamina", 15)) * mult)
+		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 28.0)
 		take_active_item(id)
 		return "Você usou %s · saúde e vigor restaurados!" % hand.to_lower()
 	if MEAL_VALUES.has(hand):
@@ -724,6 +727,7 @@ func consume_hand(id: int) -> String:
 		v.hunger = minf(100.0, float(v.hunger) + float(vals[0]) * mult)
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(vals[1]) * mult)
 		v.hp = minf(float(max_hp()), float(v.hp) + float(vals[2]) * mult)
+		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + (35.0 if ("Elixir" in hand or "Tacacá" in hand or "Caldeirada" in hand or "Creme" in hand) else 15.0))
 		take_active_item(id)
 		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
 		return "Você comeu %s · nutrição e forças renovadas!" % hand
@@ -731,6 +735,7 @@ func consume_hand(id: int) -> String:
 		var rvals: Array = RAW_FOODS[hand]
 		v.hunger = minf(100.0, float(v.hunger) + float(rvals[0]))
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(rvals[1]))
+		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 18.0)
 		take_active_item(id)
 		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
 		return "Você comeu %s fresco da mata." % hand.to_lower()
@@ -741,6 +746,7 @@ func drink_stream_water(id: int, filled_gourd: bool = false) -> String:
 	v.stamina = minf(float(max_stamina()), float(v.stamina) + 28.0)
 	v.hp = minf(float(max_hp()), float(v.hp) + 8.0)
 	v.hunger = minf(100.0, float(v.hunger) + 6.0)
+	v["thirst"] = 100.0
 	if filled_gourd:
 		return "Você bebeu água fresca e encheu sua cabaça no igarapé!"
 	return "Você bebeu água fresca do igarapé · vigor e disposição renovados!"
@@ -753,6 +759,7 @@ func drink_from_gourd(id: int) -> String:
 	v.stamina = minf(float(max_stamina()), float(v.stamina) + 26.0)
 	v.hp = minf(float(max_hp()), float(v.hp) + 6.0)
 	v.hunger = minf(100.0, float(v.hunger) + 5.0)
+	v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 42.0)
 	return "Você bebeu água fresca da cabaça · vigor renovado! (%d/%d)" % [int(state.water), water_capacity()]
 
 func spend_stamina(id: int, cost: float) -> void:
@@ -820,6 +827,7 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true) -> Arr
 	for pid: Variant in state.vitals.keys():
 		var v: Dictionary = state.vitals[pid]
 		v.hunger = maxf(0.0, float(v.hunger) - metab_dt * hunger_rate)
+		v["thirst"] = maxf(12.0, float(v.get("thirst", 85.0)) - metab_dt * 0.16)
 		var near_fire: bool = warm_peers.has(pid)
 		var stam_regen := (5.5 if near_fire else 2.2) * (0.5 if float(v.wound) > 0.0 else 1.0)
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + metab_dt * stam_regen)

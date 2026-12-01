@@ -11,6 +11,22 @@ const SPAWN := Vector2(610, 680)
 const WORLD_SIZE := Vector2(2880, 2200)
 const BOUNDS := Rect2(90, 175, 2700, 1950)
 
+const TRAIL_POLYLINES := [
+	[Vector2(305, 412), Vector2(485, 515), Vector2(780, 535), Vector2(1120, 512), Vector2(1440, 514), Vector2(1745, 542), Vector2(2060, 540)],
+	[Vector2(790, 535), Vector2(1045, 680), Vector2(1325, 865), Vector2(1655, 1085), Vector2(1960, 1265), Vector2(2095, 1275)],
+	[Vector2(525, 538), Vector2(470, 745), Vector2(390, 965), Vector2(610, 1190), Vector2(880, 1345), Vector2(1190, 1460), Vector2(1490, 1505), Vector2(1830, 1410), Vector2(2035, 1335)],
+	[Vector2(610, 1190), Vector2(565, 1350), Vector2(465, 1545), Vector2(390, 1720)],
+	[Vector2(880, 1345), Vector2(865, 1500), Vector2(805, 1665), Vector2(795, 1800)],
+	[Vector2(1490, 1505), Vector2(1565, 1640), Vector2(1715, 1785), Vector2(1810, 1905)],
+	[Vector2(2050, 1370), Vector2(2085, 1515), Vector2(2175, 1675), Vector2(2230, 1810)]
+]
+
+const RIVER_SPINE := [
+	Vector2(3060, 760), Vector2(2810, 910), Vector2(2610, 1055),
+	Vector2(2460, 1170), Vector2(2395, 1275), Vector2(2455, 1390),
+	Vector2(2595, 1545), Vector2(2785, 1765), Vector2(3040, 2030)
+]
+
 const SITES := {
 	"home": [Vector2(365, 375), "cabin_ruin", 275, 152],
 	"craft_bench": [Vector2(404, 488), "craft_stump", 44, 18],
@@ -105,6 +121,7 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	var tex: Texture2D = art.textures[key]
 	var sprite_width := height * tex.get_width() / tex.get_height()
 	var is_tree := key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree"]
+	var is_bush := key in ["tropical_bush_1", "tropical_bush_2", "heliconia_clump", "fallen_mossy_log", "mossy_boulder_1", "mossy_boulder_2"]
 	var is_fire := key in ["campfire_lit", "campfire_unlit"]
 	if is_tree:
 		var moss := Sprite2D.new()
@@ -112,15 +129,15 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 		moss.position = pos + Vector2(0, 4)
 		moss.scale = Vector2(sprite_width / 72.0, maxf(0.55, height / 210.0))
 		soil_layer.add_child(moss)
-	if key not in ["fishing_rod", "hunting_bow", "home_bed"] and not is_fire:
-		var sh: Sprite2D = art.ground_shadow(sprite_width * (0.78 if is_tree else 0.92), maxf(8.0, height * (0.17 if is_tree else 0.22)))
+	if key not in ["fishing_rod", "hunting_bow", "home_bed", "pier_deck", "lily_pad_cluster_1", "lily_pad_cluster_2", "wooden_canoe", "grass_tuft"] and not is_fire:
+		var sh: Sprite2D = art.ground_shadow(sprite_width * (0.78 if is_tree else (0.86 if is_bush else 0.92)), maxf(7.0, height * (0.17 if (is_tree or is_bush) else 0.22)))
 		sh.name = "Shadow"
-		if is_tree:
-			sh.modulate = Color(0.22, 0.26, 0.14, 0.62)
+		if is_tree or is_bush:
+			sh.modulate = Color(0.22, 0.26, 0.14, 0.58)
 		node.add_child(sh)
 	var illustration: Sprite2D = art.sprite(key, height)
 	illustration.name = "Illustration"
-	if is_tree:
+	if is_tree or is_bush:
 		illustration.modulate = Color(0.95, 0.98, 0.93)
 	node.add_child(illustration)
 	if is_tree and art.textures.has("grass_tuft"):
@@ -276,16 +293,7 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	display.y_sort_enabled = true
 	root.add_child(display)
 
-	road_corridors = [
-		Rect2(100, 260, 980, 680),
-		Rect2(960, 240, 1820, 580),
-		Rect2(1380, 740, 420, 660),
-		Rect2(940, 740, 540, 840),
-		Rect2(1860, 1040, 720, 480),
-		Rect2(80, 1340, 2760, 340),
-		Rect2(1050, 1140, 1280, 920),
-		Rect2(2360, 460, 520, 440)
-	]
+	road_corridors = []
 
 	var glow_tex := _make_glow_texture()
 	for key: String in SITES:
@@ -388,6 +396,36 @@ func _build_simple_campfire(key: String, pos: Vector2) -> void:
 	soil_layer.add_child(marker)
 	campfire_markers[key] = marker
 
+func _dist_to_poly(pos: Vector2, pts: Array) -> float:
+	var best := 1e9
+	for i in range(pts.size() - 1):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var closest := Geometry2D.get_closest_point_to_segment(pos, a, b)
+		best = minf(best, pos.distance_to(closest))
+	return best
+
+func _in_river(pos: Vector2, margin: float = 18.0) -> bool:
+	var d_spine := _dist_to_poly(pos, RIVER_SPINE)
+	var cove_dist := Vector2((pos.x - 2375.0) * 0.92, (pos.y - 1265.0) * 1.15).length() - 62.0
+	return minf(d_spine, cove_dist) < (210.0 + margin)
+
+func _is_clear_for_scenery(pos: Vector2, min_anchor_dist: float = 68.0, min_trail_dist: float = 54.0, allow_river_bank: bool = false) -> bool:
+	if not BOUNDS.grow(-18.0).has_point(pos): return false
+	if not allow_river_bank and _in_river(pos, 18.0): return false
+	if pos.distance_to(SPAWN) < min_anchor_dist: return false
+	if pos.distance_to(HOME_PORCH) < min_anchor_dist: return false
+	if Rect2(370, 580, 465, 215).has_point(pos): return false
+	if Rect2(215, 250, 350, 295).has_point(pos): return false
+	if Rect2(1960, 340, 510, 395).has_point(pos): return false
+	if Rect2(1240, 1475, 290, 90).has_point(pos): return false
+	for k: String in anchors:
+		if k in HOME_INDOOR or k.begins_with("plot"): continue
+		if pos.distance_to(anchors[k]) < min_anchor_dist: return false
+	for poly: Array in TRAIL_POLYLINES:
+		if _dist_to_poly(pos, poly) < min_trail_dist: return false
+	return true
+
 func _build_indigenous_village() -> void:
 	for hut_cfg: Array in [
 		["village_hut", Vector2(2105, 360), 178, 78],
@@ -419,6 +457,24 @@ func _build_indigenous_village() -> void:
 	vsparks.color = Color("#ffb347")
 	village_fire.add_child(vsparks)
 
+	# Bancos de tronco ao redor da fogueira, totem cerimonial, cerâmicas e rancho da aldeia
+	place("village_log_bench_ew", Vector2(2195, 496), 34, 0)
+	place("village_log_bench_ew", Vector2(2195, 594), 34, 0)
+	place("village_log_bench_ns", Vector2(2126, 544), 38, 0)
+	place("village_log_bench_ns", Vector2(2262, 546), 38, 0)
+	place("indigenous_totem", Vector2(2278, 462), 112, 14)
+	place("indigenous_pots", Vector2(2182, 372), 44, 10)
+	place("indigenous_pots", Vector2(2462, 435), 46, 10)
+	place("thatched_shed", Vector2(2545, 575), 168, 44)
+	place("fish_drying_rack", Vector2(2495, 675), 104, 18)
+
+	# Roçado indígena comunitário decorativo na borda sudoeste da praça
+	var v_bed: Sprite2D = art.sprite("tilled_bed", 44)
+	v_bed.position = Vector2(1915, 668)
+	soil_layer.add_child(v_bed)
+	for cx_off: float in [-28.0, 0.0, 28.0]:
+		place("cassava", Vector2(1915 + cx_off, 662), 40, 0)
+
 	for npc_cfg: Array in [
 		["healer", "healer", Vector2(2335, 492)],
 		["elder", "cook", Vector2(2065, 478)],
@@ -433,13 +489,38 @@ func _build_indigenous_village() -> void:
 		anchors[key] = npc_cfg[2] + Vector2(0, 14)
 
 func _build_igarape() -> void:
-	var pond: Sprite2D = art.sprite("pond_pier", 252)
-	pond.position = Vector2(2180, 1370)
-	soil_layer.add_child(pond)
-	var pond_water := Node2D.new()
-	pond_water.position = Vector2(2265, 1285)
-	display.add_child(pond_water)
-	obstacle(pond_water, 66, 54)
+	# Trapiche assentado em soil_layer sobre a margem oeste da enseada do igarapé
+	var pier_spr: Sprite2D = art.sprite("pier_deck", 150)
+	pier_spr.position = Vector2(2168, 1308)
+	soil_layer.add_child(pier_spr)
+
+	# Vitórias-régias flutuando ao longo do leito do rio igarapé
+	for lily_cfg: Array in [
+		["lily_pad_cluster_1", Vector2(2285, 1205), 58],
+		["lily_pad_cluster_2", Vector2(2390, 1322), 62],
+		["lily_pad_cluster_1", Vector2(2468, 1182), 54],
+		["lily_pad_cluster_2", Vector2(2575, 1085), 60],
+		["lily_pad_cluster_1", Vector2(2585, 1485), 64],
+		["lily_pad_cluster_2", Vector2(2720, 1690), 58]
+	]:
+		var lspr: Sprite2D = art.sprite(lily_cfg[0], lily_cfg[2])
+		lspr.position = lily_cfg[1]
+		soil_layer.add_child(lspr)
+
+	# Colisores invisíveis sobre o canal fundo do rio (mantendo trapiche, margem e pontos de argila livres)
+	for water_col: Array in [
+		[Vector2(2305, 1255), 76.0, 82.0],
+		[Vector2(2460, 1190), 112.0, 110.0],
+		[Vector2(2640, 1020), 135.0, 135.0],
+		[Vector2(2825, 860), 125.0, 115.0],
+		[Vector2(2485, 1425), 118.0, 115.0],
+		[Vector2(2660, 1630), 135.0, 135.0],
+		[Vector2(2840, 1850), 125.0, 125.0]
+	]:
+		var pond_water := Node2D.new()
+		pond_water.position = water_col[0]
+		display.add_child(pond_water)
+		obstacle(pond_water, water_col[1], water_col[2])
 
 	var pier_node := Node2D.new()
 	pier_node.position = Vector2(2132, 1262)
@@ -448,11 +529,22 @@ func _build_igarape() -> void:
 	anchors["pier"] = pier_node.position
 
 	var stream_pt := Node2D.new()
-	stream_pt.position = Vector2(2042, 1318)
+	stream_pt.position = Vector2(2092, 1346)
 	display.add_child(stream_pt)
 	visuals["stream_water"] = stream_pt
 	anchors["stream_water"] = stream_pt.position
-	place("granite", Vector2(1982, 1296), 36, 12)
+
+	# Acampamento ribeirinho: canoa atracada, rancho coberto, varal de peixes, pedras e helicônias na margem
+	place("wooden_canoe", Vector2(2170, 1328), 76, 0)
+	place("thatched_shed", Vector2(1955, 1140), 168, 44)
+	place("fish_drying_rack", Vector2(2138, 1158), 108, 18)
+	place("mossy_boulder_2", Vector2(2195, 1055), 54, 18)
+	place("mossy_boulder_2", Vector2(2028, 1396), 44, 14)
+	place("mossy_boulder_2", Vector2(2285, 1575), 58, 20)
+	place("heliconia_clump", Vector2(1998, 1212), 88, 0)
+	place("heliconia_clump", Vector2(2268, 1015), 96, 0)
+	place("tropical_bush_1", Vector2(2375, 1685), 104, 0)
+	place("tropical_bush_2", Vector2(2550, 1895), 112, 0)
 
 	pier_line = Line2D.new()
 	pier_line.width = 1.6
@@ -504,7 +596,7 @@ func _build_biodiversity() -> void:
 		"breu_tree_2": [Vector2(1630, 1215), "breu_resin", 28],
 		"clay_igarape_1": [Vector2(2055, 1365), "clay_lump", 28],
 		"clay_igarape_2": [Vector2(2180, 1412), "clay_lump", 28],
-		"clay_igarape_3": [Vector2(2365, 1320), "clay_lump", 28]
+		"clay_igarape_3": [Vector2(2215, 1460), "clay_lump", 28]
 	}
 	for wk: String in wood_coords:
 		var wc: Array = wood_coords[wk]
@@ -543,32 +635,103 @@ func _build_biodiversity() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	var forest_species := ["castanha_tree", "acai_tree", "banana", "mango", "acerola_tree"]
-	for i in range(24):
-		var pos := Vector2(110 + i * 112 + rng.randf_range(-18, 18), rng.randf_range(155, 225))
-		var sp: String = forest_species[i % forest_species.size()]
-		plant_tree(sp, pos, rng.randf_range(165, 235), 20)
-	for i in range(10):
-		plant_tree(forest_species[i % 4], Vector2(82 + rng.randf_range(-14, 14), 290 + i * 165), rng.randf_range(155, 215), 17)
-		plant_tree(forest_species[(i + 1) % 4], Vector2(WORLD_SIZE.x - 88.0 + rng.randf_range(-14, 14), 290 + i * 165), rng.randf_range(155, 215), 17)
-	for cluster_pt: Vector2 in [
-		Vector2(1740, 880), Vector2(2520, 1040), Vector2(2680, 1180),
-		Vector2(2660, 1740), Vector2(160, 1280), Vector2(150, 1520)
+	var forest_species := ["castanha_tree", "acai_tree", "pequi_tree", "banana", "mango", "acerola_tree"]
+
+	# Moldura densa de dossel nas bordas norte, oeste e leste do mundo
+	for i in range(28):
+		var tx := 88.0 + i * 102.0 + rng.randf_range(-16.0, 16.0)
+		var ty := rng.randf_range(155.0, 240.0)
+		var tpos := Vector2(tx, ty)
+		if _is_clear_for_scenery(tpos, 68.0, 48.0):
+			plant_tree(forest_species[i % forest_species.size()], tpos, rng.randf_range(175.0, 242.0), 20.0)
+	for i in range(13):
+		var wpos := Vector2(82.0 + rng.randf_range(-12.0, 14.0), 260.0 + i * 148.0)
+		if _is_clear_for_scenery(wpos, 64.0, 46.0):
+			plant_tree(forest_species[i % 4], wpos, rng.randf_range(168.0, 224.0), 18.0)
+		var epos := Vector2(WORLD_SIZE.x - 84.0 + rng.randf_range(-14.0, 12.0), 260.0 + i * 148.0)
+		if _is_clear_for_scenery(epos, 64.0, 46.0):
+			plant_tree(forest_species[(i + 2) % forest_species.size()], epos, rng.randf_range(168.0, 224.0), 18.0)
+
+	# Árvores de mata fechada enquadrando todas as clareiras, trilhas e margens (sem cobrir pontos focais de interação)
+	var placed_trees: Array[Vector2] = []
+	for gy in range(290, 2060, 138):
+		for gx in range(175, 2760, 152):
+			var cand := Vector2(float(gx) + rng.randf_range(-46.0, 46.0), float(gy) + rng.randf_range(-42.0, 42.0))
+			if not _is_clear_for_scenery(cand, 76.0, 60.0): continue
+			# Manter linha visual livre logo abaixo das frentes de casa/fogueira/aldeia/pier
+			if Rect2(260, 430, 320, 180).has_point(cand): continue
+			if Rect2(2040, 460, 420, 290).has_point(cand): continue
+			if Rect2(1980, 1180, 280, 220).has_point(cand): continue
+			var too_close := false
+			for pt: Vector2 in placed_trees:
+				if cand.distance_to(pt) < 122.0:
+					too_close = true
+					break
+			if too_close: continue
+			var sp_g: String = forest_species[rng.randi_range(0, forest_species.size() - 1)]
+			var h_g := rng.randf_range(165.0, 232.0)
+			plant_tree(sp_g, cand, h_g, 19.0)
+			placed_trees.append(cand)
+
+	# Sub-bosque rico (arbustos tropicais, helicônias vermelhas, troncos musgosos e tufos) ao longo das trilhas e clareiras
+	var placed_shrubs: Array[Vector2] = []
+	var bush_keys := ["tropical_bush_1", "tropical_bush_2", "heliconia_clump"]
+	for sy in range(230, 2080, 96):
+		for sx in range(140, 2760, 108):
+			var bpos := Vector2(float(sx) + rng.randf_range(-34.0, 34.0), float(sy) + rng.randf_range(-30.0, 30.0))
+			if not _is_clear_for_scenery(bpos, 58.0, 44.0): continue
+			if rng.randf() > 0.56: continue
+			var overlap := false
+			for pb: Vector2 in placed_shrubs:
+				if bpos.distance_to(pb) < 76.0:
+					overlap = true
+					break
+			if overlap: continue
+			var bk: String = bush_keys[(sx + sy) % bush_keys.size()]
+			var bh := rng.randf_range(76.0, 112.0)
+			var node := place(bk, bpos, bh, 0)
+			if rng.randf() < 0.5:
+				var ill := node.get_node("Illustration") as Sprite2D
+				if ill: ill.flip_h = true
+			placed_shrubs.append(bpos)
+
+	# Elementos curados junto à clareira do abrigo e trilhas (como nas Referências 2 e 3)
+	for focal_prop: Array in [
+		["heliconia_clump", Vector2(182, 415), 96, 0],
+		["tropical_bush_1", Vector2(615, 392), 104, 0],
+		["heliconia_clump", Vector2(738, 446), 88, 0],
+		["fallen_mossy_log", Vector2(124, 574), 76, 16],
+		["fallen_mossy_log", Vector2(1185, 1345), 78, 16],
+		["fallen_mossy_log", Vector2(1595, 1390), 74, 16],
+		["fallen_mossy_log", Vector2(960, 745), 74, 16],
+		["fallen_mossy_log", Vector2(1560, 625), 76, 16],
+		["heliconia_clump", Vector2(1148, 1552), 92, 0],
+		["tropical_bush_2", Vector2(1418, 1575), 98, 0],
+		["heliconia_clump", Vector2(1610, 1565), 90, 0]
 	]:
-		var sp_mid: String = forest_species[int(cluster_pt.x + cluster_pt.y) % forest_species.size()]
-		plant_tree(sp_mid, cluster_pt, rng.randf_range(165, 225), 18)
+		if _is_clear_for_scenery(focal_prop[1], 52.0, 38.0):
+			place(focal_prop[0], focal_prop[1], focal_prop[2], focal_prop[3])
 
 	for rock_cfg: Array in [
-		["granite", Vector2(796, 707), 39, 15],
-		["granite", Vector2(144, 805), 57, 22],
-		["granite", Vector2(1318, 564), 48, 19],
-		["granite", Vector2(114, 376), 64, 28],
-		["granite", Vector2(80, 315), 46, 20],
-		["granite", Vector2(106, 668), 52, 22],
-		["granite", Vector2(656, 108), 66, 30],
-		["granite", Vector2(588, 148), 46, 19]
+		["mossy_boulder_1", Vector2(796, 707), 44, 15],
+		["mossy_boulder_1", Vector2(144, 805), 60, 22],
+		["mossy_boulder_1", Vector2(1318, 564), 50, 19],
+		["mossy_boulder_1", Vector2(114, 376), 66, 26],
+		["mossy_boulder_1", Vector2(80, 315), 48, 18],
+		["mossy_boulder_1", Vector2(106, 668), 54, 20],
+		["mossy_boulder_1", Vector2(656, 108), 66, 28],
+		["mossy_boulder_1", Vector2(588, 148), 48, 18]
 	]:
 		place(rock_cfg[0], rock_cfg[1], rock_cfg[2], rock_cfg[3])
+
+	# Tufos soltos de capim e samambaia nas bordas das clareiras e trilhas
+	for _t in range(72):
+		var gp := Vector2(rng.randf_range(120.0, 2740.0), rng.randf_range(200.0, 2040.0))
+		if _is_clear_for_scenery(gp, 42.0, 30.0):
+			var g_spr := place("grass_tuft", gp, rng.randf_range(22.0, 34.0), 0)
+			if rng.randf() < 0.5:
+				var gill := g_spr.get_node("Illustration") as Sprite2D
+				if gill: gill.flip_h = true
 
 func plant_tree(key: String, pos: Vector2, height: float, trunk: float) -> void:
 	var tex: Texture2D = art.textures[key]

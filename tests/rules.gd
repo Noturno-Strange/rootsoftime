@@ -418,6 +418,13 @@ func run() -> void:
 	world.hud.close_dialogue()
 	check(world.land.nearest(world.land.anchors["healer"] - Vector2(0, 42), true) == "healer", "Clique sobre o corpo/rosto do Pajé seleciona o NPC")
 
+	# 16. Nova HUD de 4 barras vitais (Saúde, Vigor, Hidratação, Nutrição) e barra rápida inferior de 8 espaços
+	check(world.hud.water_bar != null and world.hud.hotbar_slots.size() == 8, "HUD inicializa barra de hidratação e barra rápida de 8 espaços")
+	for _add_i in range(4):
+		world.farm.add_item(1, "Lenha", false, true)
+	world.hud.refresh(world.farm, 1, "", "E")
+	check(world.hud.hotbar_icons[5].visible and world.hud.hotbar_counts[5].text == "4", "Coletar itens atualiza ícone e contador no espaço rápido [6] da barra inferior")
+
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout
 	world.queue_free()
