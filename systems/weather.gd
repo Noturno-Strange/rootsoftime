@@ -23,11 +23,13 @@ func _ready() -> void:
 # Uma pancada de chuva por dia, à tarde (minutos do dia). O Dia 1 é seco para o jogador aprender a fogueira.
 const RAIN_WINDOWS := [[840, 960], [900, 940]]
 const RAIN_WARNING := 30.0
-const DAYS_PER_SEASON := 5
+const DAYS_PER_MONTH := 30
+const DAYS_PER_SEASON := 30
 const DAY_START_MINUTE := 360
 const MINUTES_PER_SECOND := 2.0
 const SECONDS_PER_DAY := 1440.0 / MINUTES_PER_SECOND
 const SEASONS := ["Cheia", "Vazante"]
+const MONTHS := ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
 static func time_at(day: int, minute: int) -> float:
 	return (float(day) * 1440.0 + float(minute) - DAY_START_MINUTE) / MINUTES_PER_SECOND
@@ -71,8 +73,23 @@ static func season_index(time: float) -> int:
 static func season_name(time: float) -> String:
 	return SEASONS[season_index(time)]
 
+static func month_index(time: float) -> int:
+	return (day_index(time) / DAYS_PER_MONTH) % MONTHS.size()
+
+static func month_number(time: float) -> int:
+	return month_index(time) + 1
+
+static func month_name(time: float) -> String:
+	return MONTHS[month_index(time)]
+
+static func day_of_month(time: float) -> int:
+	return (day_index(time) % DAYS_PER_MONTH) + 1
+
+static func year_number(time: float) -> int:
+	return (day_index(time) / (DAYS_PER_MONTH * MONTHS.size())) + 1
+
 static func season_day(time: float) -> int:
-	return (day_index(time) % DAYS_PER_SEASON) + 1
+	return day_of_month(time)
 
 static func is_night(time: float) -> bool:
 	var m := minute_of_day(time)

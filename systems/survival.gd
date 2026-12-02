@@ -1005,15 +1005,15 @@ func daily_event_id() -> String:
 
 func next_life_milestone_note() -> String:
 	var cur := life_stage()
-	var day := Weather.day_index(state.time) + 1
+	var lived_days := Weather.day_index(state.time) + 1
 	var sh := int(state.get("shelter_stage", 0))
 	var lore := int(state.book.size())
 	if cur == 0:
-		return "Próxima fase (Jovem): Dia %d/3 · Abrigo %d/1 · Livro encontrado" % [mini(day, 3), mini(sh, 1)]
+		return "Próxima fase (Jovem): Dia %d/4 · Abrigo %d/1 · Livro encontrado (ou Dia 6)" % [mini(lived_days, 4), mini(sh, 1)]
 	if cur == 1:
-		return "Próxima fase (Adulto): Dia %d/7 · Abrigo %d/3 · Saberes %d/6" % [mini(day, 7), mini(sh, 3), mini(lore, 6)]
+		return "Próxima fase (Adulto): Dia %d/8 · Abrigo %d/2 · Saberes %d/6 (ou Dia 14)" % [mini(lived_days, 8), mini(sh, 2), mini(lore, 6)]
 	if cur == 2:
-		return "Próxima fase (Ancião): Dia %d/12 · Abrigo %d/5 · Saberes %d/10" % [mini(day, 12), mini(sh, 5), mini(lore, 10)]
+		return "Próxima fase (Ancião): Dia %d/13 · Abrigo %d/3 · Saberes %d/10 (ou Dia 24)" % [mini(lived_days, 13), mini(sh, 3), mini(lore, 10)]
 	return "Fase máxima alcançada: Guardião Ancião da Amazônia."
 
 func village_trust_level() -> int:
@@ -1317,16 +1317,16 @@ func discover(entry: String) -> void:
 		evaluate_progression(1)
 
 func _check_growth_milestone() -> int:
-	var day := Weather.day_index(state.time)
+	var lived_days := Weather.day_index(state.time) + 1
 	var shelter := int(state.get("shelter_stage", 0))
 	var lore := int(state.book.size())
 	var current := life_stage()
 	var target_stage := current
-	if current == 0 and bool(state.get("book_found", false)) and day >= 3 and shelter >= 1:
+	if current == 0 and ((bool(state.get("book_found", false)) and lived_days >= 4 and shelter >= 1) or lived_days >= 6):
 		target_stage = 1
-	if target_stage <= 1 and current <= 1 and day >= 7 and shelter >= 3 and lore >= 6:
+	if target_stage <= 1 and current <= 1 and ((lived_days >= 8 and shelter >= 2 and lore >= 6) or lived_days >= 14):
 		target_stage = 2
-	if target_stage <= 2 and current <= 2 and day >= 12 and shelter >= 5 and lore >= 10:
+	if target_stage <= 2 and current <= 2 and ((lived_days >= 13 and shelter >= 3 and lore >= 10) or lived_days >= 24):
 		target_stage = 3
 	if target_stage > current:
 		state.age_stage = target_stage
@@ -1334,6 +1334,12 @@ func _check_growth_milestone() -> int:
 			var v: Dictionary = state.vitals[pid]
 			v.hp = float(max_hp())
 			v.stamina = float(max_stamina())
+		pending_toasts.append({
+			"kind": "milestone",
+			"title": "Nova fase: %s!" % LIFE_STAGES[target_stage],
+			"sub": "O tempo na floresta amadureceu sua jornada.",
+			"icon": "elder_portrait" if target_stage == 3 else "home_diary"
+		})
 		evaluate_progression(1)
 	return target_stage
 
@@ -2347,6 +2353,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			if not hand.is_empty():
 				return consume_hand(id)
 		"bed":
+			var prev_age := life_stage()
 			var day := Weather.day_index(state.time)
 			var next_morning := Weather.time_at(day, Weather.DAY_START_MINUTE)
 			if next_morning <= state.time:
@@ -2363,7 +2370,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			if shelter >= 1:
 				state["rested_until"] = state.time + (90.0 + 30.0 * float(shelter))
 				rested_note = " · Descansado (+25% vigor e +XP)!"
-			var prev_age := life_stage()
 			_check_growth_milestone()
 			if life_stage() > prev_age:
 				return "Novo amanhecer na Amazônia · Você amadureceu para a fase %s!%s" % [life_stage_name(), rested_note]

@@ -130,3 +130,8 @@ Registro técnico e de Game Design do ciclo contínuo: **estudar → analisar �
 - O jogador escolhe a posição e a orientação dos equipamentos. As 16 estações culinárias usam proporções revistas com base no personagem adulto.
 - Os quatro sobreviventes receberam sprites de ancião. Corrida, nado e tarefas ganharam ajustes de movimento.
 - A tela inicial reúne acesso à jornada, escolha de registro e opções. A seleção de personagem e os botões do livro e da mochila receberam ajustes de navegação por teclado.
+
+## Versão 1.0.20
+
+- **Calendário com mês e dia (1 a 30):** meses (`Jan` a `Dez`) e estações de 30 dias em `systems/weather.gd`, exibidos no HUD superior (`Cheia · Jan · Dia 01`), nos cartões de jornada (`systems/save.gd`, `ui/journal.gd`) e na aba Jornada do Livro.
+- **Envelhecimento corrigido:** marcos de idade alinhados em `lived_days` (`1`, `2`, `3` de abrigo) com fallback de amadurecimento natural pelos dias vividos (`Dia 6` Jovem, `Dia 14` Adulto, `Dia 24` Ancião), *toast* de transição de fase e correção do aviso ao acordar na rede (`systems/survival.gd`).

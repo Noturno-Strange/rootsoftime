@@ -1159,8 +1159,10 @@ func refresh_save_slots(summaries: Array) -> void:
 			var av := clampi(int(s_info.get("avatar", 0)), 0, NAMES.size() - 1)
 			var ls := clampi(int(s_info.get("age_stage", 0)), 0, Survival.LIFE_STAGES.size() - 1)
 			var sh := clampi(int(s_info.get("shelter_stage", 0)), 0, Survival.SHELTER_STAGES.size() - 1)
+			var s_month := str(s_info.get("month", Weather.MONTHS[maxi(0, (int(s_info.get("day", 1)) - 1) / Weather.DAYS_PER_MONTH) % Weather.MONTHS.size()]))
+			var s_dom := int(s_info.get("day_of_month", ((maxi(1, int(s_info.get("day", 1))) - 1) % Weather.DAYS_PER_MONTH) + 1))
 			label(info_col, "Jornada %d · %s (%s)" % [slot_idx + 1, NAMES[av], Survival.LIFE_STAGES[ls]], 17, Color("#f7e6bd"), true)
-			label(info_col, "Tempo: %s   ·   %s · Dia %02d" % [_format_playtime(float(s_info.get("playtime", 0.0))), str(s_info.get("season", "Cheia")), int(s_info.get("day", 1))], 14, Color("#d4e4c4"))
+			label(info_col, "Tempo: %s   ·   %s · %s · Dia %02d" % [_format_playtime(float(s_info.get("playtime", 0.0))), str(s_info.get("season", "Cheia")), s_month, s_dom], 14, Color("#d4e4c4"))
 			label(info_col, "Abrigo: %s  ·  %d saberes" % [Survival.SHELTER_STAGES[sh], int(s_info.get("book_count", 0))], 13, Color("#c8bfa8"))
 		else:
 			label(info_col, "Jornada %d" % (slot_idx + 1), 17, Color("#c9bda4"), true)
@@ -1387,8 +1389,9 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var v: Dictionary = survival.ensure_peer(me)
 	var minutes := Weather.minute_of_day(s.time)
 	var season := Weather.season_name(s.time)
-	var sday := Weather.season_day(s.time)
-	date_label.text = "%s · Dia %02d  ·  %02d:%02d" % [season, sday, (minutes / 60) % 24, minutes % 60]
+	var mname := Weather.month_name(s.time)
+	var sday := Weather.day_of_month(s.time)
+	date_label.text = "%s · %s · Dia %02d  ·  %02d:%02d" % [season, mname, sday, (minutes / 60) % 24, minutes % 60]
 	var clim := Weather.climate_kind(s.time)
 	var dev: Dictionary = survival.daily_event()
 	objective.text = "%s · %s · Abrigo: %s" % [clim, survival.life_stage_name(), Survival.SHELTER_STAGES[int(s.shelter_stage)]]
@@ -1534,6 +1537,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var tc_stage := int(s.get("tool_craft_stage", 0))
 	var next_tool_txt := ("Próxima criação no Tronco: %s (%d/%d)" % [str(Survival.TOOL_CRAFT_STEPS[tc_stage].name), int(s.get("tool_craft_progress", 0)), int(Survival.TOOL_CRAFT_STEPS[tc_stage].cost)]) if tc_stage < Survival.TOOL_CRAFT_STEPS.size() else "Todas as ferramentas de sobrevivência construídas!"
 	journey_summary.text = (
+		"Calendário: %s · %s · Dia %02d (Ano %d · %d dias vividos)\n" % [season, mname, sday, Weather.year_number(s.time), Weather.day_index(s.time) + 1] +
 		"Fase atual: %s (Escala %.0f px)\n%s\n" % [survival.life_stage_name(), survival.life_scale(), survival.next_life_milestone_note()] +
 		"Ferramentas construídas: %d / %d\n%s\n" % [s.get("unlocked_tools", [0]).size(), TOOL_NAMES.size(), next_tool_txt] +
 		"Saberes registrados no Livro: %d / %d\n" % [s.book.size(), Survival.COMPENDIUM.size() + Survival.MEALS.size()] +

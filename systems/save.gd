@@ -125,6 +125,8 @@ static func slot_summary(slot: int, defaults: Dictionary) -> Dictionary:
 						"avatar": int(data.get("avatar", 0)),
 						"playtime": float(data.get("playtime", 0.0)),
 						"day": Weather.day_index(float(data.get("time", 0.0))) + 1,
+						"day_of_month": Weather.day_of_month(float(data.get("time", 0.0))),
+						"month": Weather.month_name(float(data.get("time", 0.0))),
 						"season": Weather.season_name(float(data.get("time", 0.0))),
 						"age_stage": int(data.get("age_stage", 0)),
 						"shelter_stage": int(data.get("shelter_stage", 0)),
