@@ -2,7 +2,7 @@ extends RefCounted
 
 const Weather = preload("res://systems/weather.gd")
 const SLOT_COUNT := 3
-const V16_NEW_KEYS := ["cook_xp", "cooked_dishes", "visited_zones", "village_visited", "breu_protected_fire", "special_crafted", "buffs", "quests_completed", "active_quest", "achievements", "rested_until", "table_feast"]
+const V16_NEW_KEYS := ["cook_xp", "cooked_dishes", "visited_zones", "village_visited", "breu_protected_fire", "special_crafted", "buffs", "quests_completed", "active_quest", "achievements", "rested_until", "table_feast", "village_trust", "daily_order_done_day"]
 static var active_slot := 0
 
 static func slot_path(slot: int = -1) -> String:

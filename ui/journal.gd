@@ -168,6 +168,7 @@ var toast_busy := false
 var mission_sub_mode := "quests"
 var missions_btn: Button
 var achievements_btn: Button
+var village_order_label: Label
 var mission_rows := VBoxContainer.new()
 var quest_pin_btn: Button
 var selected_quest_id := "q_book"
@@ -782,6 +783,9 @@ func _build_forest_book() -> void:
 		mission_sub_mode = "achievements"
 		_last_missions_sig = ""
 		if _last_survival_ref: _refresh_missions(_last_survival_ref))
+	village_order_label = label(missions_tab, "", 13, Color("#6e3c1b"), false)
+	village_order_label.custom_minimum_size.x = 390
+	village_order_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mission_rows.add_theme_constant_override("separation", 3)
 	missions_tab.add_child(mission_rows)
 
@@ -1304,7 +1308,9 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var sday := Weather.season_day(s.time)
 	date_label.text = "%s · Dia %02d  ·  %02d:%02d" % [season, sday, (minutes / 60) % 24, minutes % 60]
 	var clim := Weather.climate_kind(s.time)
+	var dev: Dictionary = survival.daily_event()
 	objective.text = "%s · %s · Abrigo: %s" % [clim, survival.life_stage_name(), Survival.SHELTER_STAGES[int(s.shelter_stage)]]
+	objective.tooltip_text = "Evento do Dia: %s — %s" % [str(dev.name), str(dev.desc)]
 
 	var m_hp: int = survival.max_hp()
 	var m_st: int = survival.max_stamina()
@@ -1446,11 +1452,12 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var tc_stage := int(s.get("tool_craft_stage", 0))
 	var next_tool_txt := ("Próxima criação no Tronco: %s (%d/%d)" % [str(Survival.TOOL_CRAFT_STEPS[tc_stage].name), int(s.get("tool_craft_progress", 0)), int(Survival.TOOL_CRAFT_STEPS[tc_stage].cost)]) if tc_stage < Survival.TOOL_CRAFT_STEPS.size() else "Todas as ferramentas de sobrevivência construídas!"
 	journey_summary.text = (
-		"Fase atual: %s (Escala %.0f px)\n" % [survival.life_stage_name(), survival.life_scale()] +
+		"Fase atual: %s (Escala %.0f px)\n%s\n" % [survival.life_stage_name(), survival.life_scale(), survival.next_life_milestone_note()] +
 		"Ferramentas construídas: %d / %d\n%s\n" % [s.get("unlocked_tools", [0]).size(), TOOL_NAMES.size(), next_tool_txt] +
 		"Saberes registrados no Livro: %d / %d\n" % [s.book.size(), Survival.COMPENDIUM.size() + Survival.MEALS.size()] +
 		"Caça: Nv. %d (XP %d)  ·  Pesca: Nv. %d (XP %d)  ·  Culinária: Nv. %d (XP %d)\n" % [survival.hunt_level(), int(s.hunt_xp), survival.fish_level(), int(s.fish_xp), survival.cook_level(), int(s.get("cook_xp", 0))] +
-		survival.seasonal_ecology_note()
+		survival.seasonal_ecology_note() + "\n" +
+		"Evento de hoje: %s — %s" % [str(dev.name), str(dev.desc)]
 	)
 	var sh_st := int(s.shelter_stage)
 	var next_sh := ("Próxima etapa: %s (%d/%d materiais na bancada da casa)" % [Survival.SHELTER_STAGES[sh_st + 1], int(s.shelter_progress), Survival.SHELTER_COSTS[sh_st]]) if sh_st < Survival.SHELTER_COSTS.size() else "Morada Amazônica totalmente concluída!"
@@ -1547,7 +1554,11 @@ func _show_next_toast() -> void:
 
 func _refresh_missions(survival: RefCounted) -> void:
 	var s: Dictionary = survival.state
-	var sig := "%s|%d|%d|%s|%s|%d|%d|%d" % [
+	var d_ord: Dictionary = survival.daily_order()
+	if village_order_label:
+		var ord_st := "Concluída ✓" if bool(d_ord.done) else "Em aberto"
+		village_order_label.text = "Aldeia · Respeito Nv.%d\nEncomenda do Dia: %s pede %s (%s)" % [survival.village_trust_level(), str(d_ord.npc_name), str(d_ord.item), ord_st]
+	var sig := "%s|%d|%d|%s|%s|%d|%d|%d|%d|%d" % [
 		mission_sub_mode,
 		s.get("quests_completed", []).size(),
 		s.get("achievements", []).size(),
@@ -1555,7 +1566,9 @@ func _refresh_missions(survival: RefCounted) -> void:
 		selected_quest_id,
 		int(s.shelter_stage),
 		int(s.book.size()),
-		int(s.get("cooked_dishes", []).size())
+		int(s.get("cooked_dishes", []).size()),
+		int(s.get("village_trust", 0)),
+		int(s.get("daily_order_done_day", -1))
 	]
 	if sig != _last_missions_sig:
 		_last_missions_sig = sig

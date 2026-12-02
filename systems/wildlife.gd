@@ -35,6 +35,7 @@ var entities: Array[Dictionary] = []
 var nodes: Dictionary = {}
 var alert_badges: Dictionary = {}
 var ambient_layer: Node2D
+var ambient_motes: Array[CPUParticles2D] = []
 var flying_birds: Array[Dictionary] = []
 var butterflies: Array[Dictionary] = []
 var art_ref: RefCounted
@@ -58,6 +59,7 @@ func build(display: Node2D, art: RefCounted) -> void:
 	alert_badges.clear()
 	flying_birds.clear()
 	butterflies.clear()
+	ambient_motes.clear()
 
 	ambient_layer = Node2D.new()
 	ambient_layer.z_index = 45
@@ -123,9 +125,23 @@ func _build_ambient_life() -> void:
 		motes.scale_amount_max = 2.4
 		motes.color = Color("#fff3b0", 0.34)
 		ambient_layer.add_child(motes)
+		ambient_motes.append(motes)
 
-func tick_ambient(_dt: float, _now: float) -> void:
-	pass
+func tick_ambient(_dt: float, now: float) -> void:
+	var WeatherCls := preload("res://systems/weather.gd")
+	var night := WeatherCls.is_night(now)
+	var rain := WeatherCls.raining(now)
+	for m: CPUParticles2D in ambient_motes:
+		if not is_instance_valid(m): continue
+		m.emitting = not rain
+		if night:
+			m.scale_amount_min = 2.0
+			m.scale_amount_max = 3.6
+			m.color = Color(0.78, 1.0, 0.46, 0.72 + 0.18 * sin(now * 3.0))
+		else:
+			m.scale_amount_min = 1.2
+			m.scale_amount_max = 2.4
+			m.color = Color("#fff3b0", 0.34)
 
 func _in_safe_zone(pt: Vector2, survival: RefCounted, anchors: Dictionary) -> bool:
 	for sz: Array in SAFE_ZONES:

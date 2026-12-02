@@ -73,6 +73,7 @@ var cam_noise_t := 0.0
 var breu_torch_halo: Sprite2D
 var _client_synced := false
 var _pier_biting_prev := false
+var _announced_event_day := -1
 
 func _ready() -> void:
 	test_mode = "--test" in OS.get_cmdline_user_args()
@@ -1615,6 +1616,10 @@ func _physics_process(dt: float) -> void:
 		rain_warned_day = today
 		hud.status("Nuvens carregadas! Chuva da tarde chegando em ~30 s — proteja sua fogueira.")
 		sound.play(self, viewer, "mill", -15)
+	if today != _announced_event_day and bool(farm.state.get("book_found", false)) and not hud.cover.visible and not hud.is_intro_open():
+		_announced_event_day = today
+		var dev: Dictionary = farm.daily_event()
+		hud.status("Evento do Dia · %s: %s" % [str(dev.name), str(dev.desc)])
 	weather.emitting = is_raining and not in_home
 	weather.modulate = Color(0.86, 0.96, 0.94, 0.78)
 
@@ -1712,6 +1717,11 @@ func _physics_process(dt: float) -> void:
 	var hour := float(cur_min) / 1440.0
 	var night_factor := clampf((cos(hour * TAU) - 0.05) * 1.5, 0.0, 1.0)
 	var day_tint := Color("#eaf4e4") if season_idx == 0 else Color("#fbf7e8")
+	var dawn_w := 1.0 - clampf(absf(float(cur_min) - 375.0) / 55.0, 0.0, 1.0)
+	var dusk_w := 1.0 - clampf(absf(float(cur_min) - 1065.0) / 55.0, 0.0, 1.0)
+	var twilight_w := maxf(dawn_w, dusk_w)
+	if twilight_w > 0.01 and not is_raining:
+		day_tint = day_tint.lerp(Color("#f0c48e"), twilight_w * 0.55)
 	if is_raining and not in_home:
 		day_tint = Color("#c4d8d2")
 	var night_tint := Color("#5d746e") if not farm.near_any_lit_fire(viewer, land.anchors, 220.0) else Color("#9c8d74")

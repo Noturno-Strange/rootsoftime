@@ -1212,6 +1212,17 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 		if campfire_smoke.has(fk):
 			campfire_smoke[fk].emitting = lit
 
+	var v_night := preload("res://systems/weather.gd").is_night(now)
+	for res_k: String in residents:
+		var rspr: Sprite2D = residents[res_k]
+		if not is_instance_valid(rspr): continue
+		if not rspr.has_meta("base_sy"):
+			rspr.set_meta("base_sy", rspr.scale.y)
+		var base_sy: float = float(rspr.get_meta("base_sy"))
+		var rph := now * 2.2 + float(res_k.hash() % 9)
+		rspr.scale.y = base_sy * (1.0 + 0.012 * sin(rph))
+		rspr.modulate = Color(1.06, 0.99, 0.90) if v_night else Color.WHITE
+
 func _sync_dynamic_objects(survival: RefCounted) -> void:
 	var c_map: Dictionary = survival.state.get("campfires", {})
 	var dead_camps: Array[String] = []

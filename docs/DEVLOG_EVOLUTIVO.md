@@ -59,8 +59,40 @@ Registro técnico e de Game Design do ciclo contínuo: **estudar → analisar �
 
 ---
 
+---
+
+## Iteração Evolutiva #3 — Implementado
+
+### 1. Encomendas Diárias e Respeito da Aldeia (`systems/survival.gd`, `systems/save.gd`, `ui/journal.gd`)
+- **Rotação de 8 dias (`DAILY_ORDERS`):** cada dia traz um pedido específico entre Anciã Yara, Artesão Iuri, Caçador Cauã e Pajé Raoni (como *Banana assada*, *Argila*, *Tambaqui*, *Jambu*, *Pamonha*, *Farinha d'água*, *Carne assada* e *Capim-santo*).
+- **Nível de Respeito da Aldeia (`village_trust_level` 0–5):** entregas, curas e trocas aumentam o vínculo com a aldeia. A partir do **Nível 3** (ou automaticamente ao atingir a fase **Ancião**), trocas com Artesão Iuri e a primeira recompensa das encomendas rendem **+1 item extra**.
+- **Diálogos contextuais e visor no Livro:** falas dos moradores adaptam saudação para dia, noite, chuva da Cheia e fase Ancião (`_npc_context_prefix()`), e a aba **Missões** mostra `village_order_label` com o nível de respeito e a encomenda ativa.
+
+### 2. Vida Sutil na Aldeia (`systems/placement.gd`)
+- Os 4 moradores (`residents`) agora exibem respiração sutil em ritmo individual (`±1.2%` em `scale.y`) e tom aquecido à noite junto à fogueira comunitária.
+
+---
+
+---
+
+## Iteração Evolutiva #4 — Implementado
+
+### 1. Eventos Diários da Floresta (`systems/survival.gd`, `systems/village.gd`, `ui/journal.gd`)
+- **Rotação de 5 fenômenos amazônicos (`DAILY_EVENTS`):**
+  - *Cardume no Igarapé* (`fish_school`, Dia 1%5): pesca `25%` mais ágil e maior chance de peixes nobres.
+  - *Florada das Ervas* (`herbs_bounty`, Dia 2%5): `+1` folha extra em coletas medicinais.
+  - *Queda de Frutos* (`grove_bounty`, Dia 3%5): `+1` fruto extra nas árvores/castanheiras.
+  - *Brisa Serena* (`serene_breeze`, Dia 4%5): `-20%` no consumo de vigor em ações.
+  - *Brasa Duradoura* (`steady_embers`, Dia 5%5): fogueiras gastam lenha `35%` mais devagar (`0.65×`).
+- **Transparência de Progressão (`next_life_milestone_note()`):** a aba **Jornada** exibe exatamente o que falta para evoluir (*Jovem*, *Adulto*, *Ancião*), o evento diário ativo e a dica do almanaque no topo.
+
+### 2. Atmosfera: Hora Dourada & Vaga-lumes Noturnos (`systems/village.gd`, `systems/wildlife.gd`)
+- **Amanhecer e Crepúsculo (`twilight_w`):** `tint.color` agora mistura um tom âmbar quente (`#f0c48e`) ao nascer e pôr do sol amazônicos.
+- **Vaga-lumes Bioluminescentes (`tick_ambient`):** os sistemas de partículas ambientais nas 3 zonas passam de pólen dourado diurno para vaga-lumes verde-dourados maiores à noite (quando não está chovendo).
+
+---
+
 ## Backlog Priorizado — Próximas Iterações
 
-### Iteração #3
-1. **Horários e Rotina Viva na Aldeia:** diálogos contextuais dia/noite e pequenas trocas temáticas por estação para Pajé Raoni, Anciã Yara, Caçador Cauã e Artesão Iuri.
-2. **Integração dos Sprites Novos (Prompts 1–5 + direções frente/costas):** assim que a cota ou as pranchas enviadas estiverem disponíveis.
+### Iteração #5 (Arte & Direções)
+1. **Integração dos Sprites Novos (Prompts 1–5 + direções frente/costas):** assim que a cota do `image-generator` resetar ou você enviar as folhas geradas.

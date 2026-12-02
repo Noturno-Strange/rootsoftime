@@ -189,6 +189,27 @@ const VILLAGE_TRADES := {
 	}
 }
 
+const TRUST_LEVELS := [0, 2, 5, 9, 14, 20]
+
+const DAILY_EVENTS := [
+	{"id": "fish_school", "name": "Cardume no Igarapé", "desc": "Pesca 25% mais rápida e cardumes nobres ativos."},
+	{"id": "herbs_bounty", "name": "Florada das Ervas", "desc": "Ervas medicinais rendem +1 folha extra na coleta."},
+	{"id": "grove_bounty", "name": "Queda de Frutos", "desc": "Árvores frutíferas e castanheiras rendem +1 fruto extra."},
+	{"id": "serene_breeze", "name": "Brisa Serena", "desc": "Gasto de vigor em ações reduzido em 20%."},
+	{"id": "steady_embers", "name": "Brasa Duradoura", "desc": "Fogueiras consomem lenha 35% mais devagar."}
+]
+
+const DAILY_ORDERS := [
+	{"npc": "elder", "item": "Banana assada", "reward": {"Resina de breu": 2, "Mel": 1}, "xp": {"cook_xp": 3}, "label": "+2× Resina, +1× Mel"},
+	{"npc": "craftsman", "item": "Argila", "reward": {"Material de abrigo": 2, "Lenha": 2}, "xp": {"lore_xp": 2}, "label": "+2× Material, +2× Lenha"},
+	{"npc": "hunter_npc", "item": "Tambaqui", "reward": {"Carne de caça": 2, "Resina de breu": 1}, "xp": {"hunt_xp": 3}, "label": "+2× Carne de caça, +1× Resina"},
+	{"npc": "healer", "item": "Jambu", "reward": {"Antídoto da floresta": 1, "Copaíba": 2}, "xp": {"lore_xp": 3}, "label": "+1× Antídoto, +2× Copaíba"},
+	{"npc": "elder", "item": "Pamonha", "reward": {"Açúcar": 3, "Canela": 2}, "xp": {"cook_xp": 4}, "label": "+3× Açúcar, +2× Canela"},
+	{"npc": "craftsman", "item": "Farinha d'água", "reward": {"Material de abrigo": 3}, "xp": {"lore_xp": 3}, "label": "+3× Material de abrigo"},
+	{"npc": "hunter_npc", "item": "Carne assada", "reward": {"Tambaqui": 2, "Mel": 1}, "xp": {"hunt_xp": 3}, "label": "+2× Tambaqui, +1× Mel"},
+	{"npc": "healer", "item": "Capim-santo", "reward": {"Antídoto da floresta": 1, "Ervas de cura": 2}, "xp": {"lore_xp": 3}, "label": "+1× Antídoto, +2× Ervas"}
+]
+
 const NPC_NAMES := {
 	"healer": "Pajé Raoni",
 	"elder": "Anciã Yara",
@@ -505,6 +526,8 @@ func _init() -> void:
 		"achievements": [],
 		"rested_until": 0.0,
 		"table_feast": {},
+		"village_trust": 0,
+		"daily_order_done_day": -1,
 		"water": 0,
 		"plots": [],
 		"groves": {},
@@ -973,6 +996,81 @@ func seasonal_ecology_note() -> String:
 		return "Cheia: ervas brotam +35% mais rápido · pesca +20% ágil · peçonhentos ativos"
 	return "Vazante: frutos/castanhas +35% mais rápido com safra extra · mata mais calma"
 
+func daily_event() -> Dictionary:
+	var day := Weather.day_index(state.time)
+	return DAILY_EVENTS[day % DAILY_EVENTS.size()]
+
+func daily_event_id() -> String:
+	return str(daily_event().id)
+
+func next_life_milestone_note() -> String:
+	var cur := life_stage()
+	var day := Weather.day_index(state.time) + 1
+	var sh := int(state.get("shelter_stage", 0))
+	var lore := int(state.book.size())
+	if cur == 0:
+		return "Próxima fase (Jovem): Dia %d/3 · Abrigo %d/1 · Livro encontrado" % [mini(day, 3), mini(sh, 1)]
+	if cur == 1:
+		return "Próxima fase (Adulto): Dia %d/7 · Abrigo %d/3 · Saberes %d/6" % [mini(day, 7), mini(sh, 3), mini(lore, 6)]
+	if cur == 2:
+		return "Próxima fase (Ancião): Dia %d/12 · Abrigo %d/5 · Saberes %d/10" % [mini(day, 12), mini(sh, 5), mini(lore, 10)]
+	return "Fase máxima alcançada: Guardião Ancião da Amazônia."
+
+func village_trust_level() -> int:
+	var pts := int(state.get("village_trust", 0))
+	var lvl := 0
+	for i in range(TRUST_LEVELS.size()):
+		if pts >= TRUST_LEVELS[i]:
+			lvl = i
+	if life_stage() == 3:
+		lvl = maxi(lvl, 3)
+	return lvl
+
+func daily_order() -> Dictionary:
+	var day := Weather.day_index(state.time)
+	var base: Dictionary = DAILY_ORDERS[day % DAILY_ORDERS.size()].duplicate(true)
+	base["day"] = day
+	base["done"] = int(state.get("daily_order_done_day", -1)) == day
+	base["npc_name"] = str(NPC_NAMES.get(str(base.npc), str(base.npc)))
+	return base
+
+func _try_complete_daily_order(id: int, npc_key: String, hand: String) -> String:
+	var ord := daily_order()
+	if bool(ord.done) or str(ord.npc) != npc_key or hand != str(ord.item):
+		return ""
+	take_active_item(id)
+	state["daily_order_done_day"] = int(ord.day)
+	state["village_trust"] = int(state.get("village_trust", 0)) + 2
+	var bonus_first := 1 if village_trust_level() >= 3 else 0
+	var r_items: Dictionary = ord.get("reward", {})
+	var idx_r := 0
+	for r_k: String in r_items:
+		var r_q := int(r_items[r_k]) + (bonus_first if idx_r == 0 else 0)
+		add_item(id, r_k, false, false, r_q)
+		discover(r_k)
+		idx_r += 1
+	var r_xp: Dictionary = ord.get("xp", {})
+	for xk: String in r_xp:
+		state[xk] = int(state.get(xk, 0)) + int(r_xp[xk])
+	pending_toasts.append({
+		"kind": "quest",
+		"id": "daily_%d" % int(ord.day),
+		"title": "Encomenda de " + str(ord.npc_name),
+		"subtitle": str(ord.label) + (" (+1 bônus Respeito)" if bonus_first > 0 else ""),
+		"icon": ICON.get(str(ord.item), "basket")
+	})
+	evaluate_progression(id)
+	return "%s · Gratidão pelo envio de %s! Receba %s na mochila (Respeito da Aldeia Nv.%d)." % [str(ord.npc_name), str(ord.item).to_lower(), str(ord.label), village_trust_level()]
+
+func _npc_context_prefix() -> String:
+	if life_stage() == 3:
+		return "Saudações ao Ancião da Mata! "
+	if Weather.raining(state.time):
+		return "Sob a chuva da mata, "
+	if Weather.is_night(state.time):
+		return "Ao calor das brasas noturnas, "
+	return "Na claridade de hoje, "
+
 func mark_zone_visited(zone_name: String, id: int = 1) -> void:
 	if not (zone_name in ["mata", "varzea", "costa"]):
 		return
@@ -1390,6 +1488,8 @@ func drink_from_gourd(id: int) -> String:
 func spend_stamina(id: int, cost: float) -> void:
 	var v := ensure_peer(id)
 	var mult := 0.70 if str(active_buff(id).get("kind", "")) == "vigor" else 1.0
+	if daily_event_id() == "serene_breeze":
+		mult *= 0.80
 	v.stamina = maxf(0.0, float(v.stamina) - cost * mult)
 
 func crop_season_ok(crop_idx: int, at_time: float = -1.0) -> bool:
@@ -1436,7 +1536,7 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true, sprint
 			cf.lit = false
 			cf.fuel = maxf(0.0, float(cf.fuel) * 0.5)
 			continue
-		cf.fuel = maxf(0.0, float(cf.fuel) - delta)
+		cf.fuel = maxf(0.0, float(cf.fuel) - delta * (0.65 if daily_event_id() == "steady_embers" else 1.0))
 		if float(cf.fuel) <= 0.0:
 			cf.lit = false
 			cf.resin = false
@@ -1562,7 +1662,7 @@ func can_tend(target: String) -> bool:
 func _pick_fish(special: bool) -> String:
 	var lvl := fish_level()
 	var cheia := Weather.season_index(state.time) == 0
-	var roll := (int(state.get("fish_xp", 0)) + int(state.time)) % 10
+	var roll := ((int(state.get("fish_xp", 0)) + int(state.time)) % 10) + (2 if daily_event_id() == "fish_school" else 0)
 	if special and (lvl >= 2 or cheia or roll >= 6):
 		return "Pirarucu"
 	if lvl >= 2 or roll >= 5:
@@ -1954,12 +2054,18 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 	if target == "healer":
 		state["village_visited"] = true
 		var v := ensure_peer(id)
+		var injured := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp())
+		if not injured:
+			var h_ord := _try_complete_daily_order(id, "healer", hand)
+			if not h_ord.is_empty():
+				return h_ord
 		if hand in HERBS or hand == "Ervas de cura":
 			discover(hand)
 			take_active_item(id)
 			state.shaman_heals = int(state.get("shaman_heals", 0)) + 1
 			state.lore_xp = int(state.get("lore_xp", 0)) + 3
-			var had_affliction := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp())
+			state["village_trust"] = int(state.get("village_trust", 0)) + 1
+			var had_affliction := injured
 			v.poison = 0.0
 			v.wound = 0.0
 			v.hp = float(max_hp())
@@ -1973,7 +2079,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			evaluate_progression(id)
 			return "Pajé Raoni · Recebi sua %s e entreguei um Antídoto da Floresta para suas expedições!" % hand.to_lower()
 		evaluate_progression(id)
-		if float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp()):
+		if injured:
 			v.poison = 0.0
 			v.wound = 0.0
 			v.hp = maxf(float(v.hp), float(max_hp()) * 0.85)
@@ -1981,43 +2087,63 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return "Pajé Raoni · Tratei suas aflições e restaurei suas forças. Quando puder, traga ervas da mata para a aldeia."
 		var qh := quest_progress("q_raoni_herbs")
 		if not bool(qh.done):
-			return "Pajé Raoni · Missão (Ervas da Cura %d/2): traga copaíba, andiroba, jambu ou pariri para prepararmos antídotos." % int(qh.cur)
-		return "Pajé Raoni · A floresta ensina quem sabe ouvir. Traga copaíba, andiroba, jambu ou pariri para prepararmos curas."
+			return "Pajé Raoni · %sMissão (Ervas da Cura %d/2): traga copaíba, andiroba, jambu ou pariri para prepararmos antídotos." % [_npc_context_prefix(), int(qh.cur)]
+		return "Pajé Raoni · %sA floresta ensina quem sabe ouvir. Traga copaíba, andiroba, jambu ou pariri para prepararmos curas." % _npc_context_prefix()
 
 	if target == "elder":
 		state["village_visited"] = true
+		var e_ord := _try_complete_daily_order(id, "elder", hand)
+		if not e_ord.is_empty():
+			return e_ord
 		evaluate_progression(id)
+		var d_ord := daily_order()
+		if not bool(d_ord.done) and str(d_ord.npc) == "elder":
+			return "Anciã Yara · %sEncomenda de hoje: estou preparando uma mesa especial e preciso de %s (%s)." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label)]
 		var qy := quest_progress("q_yara_culinary")
 		if not bool(qy.done):
-			return "Anciã Yara · Missão (Memória do Sabor %d/3): prepare 3 receitas diferentes na fogueira ou estações! Proteja o fogo com breu na Cheia." % int(qy.cur)
-		return "Anciã Yara · Na Cheia as chuvas apagam o fogo aberto: escolha onde acender sua fogueira [B], proteja com breu-branco e restaure a casa."
+			return "Anciã Yara · %sMissão (Memória do Sabor %d/3): prepare 3 receitas diferentes na fogueira ou estações! Proteja o fogo com breu na Cheia." % [_npc_context_prefix(), int(qy.cur)]
+		return "Anciã Yara · %sNa Cheia as chuvas apagam o fogo aberto: escolha onde acender sua fogueira [B], proteja com breu-branco e restaure a casa." % _npc_context_prefix()
 
 	if target == "hunter_npc":
 		state["village_visited"] = true
+		var c_ord := _try_complete_daily_order(id, "hunter_npc", hand)
+		if not c_ord.is_empty():
+			return c_ord
 		evaluate_progression(id)
 		if not has_tool(4):
 			return "Caçador Cauã · Você ainda não tem um arco! Reúna madeira, fibra e resina de breu no Tronco de Criação do seu abrigo para construir seu Arco Indígena."
 		if life_stage() == 0 and int(state.get("hunt_xp", 0)) < 3:
 			return "Caçador Cauã · Enquanto criança, não enfrente a onça! Use a luz da fogueira e treine seu arco nas cutias e mutuns da mata."
+		var d_ord := daily_order()
+		if not bool(d_ord.done) and str(d_ord.npc) == "hunter_npc":
+			return "Caçador Cauã · %sEncomenda de hoje: traga %s para a vigília da aldeia (%s)." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label)]
 		var qc := quest_progress("q_caua_hunt")
 		if not bool(qc.done):
-			return "Caçador Cauã · Missão (Trilha do Caçador): seu nível de caça é %d · alcance Nv. 2 em Caça ou Pesca!" % hunt_level()
-		return "Caçador Cauã · Seu nível de caça é %d. Equipe o Arco [5] e dispare com firmeza para obter carne de caça." % hunt_level()
+			return "Caçador Cauã · %sMissão (Trilha do Caçador): seu nível de caça é %d · alcance Nv. 2 em Caça ou Pesca!" % [_npc_context_prefix(), hunt_level()]
+		return "Caçador Cauã · %sSeu nível de caça é %d. Equipe o Arco [5] e dispare com firmeza para obter carne de caça." % [_npc_context_prefix(), hunt_level()]
 
 	if target == "craftsman":
 		state["village_visited"] = true
+		var i_ord := _try_complete_daily_order(id, "craftsman", hand)
+		if not i_ord.is_empty():
+			return i_ord
 		var trades: Dictionary = VILLAGE_TRADES["craftsman"]
 		if trades.has(hand):
 			var reward: String = trades[hand]
 			take_active_item(id)
-			add_item(id, reward, false, true)
+			var qty_r := 2 if village_trust_level() >= 3 else 1
+			add_item(id, reward, false, true, qty_r)
+			state["village_trust"] = int(state.get("village_trust", 0)) + 1
 			discover(reward)
 			evaluate_progression(id)
-			return "Artesão Iuri · Bela comida! Troquei seu preparo por %s." % reward.to_lower()
+			return "Artesão Iuri · Bela comida! Troquei seu preparo por %d× %s." % [qty_r, reward.to_lower()]
 		evaluate_progression(id)
+		var d_ord := daily_order()
+		if not bool(d_ord.done) and str(d_ord.npc) == "craftsman":
+			return "Artesão Iuri · %sEncomenda de hoje: preciso de %s para as obras da aldeia (%s)." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label)]
 		var qi := quest_progress("q_iuri_craft")
 		if not bool(qi.done):
-			return "Artesão Iuri · Missão (Oficina %d/5): fabrique 3 utensílios na Bancada e erga 2 estações na Várzea! Também troco pratos por materiais." % int(qi.cur)
+			return "Artesão Iuri · %sMissão (Oficina %d/5): fabrique 3 utensílios na Bancada e erga 2 estações na Várzea! Também troco pratos por materiais." % [_npc_context_prefix(), int(qi.cur)]
 		return "Artesão Iuri · Traga peixe moqueado, beiju, tigela de açaí ou castanha torrada para trocarmos por materiais de abrigo e resina."
 
 	# Water stream sources (igarapé e várzea)
@@ -2083,7 +2209,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return ("Captura amazônica ★: %s!" if is_sp else "Pescou %s no igarapé!") % caught
 		if not has_space_for(id, "Piranha"): return ""
 		var cheia_fast := 0.80 if Weather.season_index(state.time) == 0 else 1.0
-		var dur := maxf(1.8, (4.0 - 0.55 * float(fish_level() - 1)) * cheia_fast)
+		var ev_fast := 0.75 if daily_event_id() == "fish_school" else 1.0
+		var dur := maxf(1.5, (4.0 - 0.55 * float(fish_level() - 1)) * cheia_fast * ev_fast)
 		state.jobs["pier"] = {"product": _pick_fish(false), "ready": state.time + dur, "duration": dur, "tended": false}
 		return "Linha lançada no igarapé..."
 
@@ -2095,13 +2222,15 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		if not has_space_for(id, fruit, sp_fruit) or state.time < float(state.groves.get(target, 0.0)): return ""
 		var is_vazante := Weather.season_index(state.time) == 1
 		var pick_qty := 2 if (is_vazante and (Weather.day_index(state.time) + inventory_count(id, fruit)) % 3 == 0) else 1
+		if daily_event_id() == "grove_bounty":
+			pick_qty += 1
 		add_item(id, fruit, sp_fruit, true, pick_qty)
 		var g_iv := float(GROVE_INTERVAL[grove_root]) * (0.65 if is_vazante else 1.0)
 		state.groves[target] = state.time + g_iv
 		discover(fruit)
 		spend_stamina(id, 4.0)
 		if pick_qty > 1:
-			return "%s colhido na Safra da Vazante (×%d · +1 bônus!)." % [fruit, inventory_count(id, fruit)]
+			return "%s colhido (%d× · safra farta!)." % [fruit, inventory_count(id, fruit)]
 		return "%s colhido na floresta (×%d)." % [fruit, inventory_count(id, fruit)]
 
 	# Firewood, shelter materials, and breu resin
@@ -2119,7 +2248,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		var herb: String = HERB_SPOTS[target]
 		var sp_herb := life_stage() == 3
 		if not has_space_for(id, herb, sp_herb) or state.time < float(state.herbs.get(target, 0.0)): return ""
-		add_item(id, herb, sp_herb, true)
+		var h_qty := 2 if daily_event_id() == "herbs_bounty" else 1
+		add_item(id, herb, sp_herb, true, h_qty)
 		var h_iv := HERB_INTERVAL * (0.65 if Weather.season_index(state.time) == 0 else 1.0)
 		state.herbs[target] = state.time + h_iv
 		discover(herb)
@@ -2371,6 +2501,10 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		if hand == "Lenha" and bool(sdef.get("thermal", false)):
 			return "Abastecer %s com lenha" % str(sdef.get("name", "estação")).to_lower()
 		return "Usar %s · abrir painel de receitas" % str(sdef.get("name", target))
+	var d_ord := daily_order()
+	if target in ["healer", "elder", "hunter_npc", "craftsman"] and not bool(d_ord.done) and str(d_ord.npc) == target and hand == str(d_ord.item):
+		if target != "healer" or (not is_poisoned(id) and not is_wounded(id) and float(ensure_peer(id).hp) >= float(max_hp())):
+			return "Entregar Encomenda do Dia: %s (%s)" % [hand, str(d_ord.label)]
 	if target == "healer":
 		if hand in HERBS or hand == "Ervas de cura":
 			return "Entregar %s ao Pajé Raoni (cura completa / antídoto)" % hand.to_lower()

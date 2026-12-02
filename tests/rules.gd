@@ -636,6 +636,51 @@ func run() -> void:
 	check(cheia_fish_dur < vazante_fish_dur and cheia_herb_cd < Survival.HERB_INTERVAL, "Ecologia da Cheia acelera pesca e rebrota de ervas")
 	check(vazante_grove_cd < float(Survival.GROVE_INTERVAL["castanhal"]), "Ecologia da Vazante acelera maturação de frutos e castanhas")
 
+	# 21. Iteração Evolutiva #3: Encomenda Diária da Aldeia, Respeito e Diálogos Contextuais
+	var vo := Survival.new()
+	var ord0 := vo.daily_order()
+	check(str(ord0.npc) == "elder" and str(ord0.item) == "Banana assada" and not bool(ord0.done), "Dia 1 inicia com Encomenda Diária da Anciã Yara (Banana assada)")
+	vo.hands[1] = "Banana assada"
+	var ord0_msg := vo.act(1, "elder")
+	check("Anciã Yara" in ord0_msg and bool(vo.daily_order().done) and int(vo.state.village_trust) == 2 and vo.inventory_total(1, "Resina de breu") >= 2, "Entregar Encomenda do Dia recompensa mochila, sobe Respeito e marca dia concluído")
+	vo.hands[1] = "Banana assada"
+	var rep_msg := vo.act(1, "elder")
+	check(not ("Gratidão" in rep_msg) and int(vo.state.village_trust) == 2, "Encomenda Diária não pode ser repetida no mesmo dia")
+	vo.state.time = Weather.SECONDS_PER_DAY + 20.0
+	var ord1 := vo.daily_order()
+	check(str(ord1.npc) == "craftsman" and str(ord1.item) == "Argila" and not bool(ord1.done), "Dia seguinte alterna Encomenda para Artesão Iuri (Argila)")
+	vo.state.village_trust = 9
+	check(vo.village_trust_level() == 3, "Respeito da Aldeia alcança Nv. 3 com 9 pontos")
+	vo.hands[1] = "Beiju de folha"
+	var tr_msg := vo.act(1, "craftsman")
+	check("2× material de abrigo" in tr_msg and vo.inventory_total(1, "Material de abrigo") >= 2, "Respeito Nv. 3 concede +1 bônus nas trocas com Artesão Iuri")
+	check(Save.write(vo, 2), "Save v16 grava vínculo e encomenda da aldeia")
+	var rec_vo := Save.recover(Survival.new().state, 2)
+	check(int(rec_vo.get("village_trust", 0)) >= 9 and int(rec_vo.get("daily_order_done_day", -1)) == 0, "Save.recover preserva village_trust e daily_order_done_day")
+	Save.erase_save(2)
+
+	# 22. Iteração Evolutiva #4: Eventos Diários, Guia de Marcos de Vida e Vaga-lumes Noturnos
+	var evs := Survival.new()
+	var seen_ev_ids := []
+	for d_i in range(5):
+		evs.state.time = float(d_i) * Weather.SECONDS_PER_DAY + 20.0
+		seen_ev_ids.append(evs.daily_event_id())
+	check(seen_ev_ids == ["fish_school", "herbs_bounty", "grove_bounty", "serene_breeze", "steady_embers"], "Eventos Diários alternam pelos 5 fenômenos amazônicos")
+	evs.state.time = 1.0 * Weather.SECONDS_PER_DAY + 20.0 # herbs_bounty
+	evs.act(1, "herb_copaiba_1")
+	check(evs.inventory_total(1, "Copaíba") == 2, "Evento Florada das Ervas rende 2× erva na coleta")
+	evs.state.time = 3.0 * Weather.SECONDS_PER_DAY + 20.0 # serene_breeze
+	var st_pre := float(evs.ensure_peer(1).stamina)
+	evs.spend_stamina(1, 10.0)
+	check(is_equal_approx(float(evs.ensure_peer(1).stamina), st_pre - 8.0), "Evento Brisa Serena reduz gasto de vigor em 20%")
+	evs.state.time = 4.0 * Weather.SECONDS_PER_DAY + 20.0 # steady_embers
+	evs.state.campfires["ev_fire"] = {"pos": [500.0, 500.0], "built": true, "lit": true, "fuel": 100.0, "resin": false}
+	evs.tick(10.0)
+	check(is_equal_approx(float(evs.state.campfires["ev_fire"].fuel), 93.5), "Evento Brasa Duradoura reduz consumo de lenha da fogueira em 35%")
+	check("Jovem" in evs.next_life_milestone_note(), "Guia de progressão informa critérios para próxima fase de vida")
+	world.wildlife.tick_ambient(0.1, Weather.time_at(0, 1200))
+	check(world.wildlife.ambient_motes.size() == 6 and world.wildlife.ambient_motes[0].scale_amount_min >= 2.0, "Partículas ambientais alternam para vaga-lumes bioluminescentes à noite")
+
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout
 	world.queue_free()
