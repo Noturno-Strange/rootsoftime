@@ -135,3 +135,10 @@ Registro técnico e de Game Design do ciclo contínuo: **estudar → analisar �
 
 - **Calendário com mês e dia (1 a 30):** meses (`Jan` a `Dez`) e estações de 30 dias em `systems/weather.gd`, exibidos no HUD superior (`Cheia · Jan · Dia 01`), nos cartões de jornada (`systems/save.gd`, `ui/journal.gd`) e na aba Jornada do Livro.
 - **Envelhecimento corrigido:** marcos de idade alinhados em `lived_days` (`1`, `2`, `3` de abrigo) com fallback de amadurecimento natural pelos dias vividos (`Dia 6` Jovem, `Dia 14` Adulto, `Dia 24` Ancião), *toast* de transição de fase e correção do aviso ao acordar na rede (`systems/survival.gd`).
+
+## Versão 1.0.21
+
+- **Remoção do cesto e correção da vaca:** removido completamente o cesto (`basket` / `cesto`) de adereços, cenário, atlas e menus (`content/atlas.json`, `systems/actor.gd`, `systems/placement.gd`, `ui/journal.gd`); clicar na vaca sem balde não gera mais animação/partículas repetidas (`systems/survival.gd`).
+- **Criação via `[B]`, forno e fogueira livres no mapa:** removidos a bancada fixa e o forno pré-posicionado perto da casa; o menu **Criação & Construções `[B]`** inclui a **Fogueira de Acampamento** e estações para livre posicionamento (`systems/placement.gd`, `content/recipes.json`, `ui/journal.gd`), com botão de preparo renomeado para `"Colocar Ingredientes"`.
+- **Fogueira apagada, `[E]` sem consumo automático e Barra Usável (`[6–9]`):** fogueiras nascem apagadas e são acendidas ao interagir (`[E]`); coletar ou pressionar `[E]` não consome itens automaticamente, usando arrastar-e-soltar da mochila para os 4 slots da Barra de Itens Usáveis (`systems/survival.gd`, `systems/village.gd`, `systems/save.gd`, `ui/journal.gd`).
+- **Jazidas de pedra e rotação interativa:** adicionadas jazidas coletáveis de `Pedra` (e `Cipó`) nas zonas do mapa e orientação interativa (`[R]`/`[Q]`, scroll ou clique-e-arraste) antes de fixar fogueiras e estações (`systems/placement.gd`, `systems/village.gd`).

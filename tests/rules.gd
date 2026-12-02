@@ -26,7 +26,9 @@ func run() -> void:
 	var s := Survival.new()
 	check(s.life_stage() == 0 and s.life_stage_name() == "Criança" and is_equal_approx(s.life_scale(), 70.0), "Início na fase Criança (70 px)")
 	check(not bool(s.state.book_found) and int(s.state.shelter_stage) == 0, "Casa abandonada inicia no estágio 0 sem Livro encontrado")
-	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(2) and not s.has_tool(3) and not s.has_tool(4) and Survival.TOOL_NAMES.size() == 5 and not "Enxada" in Survival.TOOL_NAMES, "Inicia apenas com Mãos/Cesto — sem arco pronto nem ferramentas")
+	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(2) and not s.has_tool(3) and not s.has_tool(4) and Survival.TOOL_NAMES.size() == 5 and Survival.TOOL_NAMES[0] == "Mãos livres" and not "Enxada" in Survival.TOOL_NAMES, "Inicia apenas com Mãos livres — sem cesto, sem arco pronto nem ferramentas")
+	check(not world.art.textures.has("basket"), "Sprite do cesto removido completamente do atlas")
+	check(not Layout.SITES.has("craft_bench") and not Layout.SITES.has("oven"), "Bancada física e forno fixo removidos do cenário inicial")
 	check(s.state.campfires.is_empty(), "Sem fogueiras fixas pré-prontas (posicionamento livre)")
 	for bk: String in Survival.BUILD_COSTS:
 		check(not s.station_built(bk), "Estação externa inicia não construída: " + bk)
@@ -39,11 +41,12 @@ func run() -> void:
 	check(s.act(1, "forest_book").is_empty(), "Cliques repetidos no Livro da Floresta não repetem recompensa nem saber")
 	check(s.state.book.has("Copaíba") and s.state.book.has("Jararaca"), "Livro da Floresta registra saberes iniciais")
 
-	# 2. Construir ferramentas progressivamente no Tronco de Criação (craft_bench)
+	# 2. Construir ferramentas progressivamente no menu de Criação [B] (craft_tool_step)
 	while int(s.state.tool_craft_stage) < Survival.TOOL_CRAFT_STEPS.size():
-		s.hands[1] = "Material de abrigo"
-		check(not s.act(1, "craft_bench").is_empty(), "Aplicar material no Tronco de Criação")
-	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4), "Todas as 5 ferramentas (incluindo Arco indígena [5]) construídas fisicamente")
+		s.add_item(1, "Material de abrigo", false, false, 1)
+		var step_res := s.craft_tool_step(1)
+		check(bool(step_res.get("ok", false)), "Aplicar material na Criação [B]")
+	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4), "Todas as 5 ferramentas (incluindo Arco indígena [5]) construídas no menu [B]")
 	check(s.plot_unlocked(0), "Roçado desbloqueado após preparar as Mudas nativas (sem enxada)")
 
 	# 3. Clima Amazônico (Dia 1 seco, 1 pancada à tarde com aviso 30s a partir do Dia 2)
@@ -56,10 +59,11 @@ func run() -> void:
 	# 4. Fogueiras livres posicionáveis pelo jogador: construir, chuva da Cheia apagando, resina de breu e assados
 	check(not world.land.can_place_world_object(Vector2(2460, 1190)), "Impede posicionar fogueira livre dentro do rio/igarapé")
 	check(world.land.can_place_world_object(Vector2(660, 440)), "Permite escolher ponto livre válido na clareira para fogueira")
-	s.add_item(1, "Lenha", false, true, 2)
-	var placed_fire: Dictionary = s.place_campfire(1, Vector2(1745, 540))
+	s.add_item(1, "Lenha", false, false, 2)
+	var placed_fire: Dictionary = s.place_campfire(1, Vector2(1745, 540), true)
 	var fk := str(placed_fire.get("key", ""))
-	check(bool(placed_fire.get("ok", false)) and s.campfire_built(fk) and s.campfire_lit(fk), "Jogador posiciona e acende fogueira livre com 2× Lenha")
+	check(bool(placed_fire.get("ok", false)) and s.campfire_built(fk) and not s.campfire_lit(fk), "Jogador posiciona fogueira apagada com 2× Lenha")
+	check("Fogueira acesa" in s.act(1, fk) and s.campfire_lit(fk), "Interagir [E] na fogueira montada acende o fogo")
 	s.state.time = Weather.time_at(1, 850)
 	check(Weather.raining(s.state.time), "Temporal da tarde da Cheia ativo no Dia 2")
 	s.tick(1.0)
@@ -77,29 +81,33 @@ func run() -> void:
 	s.tick(1.8)
 	check(s.can_tend(fk) and "No ponto" in s.act(1, fk), "Virar peixe na brasa no ponto certo")
 	s.tick(3.0)
-	check("★" in s.act(1, fk) and s.hands[1] == "Peixe moqueado" and bool(s.state.special_hands.get(1, false)), "Retirar Peixe moqueado especial ★")
+	check("★" in s.act(1, fk) and s.inventory_total(1, "Peixe moqueado") >= 1 and s.hands.get(1, "") == "", "Retirar Peixe moqueado vai para a mochila sem auto-equipar")
+	s.assign_item_to_usable(1, "Peixe moqueado", 0, true)
+	check(s.hands.get(1, "") == "Peixe moqueado" and bool(s.state.special_hands.get(1, false)), "Selecionar Peixe moqueado ★ na barra de itens usáveis")
 
 	# 5. Nutrição, Vigor, Veneno de Serpente/Lacraia e Cura com o Pajé na Aldeia Indígena
 	var v := s.ensure_peer(1)
 	v.hunger = 40.0
-	check("comeu Peixe moqueado" in s.consume_hand(1) and float(v.hunger) > 85.0, "Consumir alimento preparado restaura Nutrição e Vigor")
+	check("comeu Peixe moqueado" in s.consume_hand(1) and float(v.hunger) > 85.0, "Consumir alimento escolhido na barra usável restaura Nutrição e Vigor")
 	var bite_msg := s.apply_hazard_hit(1, "Jararaca")
 	check("Picada de jararaca" in bite_msg and s.is_poisoned(1), "Picada de Jararaca aplica condição de Veneno")
 	var hp_before_poison := float(v.hp)
 	s.tick(4.0)
 	check(float(v.hp) < hp_before_poison, "Veneno drena saúde ao longo do tempo")
 	s.hands[1] = ""
-	check(not s.act(1, "herb_copaiba_1").is_empty() and s.hands[1] == "Copaíba", "Colher Copaíba na mata")
+	check(not s.act(1, "herb_copaiba_1").is_empty() and s.inventory_total(1, "Copaíba") >= 1, "Colher Copaíba guarda na mochila")
+	s.assign_item_to_usable(1, "Copaíba", 0)
 	var paje_msg := s.act(1, "healer")
 	check("Pajé Raoni" in paje_msg and not s.is_poisoned(1) and is_equal_approx(float(v.hp), float(s.max_hp())), "Pajé Raoni cura veneno e restaura saúde ao receber erva medicinal")
 	s.hands[1] = "Andiroba"
-	check("Antídoto" in s.act(1, "healer") and s.hands[1] == "Antídoto da floresta", "Pajé entrega Antídoto da Floresta quando o jogador está saudável")
+	check("Antídoto" in s.act(1, "healer") and s.inventory_total(1, "Antídoto da floresta") >= 1, "Pajé entrega Antídoto da Floresta na mochila quando o jogador está saudável")
 	s.apply_hazard_hit(1, "Lacraia")
-	check(s.is_poisoned(1) and not s.consume_hand(1).is_empty() and not s.is_poisoned(1), "Antídoto da Floresta portátil cura veneno de Lacraia em campo")
+	s.assign_item_to_usable(1, "Antídoto da floresta", 0)
+	check(s.is_poisoned(1) and not s.consume_hand(1).is_empty() and not s.is_poisoned(1), "Antídoto da Floresta selecionado na barra usável cura veneno de Lacraia em campo")
 
 	# 6. Trocas na aldeia indígena e Restauração do Abrigo (0 -> 3) + Ciclo de Vida (0 -> 3)
 	s.hands[1] = "Beiju de folha"
-	check("material de abrigo" in s.act(1, "craftsman").to_lower() and s.hands[1] == "Material de abrigo", "Artesão indígena troca comida tradicional por Material de abrigo")
+	check("material de abrigo" in s.act(1, "craftsman").to_lower() and s.inventory_total(1, "Material de abrigo") >= 1, "Artesão indígena troca comida tradicional por Material de abrigo na mochila")
 	for target_stage in [1, 2, 3, 4, 5]:
 		while int(s.state.shelter_stage) < target_stage:
 			s.hands[1] = "Material de abrigo"
@@ -196,25 +204,24 @@ func run() -> void:
 	world.hud.picker_cards[2].pressed.emit()
 	check(not world.hud.avatar_picker.visible and world.actors[1].appearance == 2 and int(world.farm.state.avatar) == 2, "Troca de personagem em jogo atualiza sobrevivente imediatamente")
 
-	# 7. Remoção das estações legadas, Forno de barro (Argila), Cuia d'água e hidratação no riacho/lago
-	for legacy_k: String in ["storage", "wash", "grater", "press", "sieve", "compost"]:
-		check(not Layout.SITES.has(legacy_k) and not Survival.BUILD_COSTS.has(legacy_k), "Estação legada removida do cenário e construções: " + legacy_k)
-	check(Layout.SITES.has("oven") and Survival.BUILD_COSTS.has("oven"), "Forno de barro mantido no cenário e construções")
+	# 7. Remoção das estações legadas/fixas, Forno de barro posicionável pelo jogador, Cuia d'água e hidratação
+	for legacy_k: String in ["storage", "wash", "grater", "press", "sieve", "compost", "oven", "craft_bench"]:
+		check(not Layout.SITES.has(legacy_k) and not Survival.BUILD_COSTS.has(legacy_k), "Estação legada/fixa removida do cenário: " + legacy_k)
 	check(Survival.TOOL_ICONS[1] == "water_gourd" and world.art.textures.has("water_gourd"), "Ferramenta de água usa ícone próprio da cuia amazônica (sem regador)")
 
 	var cook := Survival.new()
 	cook.act(1, "forest_book")
 	cook.state.shelter_stage = 2
-	cook.hands[1] = "Mandioca"
-	check(cook.act(1, "oven").is_empty(), "Impede usar Forno de barro antes de construí-lo com argila")
-	for _clay in range(2):
-		cook.hands[1] = "Argila"
-		cook.act(1, "oven")
-	check(cook.station_built("oven"), "Forno de barro construído fisicamente com 2× Argila")
-	cook.hands[1] = "Mandioca"
-	check(not cook.act(1, "oven").is_empty(), "Assar Mandioca no Forno de barro para obter Farinha d'água")
+	cook.add_item(1, "Argila", false, false, 3)
+	cook.add_item(1, "Pedra", false, false, 2)
+	var oven_placed := cook.place_station(1, "forno_lenha", Vector2(540, 460))
+	var oven_key := str(oven_placed.get("key", ""))
+	check(bool(oven_placed.get("ok", false)) and oven_key != "", "Forno de barro construído e posicionado livremente com 3× Argila e 2× Pedra")
+	cook.add_item(1, "Mandioca", false, false, 1)
+	var f_rec := cook.start_station_recipe(1, oven_key, "farinha_dagua")
+	check(bool(f_rec.get("ok", false)), "Iniciar preparo de Farinha d'água no Forno de barro posicionável")
 	cook.tick(5.0)
-	check(not cook.act(1, "oven").is_empty() and cook.hands[1] == "Farinha d'água", "Farinha d'água pronta direto no Forno de barro")
+	check(not cook.collect_station_job(1, oven_key).is_empty() and cook.inventory_total(1, "Farinha d'água") >= 1, "Farinha d'água pronta no Forno de barro")
 
 	# 7B. 8 Utensílios, 16 Estações primitivas compartilhadas e todas as 20 receitas brasileiras
 	check(cook.station_defs().size() == 16 and cook.utensil_defs().size() == 8, "16 estações primitivas e 8 kits de ferramentas carregados de culinary.json")
@@ -297,7 +304,7 @@ func run() -> void:
 	check(bool(child_shot.hit) and "forte demais para uma criança" in str(child_shot.message), "Criança mesmo com arco não abate onça de frente — precisa fugir para a fogueira")
 	var p_pos: Vector2 = world.wildlife.entities[prey_idx].pos
 	var hunt_shot: Dictionary = world.wildlife.shoot_arrow(1, p_pos - Vector2(50, 0), Vector2.RIGHT, child_surv)
-	check(bool(hunt_shot.get("killed", false)) and child_surv.hands.get(1, "") == "Carne de caça" and int(child_surv.state.hunt_xp) > 0, "Caça com arco construído obtém Carne de caça e evolui XP de caça")
+	check(bool(hunt_shot.get("killed", false)) and child_surv.inventory_total(1, "Carne de caça") >= 1 and int(child_surv.state.hunt_xp) > 0, "Caça com arco construído obtém Carne de caça na mochila e evolui XP de caça")
 
 	# 9. Pesca no Igarapé (exige Vara construída) e Coleta de Biodiversidade
 	var angler := Survival.new()
@@ -305,7 +312,7 @@ func run() -> void:
 	angler.unlock_tool(3)
 	check(angler.act(1, "pier", 0).is_empty() and not angler.act(1, "pier", 3).is_empty(), "Pesca no igarapé exige Vara de pesca equipada")
 	angler.tick(5.0)
-	check(not angler.act(1, "pier", 3).is_empty() and angler.hands[1] in Survival.FISH_SPECIES, "Peixe amazônico capturado no igarapé")
+	check(not angler.act(1, "pier", 3).is_empty() and angler.inventory_count(1) >= 1, "Peixe amazônico capturado no igarapé e guardado na mochila")
 	for grove_k in ["acaizal", "castanhal", "cupuacuzal", "guaranazal"]:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
@@ -373,25 +380,29 @@ func run() -> void:
 	check("Livro da Floresta" in rt.hud.destination.text, "Roteiro Passo 1: objetivo inicial aponta para a casa/Livro")
 	check(not rt.farm.act(1, "forest_book").is_empty(), "Roteiro Passo 2: pega o Livro da Floresta")
 	rt.update_goal(1)
-	check("Açaí" in rt.hud.destination.text and "[R]" in rt.hud.destination.text, "Roteiro Passo 3a: orienta colher Açaí e ensinar tecla [R]")
-	check(not rt.farm.act(1, "acaizal").is_empty() and rt.farm.hands[1] == "Açaí", "Roteiro Passo 3b: colhe Açaí")
+	check("Açaí" in rt.hud.destination.text and "[R]" in rt.hud.destination.text, "Roteiro Passo 3a: orienta colher Açaí, barra usável e [R]")
+	check(not rt.farm.act(1, "acaizal").is_empty() and rt.farm.inventory_total(1, "Açaí") >= 1 and rt.farm.hands.get(1, "") == "", "Roteiro Passo 3b: colhe Açaí na mochila sem usar automaticamente")
+	rt.farm.assign_item_to_usable(1, "Açaí", 0)
 	rt.update_goal(1)
-	check("[R]" in rt.hud.destination.text, "Roteiro Passo 3c: destaca [R] para comer com Açaí na mão")
-	check(not rt.farm.consume_hand(1).is_empty(), "Roteiro Passo 3d: come Açaí com [R]")
+	check("[R]" in rt.hud.destination.text, "Roteiro Passo 3c: destaca [R] para comer após escolher na barra usável")
+	check(not rt.farm.consume_hand(1).is_empty(), "Roteiro Passo 3d: come Açaí escolhido com [R]")
 	rt.update_goal(1)
 	check("fogueira" in rt.hud.destination.text.to_lower(), "Roteiro Passo 4-5: orienta posicionar fogueira livre")
 	rt.farm.act(1, "wood_clareira")
 	rt.farm.act(1, "wood_norte")
 	var rt_fire: Dictionary = rt.farm.place_campfire(1, Vector2(540, 540))
 	var rt_fk := str(rt_fire.get("key", ""))
-	check(bool(rt_fire.get("ok", false)) and rt.farm.campfire_lit(rt_fk), "Roteiro Passo 5-6: jogador posiciona e acende fogueira livre")
+	check(bool(rt_fire.get("ok", false)) and not rt.farm.campfire_lit(rt_fk), "Roteiro Passo 5: fogueira posicionada inicia apagada")
+	check("acesa" in rt.farm.act(1, rt_fk).to_lower() and rt.farm.campfire_lit(rt_fk), "Roteiro Passo 6: interagir acende a fogueira")
 	rt.farm.act(1, "castanhal")
+	rt.farm.assign_item_to_usable(1, "Castanha-do-pará", 0)
 	check("Assando" in rt.farm.act(1, rt_fk), "Roteiro Passo 7a: coloca castanha na fogueira livre")
 	rt.farm.tick(4.0)
 	check("Castanha torrada" in rt.farm.act(1, rt_fk), "Roteiro Passo 7b: retira Castanha torrada")
+	rt.farm.assign_item_to_usable(1, "Castanha torrada", 0)
 	rt.farm.consume_hand(1)
-	rt.farm.hands[1] = "Material de abrigo"
-	check("Cabaça" in rt.farm.act(1, "craft_bench") and rt.farm.has_tool(1), "Roteiro Passo 8: constrói Cabaça d'água")
+	rt.farm.add_item(1, "Material de abrigo", false, false, 1)
+	check("Cabaça" in str(rt.farm.craft_tool_step(1).get("msg", "")) and rt.farm.has_tool(1), "Roteiro Passo 8: constrói Cabaça d'água na Criação [B]")
 	rt.farm.state.time = Weather.time_at(0, 1140)
 	rt.farm.state.campfires[rt_fk].fuel = 120.0
 	rt.farm.state.campfires[rt_fk].lit = true
@@ -422,31 +433,32 @@ func run() -> void:
 		bag.add_item(1, "ItemTeste_%d" % ui, false, false, 1)
 	bag.add_item(1, "Milho verde", false, false, 250)
 	check(bag.ensure_inventory(1).size() >= 36 and bag.inventory_total(1, "Milho verde") == 250 and bag.has_space_for(1, "Qualquer"), "Inventário ilimitado expande slots (>35 tipos) e empilha 250 unidades no mesmo espaço")
-	check("comeu açaí" in bag.consume_hand(1).to_lower() and bag.inventory_count(1, "Açaí") == 0, "Tecla [R] consome alimento da mochila")
+	check(bag.consume_hand(1).is_empty(), "Sem item na barra usável, [R] não consome automaticamente da mochila")
+	bag.assign_item_to_usable(1, "Açaí", 0)
+	check("comeu açaí" in bag.consume_hand(1).to_lower() and bag.inventory_count(1, "Açaí") == 0, "Após arrastar para barra usável e selecionar, [R] consome alimento escolhido")
 	check(Save.write(bag), "Gravação atômica v15 preserva inventário expandido")
 	var rec_bag := Survival.new()
 	rec_bag.state = Save.recover(rec_bag.state)
 	check(rec_bag.inventory_total(1, "Milho verde") == 250 and rec_bag.ensure_inventory(1).size() >= 36, "Recuperação v15 restaura inventário ilimitado completo")
 
-	# 14. Bananeira, Argila -> Forno de barro e Save Slot 2
+	# 14. Bananeira, Pedra, Forno de barro posicionável e Save Slot 2
 	var nat := Survival.new()
 	nat.act(1, "forest_book")
 	check(not nat.act(1, "bananal").is_empty() and nat.inventory_count(1, "Banana-da-terra") == 1, "Bananeiras da mata permitem colher Banana-da-terra")
 	nat.add_item(1, "Lenha", false, false, 2)
 	var nat_f: Dictionary = nat.place_campfire(1, Vector2(600, 600))
 	var nat_fk := str(nat_f.get("key", ""))
-	nat.select_inventory_slot(1, 0)
+	nat.act(1, nat_fk)
+	nat.assign_item_to_usable(1, "Banana-da-terra", 0)
 	check("Assando" in nat.act(1, nat_fk), "Assar Banana-da-terra na fogueira livre")
 	nat.tick(4.0)
 	check("Banana assada" in nat.act(1, nat_fk), "Retirar Banana assada pronta da fogueira livre")
 	check(not nat.act(1, "clay_igarape_1").is_empty() and nat.inventory_count(1, "Argila") == 1, "Colher Argila na margem do igarapé")
 	check(not nat.act(1, "clay_igarape_2").is_empty() and nat.inventory_count(1, "Argila") == 2, "Empilhar 2× Argila na mochila")
-	for si in range(nat.ensure_inventory(1).size()):
-		if str(nat.ensure_inventory(1)[si].item) == "Argila":
-			nat.select_inventory_slot(1, si)
-			break
-	check("Construindo" in nat.act(1, "oven"), "Aplicar 1ª Argila no Forno de barro")
-	check("Construído" in nat.act(1, "oven") and nat.station_built("oven"), "Construir Forno de barro com 2× Argila do igarapé")
+	check(not nat.act(1, "clay_igarape_3").is_empty() and nat.inventory_count(1, "Argila") == 3, "Empilhar 3× Argila na mochila")
+	check(not nat.act(1, "pedra_clareira").is_empty() and nat.inventory_count(1, "Pedra") >= 2, "Colher Pedra nos afloramentos da clareira")
+	var nat_oven := nat.place_station(1, "forno_lenha", Vector2(560, 480))
+	check(bool(nat_oven.get("ok", false)) and nat.state.placed_stations.has(str(nat_oven.get("key", ""))), "Construir e posicionar Forno de barro com 3× Argila e 2× Pedra")
 	nat.state.avatar = 1
 	nat.state.playtime = 325.0
 	check(Save.write(nat, 1), "Gravar jornada no Slot 2 do Cartão de Memória")
@@ -467,15 +479,20 @@ func run() -> void:
 	world.hud.close_dialogue()
 	check(world.land.nearest(world.land.anchors["healer"] - Vector2(0, 42), true) == "healer", "Clique sobre o corpo/rosto do Pajé seleciona o NPC")
 
-	# 16. Nova HUD de 4 barras vitais (Saúde, Vigor, Hidratação, Nutrição) e barra rápida inferior de 8 espaços
-	check(world.hud.water_bar != null and world.hud.hotbar_slots.size() == 8, "HUD inicializa barra de hidratação e barra rápida de 8 espaços")
+	# 16. Nova HUD de 4 barras vitais (Saúde, Vigor, Hidratação, Nutrição) e barra de 9 espaços (5 ferramentas + 4 itens usáveis)
+	check(world.hud.water_bar != null and world.hud.hotbar_slots.size() == 9, "HUD inicializa barra de hidratação e barra inferior de 9 espaços")
 	world.farm.state.inventories[1] = world.farm._empty_inventory()
+	world.farm.state.usable_bar[1] = world.farm._empty_usable_bar()
+	world.farm.state.active_usable[1] = -1
 	world.farm.hands[1] = ""
 	world.farm.state.selected_slot[1] = -1
 	for _add_i in range(4):
-		world.farm.add_item(1, "Lenha", false, true)
+		world.farm.add_item(1, "Lenha", false, false)
 	world.hud.refresh(world.farm, 1, "", "E")
-	check(world.hud.hotbar_icons[5].visible and world.hud.hotbar_counts[5].text == "4", "Coletar itens atualiza ícone e contador no espaço rápido [6] da barra inferior")
+	check(not world.hud.hotbar_icons[5].visible and world.farm.hands.get(1, "") == "", "Coletar itens não preenche nem equipa automaticamente a barra usável")
+	world.farm.assign_usable_slot(1, 0, 0)
+	world.hud.refresh(world.farm, 1, "", "E")
+	check(world.hud.hotbar_icons[5].visible and world.hud.hotbar_counts[5].text == "4", "Arrastar/vincular item para barra usável atualiza ícone e contador no espaço [6]")
 
 	for bk: String in ["bananal", "bananal/1", "bananal/2", "bananal/3"]:
 		check(world.land._dist_to_trails(world.land.anchors[bk]) >= 60.0, "Bananal fora da estrada de terra (" + bk + ")")
@@ -516,7 +533,8 @@ func run() -> void:
 	check(not mq.pending_toasts.is_empty(), "Progresso gera fila de notificações toast para HUD")
 
 	# Buffs de refeições + redução de vigor + velocidade + nutrição
-	mq.add_item(1, "Pamonha", true, true, 1)
+	mq.add_item(1, "Pamonha", true, false, 1)
+	mq.assign_item_to_usable(1, "Pamonha", 0, true)
 	var stam_before := float(mq.ensure_peer(1).stamina)
 	mq.consume_hand(1)
 	check(str(mq.active_buff(1).get("kind", "")) == "vigor", "Pamonha concede efeito temporário Vigor da Mata")
@@ -524,11 +542,13 @@ func run() -> void:
 	mq.spend_stamina(1, 10.0)
 	check(is_equal_approx(float(mq.ensure_peer(1).stamina), stam_before - 7.0), "Vigor da Mata reduz gasto de vigor em 30%")
 
-	mq.add_item(1, "Tacacá", false, true, 1)
+	mq.add_item(1, "Tacacá", false, false, 1)
+	mq.assign_item_to_usable(1, "Tacacá", 0)
 	mq.consume_hand(1)
 	check(str(mq.active_buff(1).get("kind", "")) == "agility" and is_equal_approx(mq.move_speed_mult(1), 1.14), "Tacacá concede Agilidade Ribeirinha (+14% velocidade)")
 
-	mq.add_item(1, "Feijoada", false, true, 1)
+	mq.add_item(1, "Feijoada", false, false, 1)
+	mq.assign_item_to_usable(1, "Feijoada", 0)
 	mq.ensure_peer(1).hp = 50.0
 	var hp_pre_fort := 50.0
 	mq.consume_hand(1)
@@ -612,7 +632,8 @@ func run() -> void:
 
 	# 20. Iteração Evolutiva #2: Mesa Comunitária (3 porções +25% buff) e Ecologia Sazonal Cheia vs. Vazante
 	var tf := Survival.new()
-	tf.add_item(1, "Feijoada", true, true, 1)
+	tf.add_item(1, "Feijoada", true, false, 1)
+	tf.assign_item_to_usable(1, "Feijoada", 0, true)
 	var serve_msg := tf.act(1, "table")
 	check("3 porções" in serve_msg and int(tf.state.table_feast.get("servings", 0)) == 3, "Servir prato na mesa da cabana cria banquete comunitário de 3 porções")
 	tf.ensure_peer(1).hunger = 30.0
@@ -724,9 +745,14 @@ func run() -> void:
 	world.actors[1].position = world.land.anchors["forest_book"] + Vector2(0, 14)
 	check(not world.perform(1, "forest_book", 0), "world.perform impede repetir efeito de descoberta no Livro da Floresta")
 
-	# 24. Posicionamento livre de equipamentos no cenário + rotação (flip_h)
+	# 24. Posicionamento livre de equipamentos no cenário + rotação (flip_h) + fogueira com giro
 	world.farm.add_item(1, "Lenha", false, false, 6)
 	world.farm.add_item(1, "Cipó", false, false, 4)
+	world.enter_placement_mode("campfire")
+	check(world.placement_active and not world.placement_flip, "Modo posicionamento de fogueira permite giro interativo")
+	world.toggle_placement_flip()
+	check(world.placement_flip, "toggle_placement_flip gira fogueira antes de fixar")
+	world.cancel_placement_mode()
 	world.enter_placement_mode("moenda_cana")
 	check(world.placement_active and not world.placement_flip, "Modo posicionamento de equipamento inicia com flip_h = false")
 	world.toggle_placement_flip()
@@ -734,6 +760,28 @@ func run() -> void:
 	world.toggle_placement_flip()
 	check(not world.placement_flip, "toggle_placement_flip retorna equipamento para direita")
 	world.cancel_placement_mode()
+
+	# 24B. Vaca sem Balde de Ordenha não gera cestos nem animação; botão do forno diz 'Colocar Ingredientes'; [E] no vazio não consome itens
+	world.actors[1].position = world.land.anchors["curral_vaca"] + Vector2(20, 0)
+	world.actors[1].activity = ""
+	for _cow_click in range(5):
+		check(not world.perform(1, "curral_vaca", 0), "Cliques repetidos na vaca sem Balde de Ordenha são bloqueados")
+	check(world.actors[1].activity != "harvest" and world.farm.inventory_count(1) >= 0, "Cliques na vaca não geram cesto nem animação de colheita")
+	world.farm.add_item(1, "Açaí", false, false, 2)
+	world.target = ""
+	world.use_target()
+	check(world.farm.inventory_total(1, "Açaí") == 2, "Pressionar [E] no vazio não usa nem consome itens da mochila automaticamente")
+	world.hud.open_station_panel(world.farm, 1, "demo_forno", "forno_lenha")
+	var found_colocar := false
+	for b_node in world.hud.station_page.find_children("*", "Button", true, false):
+		if (b_node as Button).text == "Colocar Ingredientes":
+			found_colocar = true
+			break
+	check(found_colocar, "Botão do painel de forno/estação exibe exatamente 'Colocar Ingredientes'")
+	world.hud.close_station_panel()
+	world.hud.open_workshop(world.farm, 1, "stations")
+	check(world.hud.workshop_page.visible, "Menu de Criação [B] abre com aba de Construções e Fogueira")
+	world.hud.close_workshop()
 	var free_st_pos := Vector2(740, 360)
 	check(world.perform_place_station(1, "moenda_cana", free_st_pos, true), "Equipamento pode ser posicionado livremente em qualquer ponto seco com giro")
 	var free_st_key := ""

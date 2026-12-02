@@ -55,10 +55,12 @@ func run() -> void:
 
 	var survivor: CharacterBody2D = world.actors[1]
 
-	# 2. Clareira inicial selvagem (Ruína cheia de buracos/rachaduras -> fogueira posicionada livremente)
-	world.farm.add_item(1, "Lenha", false, true, 4)
+	# 2. Clareira inicial selvagem (Ruína cheia de buracos/rachaduras -> fogueira montada e acesa livremente)
+	world.farm.add_item(1, "Lenha", false, false, 4)
 	if not world.perform_place_campfire(1, Vector2(548, 438)):
 		fail("place free campfire")
+	survivor.position = Vector2(548, 468)
+	world.perform(1, "camp_1", 0)
 	survivor.position = Vector2(468, 534)
 	world.land.update_environment(world.farm)
 	world.camera.reset_smoothing()
@@ -85,12 +87,10 @@ func run() -> void:
 	await snap("conversa")
 	world.hud.close_dialogue()
 
-	# 5. Construir ferramentas (Vara + Arco Indígena), testar pesca segurando vara e disparo com flecha
+	# 5. Construir ferramentas (Vara + Arco Indígena) na Criação [B], testar pesca segurando vara e disparo com flecha
 	for _step in range(4):
-		world.farm.hands[1] = "Material de abrigo"
-		world.farm._handle_craft_bench(1)
-		world.farm.hands[1] = "Resina de breu"
-		world.farm._handle_craft_bench(1)
+		world.farm.add_item(1, "Material de abrigo", false, false, 2)
+		world.farm.craft_tool_step(1)
 	world.hud.equip_tool(3)
 	survivor.position = world.land.anchors["pier"] + Vector2(-18, 0)
 	world.perform(1, "pier", 3)
@@ -138,11 +138,12 @@ func run() -> void:
 	await create_timer(0.35).timeout
 	await snap("costa")
 
-	# 6. Evolução completa da casa (Estágio 5: sem buracos/rachaduras) + estações construídas
+	# 6. Evolução completa da casa (Estágio 5: sem buracos/rachaduras) + Forno de barro posicionado pelo jogador
 	world.farm.state.shelter_stage = 5
 	world.farm.state.age_stage = 2
-	for bk: String in world.farm.BUILD_COSTS:
-		world.farm.state.built_stations[bk] = 2
+	world.farm.add_item(1, "Argila", false, false, 3)
+	world.farm.add_item(1, "Pedra", false, false, 2)
+	world.perform_place_station(1, "forno_lenha", Vector2(315, 505), false)
 	world.farm.state.time = 390.0
 	world.land.refresh(world.farm)
 	world.land.update_environment(world.farm)
@@ -162,16 +163,19 @@ func run() -> void:
 	await snap("caderno")
 	world.hud.close_station_panel()
 
-	# 8. Mochila da Floresta (Inventário nas folhas do livro + Novos Ícones + Utensílios) + Carrossel de ícones acima da cabeça
+	# 8. Mochila da Floresta + Barra de Itens Usáveis visível + Utensílios + Carrossel
 	world.farm.state.inventories[1] = world.farm._empty_inventory()
-	for demo_item in ["Copaíba", "Pariri", "Andiroba", "Jambu", "Capim-santo", "Tigela de açaí", "Coco", "Dendê", "Camarão fresco", "Cipó", "Palha de milho", "Pimenta-de-cheiro"]:
+	for demo_item in ["Copaíba", "Pariri", "Andiroba", "Jambu", "Capim-santo", "Tigela de açaí", "Coco", "Dendê", "Camarão fresco", "Cipó", "Palha de milho", "Pedra"]:
 		world.farm.add_item(1, demo_item, false, false)
+	world.farm.assign_usable_slot(1, 0, 0)
+	world.farm.assign_usable_slot(1, 1, 5)
 	for ud_idx in range(mini(2, world.farm.utensil_defs().size())):
 		var ud_d: Dictionary = world.farm.utensil_defs()[ud_idx]
 		for mk: String in ud_d.get("cost", {}):
 			world.farm.add_item(1, mk, false, false, int(ud_d.cost[mk]))
 		world.farm.craft_utensil(1, str(ud_d.id))
 	world.hud.open_inventory(world.farm, 1)
+	world.hud.refresh(world.farm, 1, "", "E")
 	await create_timer(0.25).timeout
 	await snap("mochila")
 	world.hud.close_inventory()

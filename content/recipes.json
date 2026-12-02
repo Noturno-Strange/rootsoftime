@@ -96,43 +96,5 @@
       "Antídoto da floresta",
       5
     ]
-  },
-  "oven": {
-    "Carne de caça": [
-      "Caça moqueada",
-      5
-    ],
-    "Pirarucu": [
-      "Pirarucu na brasa",
-      6
-    ],
-    "Mandioca": [
-      "Farinha d'água",
-      4
-    ],
-    "Banana-da-terra": [
-      "Banana assada",
-      3
-    ],
-    "Cupuaçu": [
-      "Creme de cupuaçu",
-      4
-    ],
-    "Guaraná": [
-      "Elixir de guaraná",
-      4
-    ],
-    "Base de tacacá": [
-      "Tacacá",
-      6
-    ],
-    "Peixe temperado": [
-      "Caldeirada de tambaqui",
-      6
-    ],
-    "Ervas de cura": [
-      "Antídoto da floresta",
-      5
-    ]
   }
 }

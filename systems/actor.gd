@@ -10,6 +10,7 @@ var _swim_mat: ShaderMaterial
 var cargo: Sprite2D
 var tool_prop: Sprite2D
 var shadow_sprite: Sprite2D
+var _culinary_icons: Dictionary = {}
 var step := 0.0
 var last_dir := Vector2.DOWN
 var appearance := 0
@@ -56,9 +57,12 @@ func setup(atlas: RefCounted) -> void:
 	cargo = atlas.sprite("acai_bunch", 15)
 	cargo.visible = false
 	add_child(cargo)
-	tool_prop = atlas.sprite("basket", 24)
+	tool_prop = atlas.sprite("firewood", 24)
 	tool_prop.visible = false
 	add_child(tool_prop)
+	var cdata: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/culinary.json"))
+	if cdata is Dictionary:
+		_culinary_icons = cdata.get("item_icons", {})
 
 func pose(motion: Vector2, delta: float, item: String) -> void:
 	var st_idx := clampi(life_stage, 0, Survival.LIFE_SCALES.size() - 1)
@@ -207,7 +211,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 			"seed": "seedling",
 			"pour": "water_gourd",
 			"fertilize": "soil",
-			"harvest": "basket",
+			"harvest": "",
 			"fish": "fishing_rod",
 			"cook": "tacaca_bowl",
 			"pick": "",
@@ -244,12 +248,20 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	# Item carregado junto às mãos do sobrevivente
 	if held != item:
 		held = item
-		if held != "" and Survival.ICON.has(item):
-			var icon_k: String = Survival.ICON[item]
-			art.paint(cargo, icon_k, 16.0 * maxf(0.82, ratio))
-			cargo.centered = true
-			cargo.offset = Vector2.ZERO
-	cargo.visible = item != "" and not acting and not fishing_active and not swimming
+		if held != "":
+			var icon_k := ""
+			if _culinary_icons.has(item):
+				icon_k = str(_culinary_icons[item])
+			elif Survival.ICON.has(item):
+				icon_k = str(Survival.ICON[item])
+			if icon_k != "" and art.textures.has(icon_k):
+				art.paint(cargo, icon_k, 16.0 * maxf(0.82, ratio))
+				cargo.centered = true
+				cargo.offset = Vector2.ZERO
+			else:
+				cargo.visible = false
+	var has_cargo_icon := held != "" and (_culinary_icons.has(item) or Survival.ICON.has(item))
+	cargo.visible = has_cargo_icon and not acting and not fishing_active and not swimming
 	if cargo.visible:
 		cargo.position = Vector2(13.0 * ratio * dir_sign, -35.0 * ratio + figure.position.y)
 

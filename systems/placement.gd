@@ -69,9 +69,7 @@ const STATION_BUILD_SPOTS := {
 
 const SITES := {
 	"home": [Vector2(365, 375), "cabin_stage_0", 282, 152],
-	"craft_bench": [Vector2(404, 488), "craft_stump", 44, 18],
 	"shelter_work": [Vector2(272, 416), "shelter_bundle", 42, 18],
-	"oven": [Vector2(204, 492), "clay_oven", 82, 35],
 	"stove": [Vector2(4380, 658), "home_stove", 62, 30],
 	"table": [Vector2(4600, 712), "home_table", 62, 38],
 	"bed": [Vector2(4864, 634), "home_bed", 68, 38],
@@ -578,6 +576,7 @@ func _build_varzea_zone() -> void:
 
 	# Pedras, água fresca do riacho e mata selvagem natural em moldura orgânica
 	_add_gather_site("varzea_pedra", "mossy_boulder_1", vo + Vector2(1740, 1220), 68, 22)
+	_add_gather_site("varzea_pedra_oeste", "mossy_boulder_2", vo + Vector2(435, 815), 58, 18)
 	var water_v := Node2D.new()
 	water_v.position = vo + Vector2(1955, 860)
 	display.add_child(water_v)
@@ -828,7 +827,6 @@ func _build_indigenous_village() -> void:
 	place("indigenous_pots", Vector2(2182, 372), 44, 10)
 	place("indigenous_pots", Vector2(2462, 435), 46, 10)
 	place("village_log_bench_ew", Vector2(2525, 588), 40, 16)
-	place("basket", Vector2(2482, 594), 32, 8)
 	place("indigenous_pots", Vector2(2568, 578), 46, 10)
 	place("fish_drying_rack", Vector2(2495, 675), 104, 18)
 	scenery_reservations.append(Rect2(2455, 540, 145, 165))
@@ -884,13 +882,10 @@ func _build_igarape() -> void:
 	visuals["stream_water"] = stream_pt
 	anchors["stream_water"] = stream_pt.position
 
-	# Acampamento ribeirinho organizado: canoa atracada, banco de tronco, cesto, varal de peixes, pedras e helicônias
+	# Acampamento ribeirinho organizado: canoa atracada, banco de tronco, varal de peixes, pedras e helicônias
 	place("wooden_canoe", Vector2(2170, 1328), 76, 0)
 	place("village_log_bench_ew", Vector2(1985, 1152), 42, 18)
-	place("basket", Vector2(1930, 1160), 34, 8)
 	place("fish_drying_rack", Vector2(2018, 1105), 108, 18)
-	place("mossy_boulder_2", Vector2(2195, 1055), 54, 18)
-	place("mossy_boulder_2", Vector2(2028, 1396), 44, 14)
 	place("mossy_boulder_2", Vector2(2285, 1575), 58, 20)
 	place("heliconia_clump", Vector2(1892, 1118), 88, 0)
 	place("heliconia_clump", Vector2(2268, 1015), 96, 0)
@@ -997,6 +992,15 @@ func _build_biodiversity() -> void:
 		display.add_child(hspr)
 		herbs_visuals[hk] = hspr
 		anchors[hk] = hc[0]
+
+	# Pontos de coleta de Pedra e Cipó visíveis na Zona 1 (antes do dossel procedural)
+	_add_gather_site("pedra_clareira", "mossy_boulder_1", Vector2(685, 365), 54, 16)
+	_add_gather_site("pedra_abrigo", "mossy_boulder_2", Vector2(205, 515), 52, 16)
+	_add_gather_site("pedra_trilha", "mossy_boulder_1", Vector2(1265, 435), 56, 16)
+	_add_gather_site("pedra_igarape_1", "mossy_boulder_2", Vector2(2195, 1055), 56, 16)
+	_add_gather_site("pedra_igarape_2", "mossy_boulder_1", Vector2(1965, 1415), 52, 16)
+	_add_gather_site("cipo_clareira", "tropical_bush_2", Vector2(980, 445), 74, 10)
+	_add_gather_site("cipo_igarape", "tropical_bush_1", Vector2(1825, 1215), 74, 10)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
@@ -1201,6 +1205,15 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 		wood_visuals[wk].visible = w_ready
 		wood_shadows[wk].visible = w_ready
 
+	var gcds: Dictionary = survival.state.get("gather_cd", {})
+	for gk: String in Survival.GATHER_SPOTS:
+		if gk in ["curral_vaca", "curral_boi", "curral_galinheiro"]: continue
+		if visuals.has(gk):
+			var gill := visuals[gk].get_node_or_null("Illustration") as Sprite2D
+			if gill:
+				var ready_g := now >= float(gcds.get(gk, 0.0))
+				gill.modulate = Color.WHITE if ready_g else Color(0.65, 0.65, 0.65, 0.55)
+
 	# Sincronizar fogueiras livres posicionadas e estações dinâmicas
 	_sync_dynamic_objects(survival)
 
@@ -1208,11 +1221,13 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 	for fk: String in survival.state.campfires:
 		if not visuals.has(fk): continue
 		var lit: bool = survival.campfire_lit(fk)
+		var cf_data: Dictionary = survival.state.campfires[fk]
 		var ill := visuals[fk].get_node("Illustration") as Sprite2D
 		var f_key := "campfire_lit" if lit else "campfire_unlit"
 		var f_h := 56.0 if lit else 42.0
 		if ill.texture != art.textures[f_key] or not is_equal_approx(ill.scale.y * ill.texture.get_height(), f_h):
 			art.paint(ill, f_key, f_h)
+		ill.flip_h = bool(cf_data.get("flip_h", false))
 		if lit:
 			var ph := now * 11.0 + float(fk.hash() % 11)
 			ill.modulate = Color(1.0 + 0.04 * sin(ph), 1.0 + 0.02 * cos(ph * 1.3), 1.0)
@@ -1266,6 +1281,9 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 		if not dyn_camp_nodes.has(fk):
 			var lit_now: bool = survival.campfire_lit(fk)
 			var node := place("campfire_lit" if lit_now else "campfire_unlit", pos, 56.0 if lit_now else 42.0, 14.0, fk)
+			var c_ill := node.get_node_or_null("Illustration") as Sprite2D
+			if c_ill:
+				c_ill.flip_h = bool(cf.get("flip_h", false))
 			dyn_camp_nodes[fk] = node
 			visuals[fk] = node
 			anchors[fk] = pos + Vector2(0, 14)

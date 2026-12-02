@@ -2,7 +2,8 @@ extends RefCounted
 
 const Weather = preload("res://systems/weather.gd")
 const SLOT_COUNT := 3
-const V16_NEW_KEYS := ["cook_xp", "cooked_dishes", "visited_zones", "village_visited", "breu_protected_fire", "special_crafted", "buffs", "quests_completed", "active_quest", "achievements", "rested_until", "table_feast", "village_trust", "daily_order_done_day"]
+const V16_NEW_KEYS := ["cook_xp", "cooked_dishes", "visited_zones", "village_visited", "breu_protected_fire", "special_crafted", "buffs", "quests_completed", "active_quest", "achievements", "rested_until", "table_feast", "village_trust", "daily_order_done_day", "usable_bar", "active_usable"]
+const V16_OPTIONAL_KEYS := ["usable_bar", "active_usable"]
 static var active_slot := 0
 
 static func slot_path(slot: int = -1) -> String:
@@ -15,7 +16,7 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 	var ver := int(s.get("version", -1))
 	if not (ver in [15, 16]): return false
 	for k: String in defaults:
-		if ver == 15 and k in V16_NEW_KEYS:
+		if (ver == 15 and k in V16_NEW_KEYS) or (k in V16_OPTIONAL_KEYS):
 			if s.has(k) and typeof(s[k]) != typeof(defaults[k]):
 				return false
 			continue
@@ -158,6 +159,12 @@ static func write(survival: RefCounted, slot: int = -1) -> bool:
 		if int(peer_id) != 1:
 			sel_map.erase(peer_id)
 	saved.selected_slot = sel_map
+	for uk: String in ["usable_bar", "active_usable"]:
+		var umap: Dictionary = saved.get(uk, {})
+		for peer_id: Variant in umap.keys():
+			if int(peer_id) != 1:
+				umap.erase(peer_id)
+		saved[uk] = umap
 	var hand_item: String = str(survival.hands.get(1, ""))
 	if hand_item != "" and (int(survival.inventory_count(1)) == 0 or int(survival.inventory_total(1, hand_item)) == 0):
 		saved.storage.append(hand_item)
