@@ -276,12 +276,170 @@ const COMPENDIUM := {
 	"Onça-pintada": ["Predador topo da floresta", "Foge do clarão das fogueiras. Crianças devem correr para o abrigo!"]
 }
 
+const COOK_XP_LEVELS := [0, 3, 8, 15, 25]
+
+const MEAL_BUFF_SPECS := {
+	"vigor": {
+		"name": "Vigor da Mata",
+		"duration": 120.0,
+		"special_duration": 150.0,
+		"desc": "-30% gasto de vigor · +35% recuperação",
+		"items": ["Pamonha", "Curau de milho", "Canjica", "Bolo de fubá", "Elixir de guaraná", "Tigela de açaí", "Pé de moleque", "Doce de abóbora", "Creme de cupuaçu"]
+	},
+	"fortitude": {
+		"name": "Corpo Forte",
+		"duration": 140.0,
+		"special_duration": 180.0,
+		"desc": "-40% queda de nutrição · regenera saúde",
+		"items": ["Feijoada", "Feijão tropeiro", "Arroz carreteiro", "Galinhada", "Baião de dois", "Vaca atolada", "Tutu de feijão", "Escondidinho de carne-seca", "Pirarucu na brasa", "Peixe moqueado", "Carne assada"]
+	},
+	"agility": {
+		"name": "Agilidade Ribeirinha",
+		"duration": 120.0,
+		"special_duration": 150.0,
+		"desc": "+14% velocidade · -35% sede",
+		"items": ["Moqueca de peixe", "Tacacá", "Caldeirada de tambaqui", "Acarajé", "Tapioca", "Cuscuz nordestino", "Pão de queijo", "Cocada", "Beiju de folha"]
+	}
+}
+
+const QUESTS := [
+	{
+		"id": "q_book", "track": "main", "npc": "",
+		"title": "O Livro Esquecido",
+		"desc": "Entre na antiga casa em ruínas e recupere o Livro da Floresta sobre a mesa.",
+		"icon": "home_diary", "goal_target": "forest_book",
+		"reward_items": {},
+		"reward_xp": {"lore_xp": 4},
+		"reward_label": "+4 Saberes iniciais no Livro"
+	},
+	{
+		"id": "q_first_fire", "track": "main", "npc": "",
+		"title": "Fogueira na Clareira",
+		"desc": "Recolha 2× Lenha, pressione [B] e posicione sua própria fogueira em um ponto seco.",
+		"icon": "campfire_lit", "goal_target": "wood_clareira",
+		"reward_items": {"Resina de breu": 2},
+		"reward_xp": {"lore_xp": 2},
+		"reward_label": "+2× Resina de breu, +2 Saberes"
+	},
+	{
+		"id": "q_first_meal", "track": "main", "npc": "",
+		"title": "Sabor da Brasa",
+		"desc": "Asse Castanha, Macaxeira ou Peixe na fogueira — ou prepare uma receita tradicional.",
+		"icon": "tacaca_bowl", "goal_target": "castanhal",
+		"reward_items": {"Açaí": 2, "Mel": 1},
+		"reward_xp": {"cook_xp": 2},
+		"reward_label": "+2× Açaí, +1× Mel, +2 XP Culinária"
+	},
+	{
+		"id": "q_first_tool", "track": "main", "npc": "",
+		"title": "Mãos de Sobrevivente",
+		"desc": "Reúna materiais na mata e construa sua primeira ferramenta no Tronco de Criação.",
+		"icon": "craft_stump", "goal_target": "craft_bench",
+		"reward_items": {"Material de abrigo": 2},
+		"reward_xp": {"lore_xp": 2},
+		"reward_label": "+2× Material de abrigo, +2 Saberes"
+	},
+	{
+		"id": "q_village_visit", "track": "main", "npc": "",
+		"title": "A Aldeia na Mata",
+		"desc": "Siga a trilha leste até a aldeia indígena e converse com Pajé Raoni ou os moradores.",
+		"icon": "village_hut", "goal_target": "healer",
+		"reward_items": {"Ervas de cura": 2, "Argila": 2},
+		"reward_xp": {"lore_xp": 3},
+		"reward_label": "+2× Ervas de cura, +2× Argila, +3 Saberes"
+	},
+	{
+		"id": "q_varzea_expedition", "track": "main", "npc": "",
+		"title": "Rumo à Várzea",
+		"desc": "Cruze a trilha leste até a borda do mapa para alcançar a Várzea dos Cultivos & Engenho.",
+		"icon": "corn", "goal_target": "mata_to_varzea",
+		"reward_items": {"Milho verde": 2, "Mandioca": 2},
+		"reward_xp": {"cook_xp": 2, "lore_xp": 2},
+		"reward_label": "+2× Milho verde, +2× Mandioca, +2 XP Culinária"
+	},
+	{
+		"id": "q_costa_expedition", "track": "main", "npc": "",
+		"title": "Brisa dos Coqueirais",
+		"desc": "Atravesse a Várzea até a trilha leste para descobrir a Foz dos Coqueirais & Dendê.",
+		"icon": "coconut_palm", "goal_target": "varzea_to_costa",
+		"reward_items": {"Coco": 2, "Sal": 2},
+		"reward_xp": {"cook_xp": 3, "lore_xp": 3},
+		"reward_label": "+2× Coco, +2× Sal, +3 XP Culinária"
+	},
+	{
+		"id": "q_restored_home", "track": "main", "npc": "",
+		"title": "Lar Restaurado da Floresta",
+		"desc": "Reforme lentamente a antiga casa na bancada externa até o estágio 5 (Lar Restaurado).",
+		"icon": "cabin_restored", "goal_target": "shelter_work",
+		"reward_items": {"Antídoto da floresta": 2, "Elixir de guaraná": 2},
+		"reward_xp": {"lore_xp": 5, "cook_xp": 4},
+		"reward_label": "+2× Antídoto, +2× Elixir de guaraná, +5 Saberes"
+	},
+	{
+		"id": "q_raoni_herbs", "track": "village", "npc": "Pajé Raoni",
+		"title": "Raoni · Ervas da Cura",
+		"desc": "Entregue 2 ervas medicinais (Copaíba, Andiroba, Jambu ou Pariri) ao Pajé Raoni na aldeia.",
+		"icon": "healer", "goal_target": "healer",
+		"reward_items": {"Antídoto da floresta": 1, "Copaíba": 2},
+		"reward_xp": {"lore_xp": 4},
+		"reward_label": "+1× Antídoto da floresta, +2× Copaíba, +4 Saberes"
+	},
+	{
+		"id": "q_yara_culinary", "track": "village", "npc": "Anciã Yara",
+		"title": "Yara · Memória do Sabor",
+		"desc": "Prepare ao menos 3 pratos ou receitas diferentes na fogueira ou estações culinárias.",
+		"icon": "feijoada_bowl", "goal_target": "elder",
+		"reward_items": {"Açúcar": 3, "Canela": 2},
+		"reward_xp": {"cook_xp": 4},
+		"reward_label": "+3× Açúcar, +2× Canela, +4 XP Culinária"
+	},
+	{
+		"id": "q_caua_hunt", "track": "village", "npc": "Caçador Cauã",
+		"title": "Cauã · Trilha do Caçador",
+		"desc": "Construa seu Arco indígena e atinja Nível 2 em Caça ou em Pesca.",
+		"icon": "hunting_bow", "goal_target": "hunter_npc",
+		"reward_items": {"Carne de caça": 2, "Tambaqui": 2},
+		"reward_xp": {"hunt_xp": 3},
+		"reward_label": "+2× Carne de caça, +2× Tambaqui, +3 XP Caça"
+	},
+	{
+		"id": "q_iuri_craft", "track": "village", "npc": "Artesão Iuri",
+		"title": "Iuri · Oficina da Floresta",
+		"desc": "Produza 3 utensílios artesanais na Bancada e construa 2 estações culinárias na Várzea.",
+		"icon": "clay_oven", "goal_target": "craftsman",
+		"reward_items": {"Material de abrigo": 4, "Lenha": 4},
+		"reward_xp": {"cook_xp": 3, "lore_xp": 2},
+		"reward_label": "+4× Material de abrigo, +4× Lenha, +3 XP Culinária"
+	}
+]
+
+const ACHIEVEMENTS := [
+	{"id": "ach_book", "title": "Guardião das Folhas", "desc": "Encontrou o antigo Livro da Floresta na casa abandonada.", "category": "Jornada", "icon": "home_diary"},
+	{"id": "ach_fire_rain", "title": "Fogo à Prova de Chuva", "desc": "Protegeu uma fogueira com Resina de breu-branco.", "category": "Sobrevivência", "icon": "breu_resin"},
+	{"id": "ach_first_dish", "title": "Primeira Brasa", "desc": "Preparou seu primeiro alimento ou prato típico.", "category": "Culinária", "icon": "tacaca_bowl"},
+	{"id": "ach_chef_5", "title": "Cozinheiro da Mata", "desc": "Preparou 5 receitas diferentes da cozinha amazônica e brasileira.", "category": "Culinária", "icon": "moquem_fish"},
+	{"id": "ach_chef_12", "title": "Mestre dos Sabores", "desc": "Preparou 12 receitas diferentes ao longo da jornada.", "category": "Culinária", "icon": "feijoada_bowl"},
+	{"id": "ach_builder_3", "title": "Mestre do Engenho", "desc": "Instalou 3 estações culinárias nos marcos integrados.", "category": "Construção", "icon": "fogao_lenha_ext"},
+	{"id": "ach_utensils_5", "title": "Artesão Completo", "desc": "Produziu 5 utensílios tradicionais na Bancada.", "category": "Construção", "icon": "batedor_manteiga"},
+	{"id": "ach_shelter_3", "title": "Teto Firme", "desc": "Restaurou a casa abandonada até o estágio Paredes Rebocadas.", "category": "Abrigo", "icon": "cabin_stage_3"},
+	{"id": "ach_shelter_5", "title": "Lar da Floresta", "desc": "Concluiu todos os 5 estágios da reforma da casa.", "category": "Abrigo", "icon": "cabin_restored"},
+	{"id": "ach_zones_all", "title": "Caminhante das 3 Zonas", "desc": "Explorou a Clareira, a Várzea e a Foz dos Coqueirais.", "category": "Exploração", "icon": "coconut_palm"},
+	{"id": "ach_pirarucu", "title": "Gigante do Igarapé", "desc": "Catalogou e pescou ou cozinhou o lendário Pirarucu.", "category": "Exploração", "icon": "fishing_rod"},
+	{"id": "ach_special_dish", "title": "Toque de Ouro ★", "desc": "Finalizou uma receita ou pesca no ponto Especial ★.", "category": "Maestria", "icon": "caldeirada_bowl"},
+	{"id": "ach_healer_friend", "title": "Amigo do Pajé", "desc": "Ajudou e foi tratado pelo Pajé Raoni ao menos 3 vezes.", "category": "Aldeia", "icon": "healer_portrait"},
+	{"id": "ach_compendium_15", "title": "Etnobotânico", "desc": "Registrou 15 saberes naturais no Livro da Floresta.", "category": "Saberes", "icon": "acai_bunch"},
+	{"id": "ach_elder", "title": "Ancião da Amazônia", "desc": "Alcançou a fase final do ciclo de vida como Ancião.", "category": "Ciclo de Vida", "icon": "elder_portrait"},
+	{"id": "ach_all_tools", "title": "Sobrevivente Equipado", "desc": "Construiu todas as ferramentas de sobrevivência no Tronco.", "category": "Sobrevivência", "icon": "hunting_bow"}
+]
+
 const COMPOST_TIME := 8.0
 var recipes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/recipes.json"))
 var culinary: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/culinary.json"))
 var state: Dictionary
 var hands: Dictionary = {}
 var participants := 1
+var pending_toasts: Array = []
+var _evaluating_progression := false
 
 func _default_placed_stations() -> Dictionary:
 	return {}
@@ -309,7 +467,7 @@ func _empty_inventory() -> Array:
 
 func _init() -> void:
 	state = {
-		"version": 15,
+		"version": 16,
 		"avatar": 0,
 		"playtime": 0.0,
 		"inventories": {1: _empty_inventory()},
@@ -332,9 +490,21 @@ func _init() -> void:
 		"age_stage": 0,
 		"hunt_xp": 0,
 		"fish_xp": 0,
+		"cook_xp": 0,
 		"lore_xp": 0,
 		"shaman_heals": 0,
 		"cooked_meals": 0,
+		"cooked_dishes": [],
+		"visited_zones": ["mata"],
+		"village_visited": false,
+		"breu_protected_fire": false,
+		"special_crafted": false,
+		"buffs": {},
+		"quests_completed": [],
+		"active_quest": "q_book",
+		"achievements": [],
+		"rested_until": 0.0,
+		"table_feast": {},
 		"water": 0,
 		"plots": [],
 		"groves": {},
@@ -684,6 +854,7 @@ func craft_utensil(id: int, utensil_id: String) -> Dictionary:
 	arr.append(utensil_id)
 	state.crafted_utensils = arr
 	discover(str(target_def.name))
+	evaluate_progression(id)
 	return {"ok": true, "msg": "Utensílio artesanal criado: %s!" % str(target_def.name)}
 
 func culinary_dish_stats(item_name: String) -> Dictionary:
@@ -738,6 +909,288 @@ func fish_level() -> int:
 	if xp >= 6: return 2
 	return 1
 
+func cook_level() -> int:
+	var xp := int(state.get("cook_xp", 0))
+	for i in range(COOK_XP_LEVELS.size() - 1, -1, -1):
+		if xp >= COOK_XP_LEVELS[i]:
+			return i + 1
+	return 1
+
+func cook_speed_mult() -> float:
+	return maxf(0.65, 1.0 - 0.08 * float(cook_level() - 1))
+
+func meal_buff_for(item_name: String) -> Dictionary:
+	for kind: String in MEAL_BUFF_SPECS:
+		var spec: Dictionary = MEAL_BUFF_SPECS[kind]
+		if item_name in spec.get("items", []):
+			return {
+				"kind": kind,
+				"name": str(spec.name),
+				"desc": str(spec.desc),
+				"duration": float(spec.duration),
+				"special_duration": float(spec.special_duration)
+			}
+	return {}
+
+func active_buff(id: int) -> Dictionary:
+	var buffs: Dictionary = state.get("buffs", {})
+	var b: Dictionary = buffs.get(id, buffs.get(str(id), {}))
+	if b.is_empty():
+		return {}
+	if state.time >= float(b.get("until", 0.0)):
+		return {}
+	return b
+
+func move_speed_mult(id: int) -> float:
+	if str(active_buff(id).get("kind", "")) == "agility":
+		return 1.14
+	return 1.0
+
+func is_rested() -> bool:
+	return state.time < float(state.get("rested_until", 0.0))
+
+func rested_remaining() -> float:
+	return maxf(0.0, float(state.get("rested_until", 0.0)) - state.time)
+
+func _grant_meal_buff(id: int, item_name: String, is_special: bool, dur_mult: float = 1.0) -> Dictionary:
+	var spec := meal_buff_for(item_name)
+	if spec.is_empty():
+		return {}
+	var dur := (float(spec.special_duration) if is_special else float(spec.duration)) * dur_mult
+	var buffs: Dictionary = state.get("buffs", {})
+	var entry := {
+		"kind": str(spec.kind),
+		"name": str(spec.name),
+		"desc": str(spec.desc),
+		"until": state.time + dur
+	}
+	buffs[id] = entry
+	state.buffs = buffs
+	return entry
+
+func seasonal_ecology_note() -> String:
+	if Weather.season_index(state.time) == 0:
+		return "Cheia: ervas brotam +35% mais rápido · pesca +20% ágil · peçonhentos ativos"
+	return "Vazante: frutos/castanhas +35% mais rápido com safra extra · mata mais calma"
+
+func mark_zone_visited(zone_name: String, id: int = 1) -> void:
+	if not (zone_name in ["mata", "varzea", "costa"]):
+		return
+	var vz: Array = state.get("visited_zones", ["mata"])
+	if not vz.has(zone_name):
+		vz.append(zone_name)
+		state.visited_zones = vz
+		evaluate_progression(id)
+
+func quest_def(qid: String) -> Dictionary:
+	for q: Dictionary in QUESTS:
+		if str(q.id) == qid:
+			return q
+	return {}
+
+func quest_progress(qid: String) -> Dictionary:
+	var done_list: Array = state.get("quests_completed", [])
+	var cur := 0
+	var mx := 1
+	var met := false
+	match qid:
+		"q_book":
+			met = bool(state.get("book_found", false))
+			cur = 1 if met else 0
+		"q_first_fire":
+			met = not state.campfires.is_empty()
+			cur = 1 if met else 0
+		"q_first_meal":
+			met = int(state.get("cooked_meals", 0)) >= 1 or not state.get("cooked_dishes", []).is_empty()
+			cur = 1 if met else 0
+		"q_first_tool":
+			cur = maxi(0, state.get("unlocked_tools", [0]).size() - 1)
+			mx = 1
+			met = cur >= 1
+		"q_village_visit":
+			met = bool(state.get("village_visited", false))
+			cur = 1 if met else 0
+		"q_varzea_expedition":
+			met = "varzea" in state.get("visited_zones", [])
+			cur = 1 if met else 0
+		"q_costa_expedition":
+			met = "costa" in state.get("visited_zones", [])
+			cur = 1 if met else 0
+		"q_restored_home":
+			mx = 5
+			cur = clampi(int(state.get("shelter_stage", 0)), 0, 5)
+			met = cur >= 5
+		"q_raoni_herbs":
+			mx = 2
+			cur = clampi(int(state.get("shaman_heals", 0)), 0, 2)
+			met = cur >= 2
+		"q_yara_culinary":
+			mx = 3
+			cur = clampi(state.get("cooked_dishes", []).size(), 0, 3)
+			met = cur >= 3
+		"q_caua_hunt":
+			mx = 2
+			cur = (1 if has_tool(4) else 0) + (1 if (hunt_level() >= 2 or fish_level() >= 2) else 0)
+			met = cur >= 2
+		"q_iuri_craft":
+			mx = 5
+			var uc := mini(3, state.get("crafted_utensils", []).size())
+			var sc := mini(2, state.get("placed_stations", {}).size())
+			cur = uc + sc
+			met = uc >= 3 and sc >= 2
+	return {"cur": cur, "max": mx, "done": done_list.has(qid) or met}
+
+func current_active_quest() -> Dictionary:
+	var aq := str(state.get("active_quest", ""))
+	var done_list: Array = state.get("quests_completed", [])
+	if aq != "" and not done_list.has(aq):
+		var qd := quest_def(aq)
+		if not qd.is_empty():
+			return qd
+	for q: Dictionary in QUESTS:
+		if str(q.track) == "main" and not done_list.has(str(q.id)):
+			return q
+	for q: Dictionary in QUESTS:
+		if not done_list.has(str(q.id)):
+			return q
+	return {}
+
+func set_active_quest(qid: String) -> void:
+	if not quest_def(qid).is_empty():
+		state["active_quest"] = qid
+
+func achievement_def(aid: String) -> Dictionary:
+	for a: Dictionary in ACHIEVEMENTS:
+		if str(a.id) == aid:
+			return a
+	return {}
+
+func achievement_progress(aid: String) -> Dictionary:
+	var unlocked: Array = state.get("achievements", [])
+	var cur := 0
+	var mx := 1
+	var met := false
+	match aid:
+		"ach_book":
+			met = bool(state.get("book_found", false))
+			cur = 1 if met else 0
+		"ach_fire_rain":
+			met = bool(state.get("breu_protected_fire", false))
+			cur = 1 if met else 0
+		"ach_first_dish":
+			met = int(state.get("cooked_meals", 0)) >= 1 or not state.get("cooked_dishes", []).is_empty()
+			cur = 1 if met else 0
+		"ach_chef_5":
+			mx = 5
+			cur = mini(5, state.get("cooked_dishes", []).size())
+			met = cur >= 5
+		"ach_chef_12":
+			mx = 12
+			cur = mini(12, state.get("cooked_dishes", []).size())
+			met = cur >= 12
+		"ach_builder_3":
+			mx = 3
+			cur = mini(3, state.get("placed_stations", {}).size())
+			met = cur >= 3
+		"ach_utensils_5":
+			mx = 5
+			cur = mini(5, state.get("crafted_utensils", []).size())
+			met = cur >= 5
+		"ach_shelter_3":
+			mx = 3
+			cur = mini(3, int(state.get("shelter_stage", 0)))
+			met = cur >= 3
+		"ach_shelter_5":
+			mx = 5
+			cur = mini(5, int(state.get("shelter_stage", 0)))
+			met = cur >= 5
+		"ach_zones_all":
+			mx = 3
+			var vz: Array = state.get("visited_zones", ["mata"])
+			cur = (1 if vz.has("mata") else 0) + (1 if vz.has("varzea") else 0) + (1 if vz.has("costa") else 0)
+			met = cur >= 3
+		"ach_pirarucu":
+			met = state.book.has("Pirarucu") or ("Pirarucu na brasa" in state.get("cooked_dishes", []))
+			cur = 1 if met else 0
+		"ach_special_dish":
+			met = bool(state.get("special_crafted", false))
+			cur = 1 if met else 0
+		"ach_healer_friend":
+			mx = 3
+			cur = mini(3, int(state.get("shaman_heals", 0)))
+			met = cur >= 3
+		"ach_compendium_15":
+			mx = 15
+			cur = mini(15, state.book.size())
+			met = cur >= 15
+		"ach_elder":
+			mx = 3
+			cur = mini(3, life_stage())
+			met = cur >= 3
+		"ach_all_tools":
+			mx = TOOL_NAMES.size()
+			cur = mini(mx, state.get("unlocked_tools", [0]).size())
+			met = cur >= mx
+	return {"cur": cur, "max": mx, "done": unlocked.has(aid) or met}
+
+func evaluate_progression(id: int = 1) -> Array:
+	if _evaluating_progression:
+		return []
+	_evaluating_progression = true
+	var newly: Array = []
+	var done_q: Array = state.get("quests_completed", [])
+	for q: Dictionary in QUESTS:
+		var qid := str(q.id)
+		if done_q.has(qid):
+			continue
+		var qp := quest_progress(qid)
+		if bool(qp.get("done", false)):
+			done_q.append(qid)
+			state.quests_completed = done_q
+			var r_items: Dictionary = q.get("reward_items", {})
+			for ritem: String in r_items:
+				var rqty := int(r_items[ritem])
+				if rqty > 0:
+					add_item(id, ritem, false, false, rqty)
+			var r_xp: Dictionary = q.get("reward_xp", {})
+			for xp_k: String in r_xp:
+				state[xp_k] = int(state.get(xp_k, 0)) + int(r_xp[xp_k])
+			var toast_q := {
+				"kind": "quest",
+				"id": qid,
+				"title": str(q.title),
+				"subtitle": str(q.get("reward_label", "")),
+				"icon": str(q.get("icon", "home_diary"))
+			}
+			pending_toasts.append(toast_q)
+			newly.append(toast_q)
+
+	var done_a: Array = state.get("achievements", [])
+	for a: Dictionary in ACHIEVEMENTS:
+		var aid := str(a.id)
+		if done_a.has(aid):
+			continue
+		var ap := achievement_progress(aid)
+		if bool(ap.get("done", false)):
+			done_a.append(aid)
+			state.achievements = done_a
+			var toast_a := {
+				"kind": "achievement",
+				"id": aid,
+				"title": str(a.title),
+				"subtitle": str(a.desc),
+				"icon": str(a.get("icon", "tacaca_bowl"))
+			}
+			pending_toasts.append(toast_a)
+			newly.append(toast_a)
+
+	var nxt := current_active_quest()
+	state["active_quest"] = str(nxt.get("id", ""))
+	_evaluating_progression = false
+	if not newly.is_empty():
+		_check_growth_milestone()
+	return newly
+
 func water_capacity() -> int:
 	if not has_tool(1):
 		return 0
@@ -763,6 +1216,7 @@ func discover(entry: String) -> void:
 		state.book.append(entry)
 		state.lore_xp = int(state.get("lore_xp", 0)) + 2
 		_check_growth_milestone()
+		evaluate_progression(1)
 
 func _check_growth_milestone() -> int:
 	var day := Weather.day_index(state.time)
@@ -782,6 +1236,7 @@ func _check_growth_milestone() -> int:
 			var v: Dictionary = state.vitals[pid]
 			v.hp = float(max_hp())
 			v.stamina = float(max_stamina())
+		evaluate_progression(1)
 	return target_stage
 
 func campfire_lit(fire_key: String = "campfire") -> bool:
@@ -843,6 +1298,27 @@ func trigger_faint(id: int, by_poison: bool = false, by_hunger: bool = false) ->
 		return "Você desmaiou pelo veneno e foi socorrido pelo Pajé ao amanhecer."
 	return "Exausto e ferido, você despertou no abrigo ao amanhecer."
 
+func _apply_meal_nutrition(id: int, item_name: String, is_sp: bool, buff_dur_mult: float = 1.0) -> Dictionary:
+	var v := ensure_peer(id)
+	var mult := 1.25 if is_sp else 1.0
+	if life_stage() == 3:
+		mult *= 1.2
+	var dish_st := culinary_dish_stats(item_name)
+	if not dish_st.is_empty():
+		v.hunger = minf(100.0, float(v.hunger) + float(dish_st.get("hunger", 35)) * mult)
+		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(dish_st.get("stamina", 24)) * mult)
+		v.hp = minf(float(max_hp()), float(v.hp) + float(dish_st.get("hp", 12)) * mult)
+		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + float(dish_st.get("thirst", 8)))
+		return _grant_meal_buff(id, item_name, is_sp, buff_dur_mult)
+	if MEAL_VALUES.has(item_name):
+		var vals: Array = MEAL_VALUES[item_name]
+		v.hunger = minf(100.0, float(v.hunger) + float(vals[0]) * mult)
+		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(vals[1]) * mult)
+		v.hp = minf(float(max_hp()), float(v.hp) + float(vals[2]) * mult)
+		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + (35.0 if ("Elixir" in item_name or "Tacacá" in item_name or "Caldeirada" in item_name or "Creme" in item_name) else 15.0))
+		return _grant_meal_buff(id, item_name, is_sp, buff_dur_mult)
+	return {}
+
 func consume_hand(id: int) -> String:
 	var hand: String = hands.get(id, "")
 	var dish_st := culinary_dish_stats(hand)
@@ -872,23 +1348,14 @@ func consume_hand(id: int) -> String:
 		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 28.0)
 		take_active_item(id)
 		return "Você usou %s · saúde e vigor restaurados!" % hand.to_lower()
-	if not dish_st.is_empty():
-		v.hunger = minf(100.0, float(v.hunger) + float(dish_st.get("hunger", 35)) * mult)
-		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(dish_st.get("stamina", 24)) * mult)
-		v.hp = minf(float(max_hp()), float(v.hp) + float(dish_st.get("hp", 12)) * mult)
-		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + float(dish_st.get("thirst", 8)))
+	if not dish_st.is_empty() or MEAL_VALUES.has(hand):
+		var granted := _apply_meal_nutrition(id, hand, is_sp, 1.0)
 		take_active_item(id)
 		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
+		evaluate_progression(id)
+		if not granted.is_empty():
+			return "Você comeu %s · nutrição restaurada e efeito ativo: %s!" % [hand, str(granted.name)]
 		return "Você comeu %s · nutrição e vigor restaurados!" % hand
-	if MEAL_VALUES.has(hand):
-		var vals: Array = MEAL_VALUES[hand]
-		v.hunger = minf(100.0, float(v.hunger) + float(vals[0]) * mult)
-		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(vals[1]) * mult)
-		v.hp = minf(float(max_hp()), float(v.hp) + float(vals[2]) * mult)
-		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + (35.0 if ("Elixir" in hand or "Tacacá" in hand or "Caldeirada" in hand or "Creme" in hand) else 15.0))
-		take_active_item(id)
-		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
-		return "Você comeu %s · nutrição e forças renovadas!" % hand
 	if RAW_FOODS.has(hand):
 		var rvals: Array = RAW_FOODS[hand]
 		v.hunger = minf(100.0, float(v.hunger) + float(rvals[0]))
@@ -922,7 +1389,8 @@ func drink_from_gourd(id: int) -> String:
 
 func spend_stamina(id: int, cost: float) -> void:
 	var v := ensure_peer(id)
-	v.stamina = maxf(0.0, float(v.stamina) - cost)
+	var mult := 0.70 if str(active_buff(id).get("kind", "")) == "vigor" else 1.0
+	v.stamina = maxf(0.0, float(v.stamina) - cost * mult)
 
 func crop_season_ok(crop_idx: int, at_time: float = -1.0) -> bool:
 	var t: float = state.time if at_time < 0.0 else at_time
@@ -991,23 +1459,34 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true, sprint
 		if p.stage == 3 and state.time >= p.ready:
 			p.stage = 4
 
+	var buffs: Dictionary = state.get("buffs", {})
+	for bk: Variant in buffs.keys():
+		if state.time >= float(buffs[bk].get("until", 0.0)):
+			buffs.erase(bk)
+	state.buffs = buffs
+
 	var metab_dt := minf(delta, 45.0)
 	var hunger_rate := 0.12 if life_stage() == 0 else 0.15
 	for pid: Variant in state.vitals.keys():
 		var v: Dictionary = state.vitals[pid]
-		v.hunger = maxf(0.0, float(v.hunger) - metab_dt * hunger_rate)
-		v["thirst"] = maxf(12.0, float(v.get("thirst", 85.0)) - metab_dt * 0.16)
+		var b_kind := str(active_buff(int(pid)).get("kind", ""))
+		var h_mult := 0.60 if b_kind == "fortitude" else 1.0
+		var t_mult := 0.65 if b_kind == "agility" else 1.0
+		v.hunger = maxf(0.0, float(v.hunger) - metab_dt * hunger_rate * h_mult)
+		v["thirst"] = maxf(12.0, float(v.get("thirst", 85.0)) - metab_dt * 0.16 * t_mult)
 		var near_fire: bool = warm_peers.has(pid)
 		var is_sprinting: bool = sprinting_peers.has(pid) or sprinting_peers.has(int(pid))
 		if not is_sprinting:
-			var stam_regen := (5.5 if near_fire else 2.2) * (0.5 if float(v.wound) > 0.0 else 1.0)
+			var stam_regen := (5.5 if near_fire else 2.2) * (1.40 if near_fire else 1.0) * (0.5 if float(v.wound) > 0.0 else 1.0) * (1.35 if b_kind == "vigor" else 1.0) * (1.25 if is_rested() else 1.0)
 			v.stamina = minf(float(max_stamina()), float(v.stamina) + metab_dt * stam_regen)
 		if float(v.poison) > 0.0:
 			var pd := minf(float(v.poison), metab_dt * 1.2)
 			v.poison = maxf(0.0, float(v.poison) - pd)
 			v.hp = maxf(1.0, float(v.hp) - pd * 0.85)
 		if float(v.wound) > 0.0:
-			v.wound = maxf(0.0, float(v.wound) - metab_dt * 0.35)
+			v.wound = maxf(0.0, float(v.wound) - metab_dt * (0.8 if near_fire else 0.35))
+		if b_kind == "fortitude" and float(v.poison) <= 0.0 and float(v.hunger) > 0.0:
+			v.hp = minf(float(max_hp()), float(v.hp) + metab_dt * 0.8)
 		if float(v.hunger) <= 0.0:
 			v.hp = maxf(1.0, float(v.hp) - metab_dt * 0.6)
 			if allow_faint and float(v.hp) <= 1.0:
@@ -1119,6 +1598,7 @@ func _handle_craft_bench(id: int) -> String:
 				state.water = maxi(1, int(state.water))
 		state.tool_craft_stage = st + 1
 		state.tool_craft_progress = 0
+		evaluate_progression(id)
 		return "Ferramenta construída: %s!" % str(step_cfg.name)
 	state.tool_craft_progress = prog
 	return "Construindo %s (%d/%d recursos aplicados)." % [str(step_cfg.name), prog, needed]
@@ -1163,6 +1643,7 @@ func place_campfire(id: int, pos: Vector2) -> Dictionary:
 	}
 	if not raining:
 		state["first_fire_lit"] = true
+	evaluate_progression(id)
 	return {
 		"ok": true,
 		"key": key,
@@ -1202,6 +1683,7 @@ func place_station(id: int, station_type: String, pos: Vector2, spot_id: String 
 	}
 	state.placed_stations = pmap
 	discover(str(sdef.name))
+	evaluate_progression(id)
 	return {"ok": true, "key": key, "msg": "%s instalado no cenário!" % str(sdef.name)}
 
 func recipes_for_station(station_type: String) -> Array:
@@ -1277,7 +1759,7 @@ func start_station_recipe(id: int, station_key: String, recipe_id: String) -> Di
 
 	if not consume_ingredients(id, reqs):
 		return {"ok": false, "msg": "Não foi possível separar os ingredientes."}
-	var dur := float(rec.get("time", 4.5))
+	var dur := float(rec.get("time", 4.5)) * cook_speed_mult()
 	state.jobs[station_key] = {
 		"product": str(rec.out),
 		"qty": int(rec.get("qty", 1)),
@@ -1304,11 +1786,22 @@ func collect_station_job(id: int, target: String) -> String:
 	var prod := str(job.product)
 	var qty := maxi(1, int(job.get("qty", 1)))
 	var is_sp := bool(job.get("tended", false)) or bool(job.get("special_in", false)) or life_stage() == 3
+	if not is_sp and cook_level() > 1 and randf() < 0.12 * float(cook_level() - 1):
+		is_sp = true
+	if is_sp:
+		state["special_crafted"] = true
 	add_item(id, prod, is_sp, true, qty)
 	discover(prod)
-	if bool(job.get("is_dish", false)):
+	var is_dish := bool(job.get("is_dish", false))
+	state["cook_xp"] = int(state.get("cook_xp", 0)) + (2 if is_dish else 1) + (1 if is_rested() else 0)
+	if is_dish:
 		state["cooked_meals"] = int(state.get("cooked_meals", 0)) + 1
+		var cd: Array = state.get("cooked_dishes", [])
+		if not cd.has(prod):
+			cd.append(prod)
+			state.cooked_dishes = cd
 	state.jobs.erase(target)
+	evaluate_progression(id)
 	return ("%d× %s especial pronto! ★" % [qty, prod]) if is_sp else ("%d× %s pronto!" % [qty, prod] if qty > 1 else "%s pronto!" % prod)
 
 func apply_shelter_from_inventory(id: int, mat_name: String) -> String:
@@ -1327,6 +1820,7 @@ func apply_shelter_from_inventory(id: int, mat_name: String) -> String:
 		state.shelter_progress = 0
 		var prev_age := life_stage()
 		_check_growth_milestone()
+		evaluate_progression(id)
 		var age_note := (" · Você cresceu para %s!" % life_stage_name()) if life_stage() > prev_age else ""
 		return "Casa evoluída: %s!%s" % [SHELTER_STAGES[int(state.shelter_stage)], age_note]
 	return "Reforma da casa (%s): %d/%d pts." % [SHELTER_STAGES[st + 1], int(state.shelter_progress), needed]
@@ -1349,7 +1843,9 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 		cf.lit = true
 		cf.resin = true
 		state["first_fire_lit"] = true
+		state["breu_protected_fire"] = true
 		cf.fuel = minf(240.0, float(cf.fuel) + 110.0)
+		evaluate_progression(id)
 		return "Resina de breu acesa! Fogueira protegida contra a chuva."
 
 	# 3. Light or stoke with firewood
@@ -1361,12 +1857,13 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 		cf.lit = true
 		state["first_fire_lit"] = true
 		cf.fuel = minf(240.0, float(cf.fuel) + 95.0)
+		evaluate_progression(id)
 		return "Lenha adicionada à fogueira." if was_lit else "Fogueira acesa! Luz, calor e brasa prontos."
 
 	# 4. Cook campfire quick recipe when lit
 	if campfire_lit(fire_key) and recipes["campfire"].has(hand):
 		var rec: Array = recipes["campfire"][hand]
-		var prep := float(rec[1])
+		var prep := float(rec[1]) * cook_speed_mult()
 		state.jobs[fire_key] = {
 			"product": rec[0],
 			"qty": 1,
@@ -1399,6 +1896,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 				discover(entry)
 			var prev_age := life_stage()
 			_check_growth_milestone()
+			evaluate_progression(id)
 			if life_stage() > prev_age:
 				return "Você encontrou o Livro da Floresta e deu o primeiro passo para crescer (%s)!" % life_stage_name()
 			return "Você encontrou o Livro da Floresta! Saia para colher frutos, fazer sua fogueira e sobreviver."
@@ -1429,6 +1927,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			state.shelter_progress = 0
 			var prev_age := life_stage()
 			_check_growth_milestone()
+			evaluate_progression(id)
 			var age_note := (" · Você cresceu para %s!" % life_stage_name()) if life_stage() > prev_age else ""
 			return "Abrigo evoluído: %s!%s" % [SHELTER_STAGES[int(state.shelter_stage)], age_note]
 		return "Reforma do abrigo: %d/%d materiais aplicados." % [int(state.shelter_progress), needed]
@@ -1453,6 +1952,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 
 	# Indigenous Village — Pajé & Villagers
 	if target == "healer":
+		state["village_visited"] = true
 		var v := ensure_peer(id)
 		if hand in HERBS or hand == "Ervas de cura":
 			discover(hand)
@@ -1466,36 +1966,58 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			v.stamina = float(max_stamina())
 			_check_growth_milestone()
 			if had_affliction:
+				evaluate_progression(id)
 				return "Pajé Raoni · Com %s preparei a cura espiritual e física. Veneno e feridas cessaram!" % hand.to_lower()
 			add_item(id, "Antídoto da floresta", false, true)
 			discover("Antídoto da floresta")
+			evaluate_progression(id)
 			return "Pajé Raoni · Recebi sua %s e entreguei um Antídoto da Floresta para suas expedições!" % hand.to_lower()
+		evaluate_progression(id)
 		if float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp()):
 			v.poison = 0.0
 			v.wound = 0.0
 			v.hp = maxf(float(v.hp), float(max_hp()) * 0.85)
 			v.stamina = maxf(float(v.stamina), float(max_stamina()) * 0.65)
 			return "Pajé Raoni · Tratei suas aflições e restaurei suas forças. Quando puder, traga ervas da mata para a aldeia."
+		var qh := quest_progress("q_raoni_herbs")
+		if not bool(qh.done):
+			return "Pajé Raoni · Missão (Ervas da Cura %d/2): traga copaíba, andiroba, jambu ou pariri para prepararmos antídotos." % int(qh.cur)
 		return "Pajé Raoni · A floresta ensina quem sabe ouvir. Traga copaíba, andiroba, jambu ou pariri para prepararmos curas."
 
 	if target == "elder":
+		state["village_visited"] = true
+		evaluate_progression(id)
+		var qy := quest_progress("q_yara_culinary")
+		if not bool(qy.done):
+			return "Anciã Yara · Missão (Memória do Sabor %d/3): prepare 3 receitas diferentes na fogueira ou estações! Proteja o fogo com breu na Cheia." % int(qy.cur)
 		return "Anciã Yara · Na Cheia as chuvas apagam o fogo aberto: escolha onde acender sua fogueira [B], proteja com breu-branco e restaure a casa."
 
 	if target == "hunter_npc":
+		state["village_visited"] = true
+		evaluate_progression(id)
 		if not has_tool(4):
 			return "Caçador Cauã · Você ainda não tem um arco! Reúna madeira, fibra e resina de breu no Tronco de Criação do seu abrigo para construir seu Arco Indígena."
 		if life_stage() == 0 and int(state.get("hunt_xp", 0)) < 3:
 			return "Caçador Cauã · Enquanto criança, não enfrente a onça! Use a luz da fogueira e treine seu arco nas cutias e mutuns da mata."
+		var qc := quest_progress("q_caua_hunt")
+		if not bool(qc.done):
+			return "Caçador Cauã · Missão (Trilha do Caçador): seu nível de caça é %d · alcance Nv. 2 em Caça ou Pesca!" % hunt_level()
 		return "Caçador Cauã · Seu nível de caça é %d. Equipe o Arco [5] e dispare com firmeza para obter carne de caça." % hunt_level()
 
 	if target == "craftsman":
+		state["village_visited"] = true
 		var trades: Dictionary = VILLAGE_TRADES["craftsman"]
 		if trades.has(hand):
 			var reward: String = trades[hand]
 			take_active_item(id)
 			add_item(id, reward, false, true)
 			discover(reward)
+			evaluate_progression(id)
 			return "Artesão Iuri · Bela comida! Troquei seu preparo por %s." % reward.to_lower()
+		evaluate_progression(id)
+		var qi := quest_progress("q_iuri_craft")
+		if not bool(qi.done):
+			return "Artesão Iuri · Missão (Oficina %d/5): fabrique 3 utensílios na Bancada e erga 2 estações na Várzea! Também troco pratos por materiais." % int(qi.cur)
 		return "Artesão Iuri · Traga peixe moqueado, beiju, tigela de açaí ou castanha torrada para trocarmos por materiais de abrigo e resina."
 
 	# Water stream sources (igarapé e várzea)
@@ -1550,14 +2072,18 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			var caught := str(job.product)
 			var is_sp := bool(job.get("tended", false)) or caught == "Pirarucu"
 			if not has_space_for(id, caught, is_sp): return ""
+			if is_sp:
+				state["special_crafted"] = true
 			add_item(id, caught, is_sp, true)
 			discover(caught)
 			state.jobs.erase("pier")
-			state.fish_xp = int(state.get("fish_xp", 0)) + (3 if is_sp else 1)
+			state.fish_xp = int(state.get("fish_xp", 0)) + (3 if is_sp else 1) + (1 if is_rested() else 0)
 			spend_stamina(id, 6.0)
+			evaluate_progression(id)
 			return ("Captura amazônica ★: %s!" if is_sp else "Pescou %s no igarapé!") % caught
 		if not has_space_for(id, "Piranha"): return ""
-		var dur := maxf(2.0, 4.0 - 0.55 * float(fish_level() - 1))
+		var cheia_fast := 0.80 if Weather.season_index(state.time) == 0 else 1.0
+		var dur := maxf(1.8, (4.0 - 0.55 * float(fish_level() - 1)) * cheia_fast)
 		state.jobs["pier"] = {"product": _pick_fish(false), "ready": state.time + dur, "duration": dur, "tended": false}
 		return "Linha lançada no igarapé..."
 
@@ -1567,10 +2093,15 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		var fruit: String = GROVES[grove_root]
 		var sp_fruit := life_stage() == 3
 		if not has_space_for(id, fruit, sp_fruit) or state.time < float(state.groves.get(target, 0.0)): return ""
-		add_item(id, fruit, sp_fruit, true)
-		state.groves[target] = state.time + float(GROVE_INTERVAL[grove_root])
+		var is_vazante := Weather.season_index(state.time) == 1
+		var pick_qty := 2 if (is_vazante and (Weather.day_index(state.time) + inventory_count(id, fruit)) % 3 == 0) else 1
+		add_item(id, fruit, sp_fruit, true, pick_qty)
+		var g_iv := float(GROVE_INTERVAL[grove_root]) * (0.65 if is_vazante else 1.0)
+		state.groves[target] = state.time + g_iv
 		discover(fruit)
 		spend_stamina(id, 4.0)
+		if pick_qty > 1:
+			return "%s colhido na Safra da Vazante (×%d · +1 bônus!)." % [fruit, inventory_count(id, fruit)]
 		return "%s colhido na floresta (×%d)." % [fruit, inventory_count(id, fruit)]
 
 	# Firewood, shelter materials, and breu resin
@@ -1589,7 +2120,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		var sp_herb := life_stage() == 3
 		if not has_space_for(id, herb, sp_herb) or state.time < float(state.herbs.get(target, 0.0)): return ""
 		add_item(id, herb, sp_herb, true)
-		state.herbs[target] = state.time + HERB_INTERVAL
+		var h_iv := HERB_INTERVAL * (0.65 if Weather.season_index(state.time) == 0 else 1.0)
+		state.herbs[target] = state.time + h_iv
 		discover(herb)
 		return "%s colhida na mata (×%d)." % [herb, inventory_count(id, herb)]
 
@@ -1646,19 +2178,41 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return collect_station_job(id, target)
 		if not recipes[target].has(hand): return ""
 		var recipe: Array = recipes[target][hand]
-		var prep_time := float(recipe[1]) * (0.8 if int(state.get("shelter_stage", 0)) >= 3 else 1.0)
+		var prep_time := float(recipe[1]) * (0.8 if int(state.get("shelter_stage", 0)) >= 3 else 1.0) * cook_speed_mult()
 		state.jobs[target] = {
 			"product": recipe[0],
 			"ready": state.time + prep_time,
 			"duration": prep_time,
 			"tended": false,
-			"special_in": bool(state.special_hands.get(id, false))
+			"special_in": bool(state.special_hands.get(id, false)),
+			"is_dish": target in ["stove", "oven"]
 		}
 		take_active_item(id)
 		return "Preparo artesanal iniciado."
 
 	match target:
 		"table":
+			var feast: Dictionary = state.get("table_feast", {})
+			var is_cooked := (not culinary_dish_stats(hand).is_empty()) or MEAL_VALUES.has(hand)
+			if int(feast.get("servings", 0)) <= 0 and is_cooked:
+				var is_sp := bool(state.special_hands.get(id, false))
+				take_active_item(id)
+				state["table_feast"] = {"item": hand, "servings": 3, "special": is_sp}
+				return "Você serviu %s na mesa da casa (3 porções compartilháveis)!" % hand
+			if int(feast.get("servings", 0)) > 0:
+				var f_item := str(feast.get("item", ""))
+				var f_sp := bool(feast.get("special", false))
+				var left := int(feast.get("servings", 1)) - 1
+				if left <= 0:
+					state["table_feast"] = {}
+				else:
+					feast["servings"] = left
+					state["table_feast"] = feast
+				var granted := _apply_meal_nutrition(id, f_item, f_sp, 1.25)
+				state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
+				evaluate_progression(id)
+				var b_note := (" · %s (+25%% duração)" % str(granted.name)) if not granted.is_empty() else ""
+				return "Refeição na mesa: %s%s · %s" % [f_item, b_note, ("%d porções restantes" % left) if left > 0 else "última porção!"]
 			if not hand.is_empty():
 				return consume_hand(id)
 		"bed":
@@ -1674,11 +2228,15 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			v.hp = maxf(float(v.hp), float(max_hp()) * rest_ratio)
 			v.stamina = float(max_stamina()) * rest_ratio
 			v.wound = maxf(0.0, float(v.wound) - 20.0)
+			var rested_note := ""
+			if shelter >= 1:
+				state["rested_until"] = state.time + (90.0 + 30.0 * float(shelter))
+				rested_note = " · Descansado (+25% vigor e +XP)!"
 			var prev_age := life_stage()
 			_check_growth_milestone()
 			if life_stage() > prev_age:
-				return "Novo amanhecer na Amazônia · Você amadureceu para a fase %s!" % life_stage_name()
-			return "Bom dia! Você descansou na rede até o amanhecer."
+				return "Novo amanhecer na Amazônia · Você amadureceu para a fase %s!%s" % [life_stage_name(), rested_note]
+			return "Bom dia! Você descansou na rede até o amanhecer." + rested_note
 	return ""
 
 func required_tool(target: String) -> int:
@@ -1751,9 +2309,12 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 	if target == "stove" and not station_built(target):
 		return "Restaure a casa até Nível 2 (%s) para usar o fogão interno" % SHELTER_STAGES[2]
 	if target == "table":
-		if hand.is_empty(): return "Traga um alimento ou remédio para consumir (ou pressione R)"
+		var feast: Dictionary = state.get("table_feast", {})
+		if int(feast.get("servings", 0)) > 0:
+			return ""
+		if hand.is_empty(): return "Traga um prato cozido para servir na mesa (3 porções) ou pressione R"
 		if not MEAL_VALUES.has(hand) and not RAW_FOODS.has(hand) and not REMEDIES.has(hand) and culinary_dish_stats(hand).is_empty():
-			return "Este item precisa ser preparado antes de consumir"
+			return "Este item precisa ser preparado antes de servir"
 	if target.begins_with("plot"):
 		var idx := target.trim_prefix("plot").to_int()
 		if not has_tool(2): return "Prepare as Mudas nativas no Tronco de Criação para cultivar na clareira"
@@ -1859,6 +2420,12 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 			return ("Retirar " if state.time >= float(rjob.ready) else "Preparando ") + str(rjob.product)
 		return "Abrir painel: Forno a lenha" if target == "oven" else "Abrir painel: Fogão a lenha"
 	match target:
-		"table": return "Consumir %s" % hand
+		"table":
+			var feast: Dictionary = state.get("table_feast", {})
+			if int(feast.get("servings", 0)) > 0:
+				return "Comer %s na mesa (%d/3 porções · +25%% efeito)" % [str(feast.get("item", "")), int(feast.get("servings", 0))]
+			if (not culinary_dish_stats(hand).is_empty()) or MEAL_VALUES.has(hand):
+				return "Servir %s na mesa (3 porções)" % hand
+			return "Consumir %s" % hand
 		"bed": return "Deitar na rede e descansar até o amanhecer"
 	return ""

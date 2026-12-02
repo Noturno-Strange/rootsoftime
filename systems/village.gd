@@ -67,6 +67,12 @@ var joining := false
 var online := false
 var settings := ConfigFile.new()
 var test_mode := false
+var cam_trauma := 0.0
+var cam_noise := FastNoiseLite.new()
+var cam_noise_t := 0.0
+var breu_torch_halo: Sprite2D
+var _client_synced := false
+var _pier_biting_prev := false
 
 func _ready() -> void:
 	test_mode = "--test" in OS.get_cmdline_user_args()
@@ -128,6 +134,27 @@ func _ready() -> void:
 
 	add_child(ambience)
 	add_child(weather)
+
+	cam_noise.seed = 42
+	cam_noise.frequency = 0.08
+	breu_torch_halo = Sprite2D.new()
+	var grad := GradientTexture2D.new()
+	grad.width = 256
+	grad.height = 256
+	grad.fill = GradientTexture2D.FILL_RADIAL
+	grad.fill_from = Vector2(0.5, 0.5)
+	grad.fill_to = Vector2(0.5, 0.0)
+	var gr := Gradient.new()
+	gr.colors = PackedColorArray([Color("#ffcf6e", 0.42), Color("#ff9838", 0.16), Color("#ff7020", 0.0)])
+	gr.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	grad.gradient = gr
+	breu_torch_halo.texture = grad
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	breu_torch_halo.material = add_mat
+	breu_torch_halo.z_index = 25
+	breu_torch_halo.visible = false
+	add_child(breu_torch_halo)
 	add_child(hud)
 
 	hud.manual_save_requested.connect(func() -> void:
@@ -241,6 +268,10 @@ func _ready() -> void:
 			hud.equip_tool(tool_idx)
 			farm.select_inventory_slot(me_id, -1)
 			sound.play(self, camera.position, "tool", -16))
+	hud.quest_pin_requested.connect(func(qid: String) -> void:
+		farm.set_active_quest(qid)
+		dirty = true
+		sound.play(self, camera.position, "confirm", -15))
 	hud.settings_changed.connect(apply_settings)
 
 	settings.load("user://opcoes.cfg")
@@ -740,6 +771,7 @@ func show_arrow_shot(id: int, from_pt: Vector2, to_pt: Vector2, hit: bool, msg: 
 	if multiplayer.get_unique_id() == id:
 		hud.status(msg)
 		if hit:
+			add_trauma(0.14)
 			spawn_float_text(to_pt - Vector2(0, 32), "Acertou!", Color("#ffdf73"))
 	if DisplayServer.get_name() != "headless":
 		var streak := Line2D.new()
@@ -978,6 +1010,8 @@ func perform_zone_travel(id: int, exit_key: String) -> void:
 	if not (ecfg.rect as Rect2).grow(56.0).has_point(actors[id].position): return
 	actors[id].position = ecfg.arrival
 	if destinations.has(id): destinations[id] = ecfg.arrival
+	farm.mark_zone_visited(str(ecfg.target_zone), id)
+	dirty = true
 	var zname: String = Layout.ZONE_NAMES.get(str(ecfg.target_zone), "")
 	if id == multiplayer.get_unique_id():
 		hud.status("Região: %s" % zname)
@@ -1171,6 +1205,8 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 		kind = "water"
 	elif key == "pier":
 		kind = "discover" if ("★" in text or "Pirarucu" in text) else "fish"
+		if kind == "discover":
+			add_trauma(0.12)
 	elif key in ["healer", "elder", "hunter_npc", "craftsman"]:
 		if "Pajé" in text and ("cura" in text or "Tratei" in text or "Antídoto" in text):
 			kind = "heal"
@@ -1225,6 +1261,12 @@ func spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
 	tw.tween_property(lbl, "modulate:a", 0.0, 0.95).set_delay(0.25)
 	tw.chain().tween_callback(lbl.queue_free)
 
+func add_trauma(amount: float) -> void:
+	if hud and hud.steady and hud.steady.button_pressed:
+		cam_trauma = 0.0
+		return
+	cam_trauma = clampf(cam_trauma + amount, 0.0, 1.0)
+
 @rpc("authority", "call_remote", "reliable")
 func feedback(id: int, key: String, message: String, kind: String) -> void:
 	if key in ["healer", "elder", "hunter_npc", "craftsman"]:
@@ -1266,12 +1308,15 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 		elif kind == "discover":
 			spawn_float_text(spot - Vector2(0, 52), "Novo saber registrado!", Color("#ffef9e"))
 		elif kind == "unlock":
+			add_trauma(0.14)
 			spawn_float_text(spot - Vector2(0, 54), "Construído!", Color("#d8f59c"))
 		elif kind == "heal":
 			spawn_float_text(spot - Vector2(0, 52), "Saúde & Vigor!", Color("#b4f09c"))
 		elif kind == "hurt":
+			add_trauma(0.35)
 			spawn_float_text(spot - Vector2(0, 52), "Perigo!", Color("#ff6e59"))
 		elif kind == "faint":
+			add_trauma(0.35)
 			spawn_float_text(spot - Vector2(0, 52), "Desmaiou...", Color("#ff9e6e"))
 
 	if DisplayServer.get_name() != "headless":
@@ -1307,8 +1352,24 @@ func input_intent(dir: Vector2) -> void:
 @rpc("authority", "call_remote", "reliable")
 func receive_world(s: Dictionary, hands_map: Dictionary) -> void:
 	if not connected: return
+	var prev_q: Array = farm.state.get("quests_completed", []).duplicate() if _client_synced else []
+	var prev_a: Array = farm.state.get("achievements", []).duplicate() if _client_synced else []
 	farm.state = s
 	farm.hands = hands_map
+	if _client_synced:
+		for qid: Variant in farm.state.get("quests_completed", []):
+			if not prev_q.has(qid):
+				var qd: Dictionary = farm.quest_def(str(qid))
+				if not qd.is_empty():
+					hud.queue_toast({"kind": "quest", "id": str(qid), "title": str(qd.title), "subtitle": str(qd.get("reward_label", "")), "icon": str(qd.get("icon", "home_diary"))})
+					sound.play(self, camera.position, "unlock", -6.0)
+		for aid: Variant in farm.state.get("achievements", []):
+			if not prev_a.has(aid):
+				var ad: Dictionary = farm.achievement_def(str(aid))
+				if not ad.is_empty():
+					hud.queue_toast({"kind": "achievement", "id": str(aid), "title": str(ad.title), "subtitle": str(ad.desc), "icon": str(ad.get("icon", "tacaca_bowl"))})
+					sound.play(self, camera.position, "festival", -6.0)
+	_client_synced = true
 	land.refresh(farm)
 	_update_env()
 	if hud.storage_page.visible:
@@ -1431,7 +1492,7 @@ func _physics_process(dt: float) -> void:
 					intent = intent.normalized()
 			elif bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) >= 18.0:
 				sprint_exhausted[peer] = false
-			var base_spd := 162.0 if farm.life_stage() <= 1 else (156.0 if farm.life_stage() == 2 else 146.0)
+			var base_spd := (162.0 if farm.life_stage() <= 1 else (156.0 if farm.life_stage() == 2 else 146.0)) * farm.move_speed_mult(peer)
 			if avatar.poisoned or avatar.wounded:
 				base_spd *= 0.84
 			avatar.velocity = avatar.velocity.lerp(intent * base_spd, clampf(dt * 18.0, 0.0, 1.0))
@@ -1465,6 +1526,14 @@ func _physics_process(dt: float) -> void:
 			for ev: Dictionary in w_events:
 				if ev.kind == "alert":
 					sound.play(self, ev.pos, "hiss" if ev.species in ["Jararaca", "Lacraia"] else "animal", -11)
+				elif ev.kind == "telegraph":
+					sound.play(self, ev.pos, "hiss" if ev.species in ["Jararaca", "Lacraia"] else "animal", -9)
+					if actors.has(int(ev.peer)) and multiplayer.get_unique_id() == int(ev.peer):
+						spawn_float_text(Vector2(ev.pos) - Vector2(0, 42), "⚠ Cuidado!", Color("#ff9d5c"))
+				elif ev.kind == "dodge":
+					sound.play(self, ev.pos, "step", -11)
+					if actors.has(int(ev.peer)) and multiplayer.get_unique_id() == int(ev.peer):
+						spawn_float_text(actors[int(ev.peer)].position - Vector2(0, 56), "Esquivou!", Color("#a8f0b8"))
 				elif ev.kind == "bite":
 					dirty = true
 					var victim: int = int(ev.peer)
@@ -1523,6 +1592,8 @@ func _physics_process(dt: float) -> void:
 	if cur_zone != current_zone_id:
 		current_zone_id = cur_zone
 		camera.reset_smoothing()
+		if not connected:
+			farm.mark_zone_visited(cur_zone, id)
 
 	zone_transition_cooldown = maxf(0.0, zone_transition_cooldown - dt)
 	if not sleeping_busy and zone_transition_cooldown <= 0.0 and not hud.cover.visible and not hud.page.visible and not hud.dialogue.visible and not placement_active:
@@ -1547,7 +1618,32 @@ func _physics_process(dt: float) -> void:
 	weather.emitting = is_raining and not in_home
 	weather.modulate = Color(0.86, 0.96, 0.94, 0.78)
 
+	if breu_torch_halo:
+		var torch_on := is_night and not in_home and str(farm.hands.get(id, "")) == "Resina de breu"
+		breu_torch_halo.visible = torch_on
+		if torch_on:
+			breu_torch_halo.position = viewer - Vector2(0, 24)
+			var fscale := 1.0 + 0.05 * sin(farm.state.time * 7.5)
+			breu_torch_halo.scale = Vector2.ONE * fscale
+
+	if cam_trauma > 0.0 and not (hud and hud.steady and hud.steady.button_pressed):
+		cam_trauma = maxf(0.0, cam_trauma - dt * 1.8)
+		cam_noise_t += dt * 42.0
+		var shk := pow(cam_trauma, 2.0) * 10.0
+		camera.offset = Vector2(
+			cam_noise.get_noise_2d(0.0, cam_noise_t) * shk,
+			cam_noise.get_noise_2d(100.0, cam_noise_t) * shk
+		)
+	else:
+		cam_trauma = 0.0
+		camera.offset = Vector2.ZERO
+
 	_update_env()
+	var biting_now := bool(farm.state.jobs.has("pier")) and bool(farm.can_tend("pier"))
+	if biting_now and not _pier_biting_prev and land.anchors.has("pier") and viewer.distance_to(land.anchors["pier"]) < 240.0:
+		sound.play(self, land.anchors["pier"], "water", -8.0)
+		add_trauma(0.08)
+	_pier_biting_prev = biting_now
 	land.reveal_rooms(viewer, dt)
 
 	if placement_ghost:
@@ -1579,6 +1675,13 @@ func _physics_process(dt: float) -> void:
 	highlight.visible = target != "" and not hud.page.visible and not placement_active
 	if highlight.visible:
 		highlight.position = land.anchors[target]
+
+	if not farm.pending_toasts.is_empty():
+		var toasts := farm.pending_toasts.duplicate()
+		farm.pending_toasts.clear()
+		for toast_info: Dictionary in toasts:
+			hud.queue_toast(toast_info)
+			sound.play(self, viewer, "festival" if str(toast_info.get("kind", "")) == "achievement" else "unlock", -6.0)
 
 	update_goal(id)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))
@@ -1639,8 +1742,6 @@ func update_goal(id: int) -> void:
 	var goal := "wood_clareira"
 	var caption := "Colha 2× Lenha e pressione [B] para posicionar sua primeira fogueira"
 	var hand: String = farm.hands.get(id, "")
-	var ate_once := int(farm.state.get("meals_eaten", 0)) > 0
-	var cooked_once: bool = bool(farm.state.book.has("Castanha torrada")) or bool(farm.state.book.has("Macaxeira assada")) or bool(farm.state.book.has("Peixe moqueado")) or int(farm.state.get("cooked_meals", 0)) > 0
 	var any_camp := _any_campfire_key(false)
 	var lit_camp := _any_campfire_key(true)
 	if not bool(farm.state.get("book_found", false)):
@@ -1652,57 +1753,43 @@ func update_goal(id: int) -> void:
 	elif farm.is_wounded(id):
 		goal = "healer"
 		caption = "Ferido! Trate-se com copaíba ou procure o Pajé na aldeia"
-	elif not ate_once:
+	elif int(farm.state.get("meals_eaten", 0)) == 0:
 		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand) or not farm.culinary_dish_stats(hand).is_empty():
 			goal = "self"
 			caption = "Pressione [R] para comer %s e manter sua nutrição" % hand
 		else:
 			goal = "acaizal"
 			caption = "Colha Açaí no açaizal e pressione [R] para comer"
-	elif any_camp == "":
-		if farm.inventory_total(id, "Lenha") >= 2:
-			goal = "self"
-			caption = "Pressione [B] e clique no chão para montar sua fogueira livre!"
-		else:
-			goal = "wood_clareira"
-			caption = "Recolha 2× Lenha na clareira e aperte [B] para montar sua fogueira"
-	elif lit_camp == "" and (not bool(farm.state.get("first_fire_lit", false)) or Weather.is_night(farm.state.time)):
-		goal = any_camp if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
-		caption = "Noite na mata! Acenda sua fogueira com Lenha ou Resina de breu"
-	elif float(farm.ensure_peer(id).get("hunger", 100.0)) < 35.0:
-		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand):
+	elif float(farm.ensure_peer(id).get("hunger", 100.0)) < 30.0:
+		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand) or not farm.culinary_dish_stats(hand).is_empty():
 			goal = "self"
 			caption = "Nutrição baixa · pressione [R] para comer %s" % hand
 		else:
 			goal = lit_camp if lit_camp != "" else "acaizal"
 			caption = "Nutrição baixa · colha frutos ou cozinhe em uma estação"
-	elif not cooked_once:
-		if hand == "Castanha-do-pará" or (lit_camp != "" and farm.state.jobs.has(lit_camp)):
-			goal = lit_camp if lit_camp != "" else any_camp
-			caption = "Use [E] na fogueira para assar sua primeira receita"
-		elif lit_camp == "":
-			goal = any_camp if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
-			caption = "Reacenda a fogueira para preparar sua primeira receita"
-		else:
-			goal = "castanhal"
-			caption = "Colha Castanha-do-pará e asse na fogueira [E]"
-	elif int(farm.state.get("tool_craft_stage", 0)) == 0:
-		goal = "craft_bench" if hand in ["Lenha", "Material de abrigo", "Resina de breu"] else "shelter_pile_1"
-		caption = "Construa no Tronco de Criação: " + str(Survival.TOOL_CRAFT_STEPS[0].name)
-	elif Weather.is_night(farm.state.time):
-		goal = "bed"
-		caption = "Noite na mata · mantenha o fogo ou entre na casa para dormir"
-	elif int(farm.state.get("shelter_stage", 0)) < 5:
-		var st := int(farm.state.get("shelter_stage", 0))
-		if hand in Survival.SHELTER_MAT_GAINS:
-			goal = "shelter_work"
-			caption = "Reforme a casa (%d/5) → %s" % [st, Survival.SHELTER_STAGES[st + 1]]
-		else:
-			goal = "shelter_pile_1"
-			caption = "Reúna materiais para reparar buracos e rachaduras da casa (%d/5)" % st
+	elif lit_camp == "" and Weather.is_night(farm.state.time) and any_camp != "":
+		goal = any_camp if hand in ["Lenha", "Resina de breu"] else "wood_clareira"
+		caption = "Noite na mata! Acenda sua fogueira com Lenha ou Resina de breu"
 	else:
-		goal = "mata_to_varzea" if land.zone_for_point(actors[id].position if actors.has(id) else Layout.SPAWN) == "mata" else "healer"
-		caption = "Explore a Várzea seguindo a trilha leste até a borda!"
+		var aq: Dictionary = farm.current_active_quest()
+		if not aq.is_empty():
+			var qid := str(aq.id)
+			var qp: Dictionary = farm.quest_progress(qid)
+			goal = str(aq.get("goal_target", "wood_clareira"))
+			if qid == "q_first_fire" and farm.inventory_total(id, "Lenha") >= 2:
+				goal = "self"
+			elif qid == "q_first_meal" and any_camp != "" and farm.recipes["campfire"].has(hand):
+				goal = lit_camp if lit_camp != "" else any_camp
+			elif qid == "q_first_tool" and hand in ["Lenha", "Material de abrigo", "Resina de breu"]:
+				goal = "craft_bench"
+			elif qid == "q_restored_home" and hand in Survival.SHELTER_MAT_GAINS:
+				goal = "shelter_work"
+			elif qid == "q_restored_home" and not (hand in Survival.SHELTER_MAT_GAINS):
+				goal = "shelter_pile_1"
+			caption = ("%s (%d/%d)" % [str(aq.title), int(qp.cur), int(qp.max)]) if int(qp.max) > 1 else str(aq.title)
+		else:
+			goal = "mata_to_varzea" if land.zone_for_point(actors[id].position if actors.has(id) else Layout.SPAWN) == "mata" else "healer"
+			caption = "Explore a Amazônia, cozinhe receitas e complete conquistas!"
 
 	var in_home := actors.has(id) and land.inside_building("home", actors[id].position)
 	var target_in_home := goal in Layout.HOME_INDOOR
@@ -1715,7 +1802,7 @@ func update_goal(id: int) -> void:
 		elif not in_home and target_in_home:
 			world_anchor = Layout.SITES.home[0] + Vector2(float(land.doorways.get("home", -63.0)), -12.0)
 		elif not in_home and not target_in_home:
-			var tzone: String = land.zone_for_point(world_anchor)
+			var tzone: String = str(Layout.ZONE_EXITS[goal].zone) if Layout.ZONE_EXITS.has(goal) else land.zone_for_point(world_anchor)
 			if pzone != tzone:
 				if pzone == "mata":
 					world_anchor = Layout.ZONE_EXITS["mata_to_varzea"].pos

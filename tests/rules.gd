@@ -462,6 +462,9 @@ func run() -> void:
 
 	# 16. Nova HUD de 4 barras vitais (Saúde, Vigor, Hidratação, Nutrição) e barra rápida inferior de 8 espaços
 	check(world.hud.water_bar != null and world.hud.hotbar_slots.size() == 8, "HUD inicializa barra de hidratação e barra rápida de 8 espaços")
+	world.farm.state.inventories[1] = world.farm._empty_inventory()
+	world.farm.hands[1] = ""
+	world.farm.state.selected_slot[1] = -1
 	for _add_i in range(4):
 		world.farm.add_item(1, "Lenha", false, true)
 	world.hud.refresh(world.farm, 1, "", "E")
@@ -496,6 +499,142 @@ func run() -> void:
 		else:
 			world.farm.tick(0.1, [], true, [])
 	check(sprint_toggles <= 1 and bool(world.sprint_exhausted.get(1, false)), "Histerese trava corrida na fadiga sem oscilar andar/correr (%d trocas)" % sprint_toggles)
+
+	# 18. Habilidade Culinária, Buffs Temporários, Missões, Conquistas e Migração Save v15 -> v16
+	var mq := Survival.new()
+	check(mq.cook_level() == 1 and str(mq.current_active_quest().get("id", "")) == "q_book", "Jornada inicia com Culinária Nv.1 e missão ativa O Livro Esquecido")
+	mq.act(1, "forest_book")
+	check("q_book" in mq.state.quests_completed and "ach_book" in mq.state.achievements, "Livro da Floresta conclui q_book e desbloqueia ach_book")
+	check(str(mq.state.active_quest) == "q_first_fire" and int(mq.state.get("lore_xp", 0)) >= 12, "q_book concede bônus de Saberes e avança missão ativa para q_first_fire")
+	check(not mq.pending_toasts.is_empty(), "Progresso gera fila de notificações toast para HUD")
+
+	# Buffs de refeições + redução de vigor + velocidade + nutrição
+	mq.add_item(1, "Pamonha", true, true, 1)
+	var stam_before := float(mq.ensure_peer(1).stamina)
+	mq.consume_hand(1)
+	check(str(mq.active_buff(1).get("kind", "")) == "vigor", "Pamonha concede efeito temporário Vigor da Mata")
+	mq.ensure_peer(1).stamina = stam_before
+	mq.spend_stamina(1, 10.0)
+	check(is_equal_approx(float(mq.ensure_peer(1).stamina), stam_before - 7.0), "Vigor da Mata reduz gasto de vigor em 30%")
+
+	mq.add_item(1, "Tacacá", false, true, 1)
+	mq.consume_hand(1)
+	check(str(mq.active_buff(1).get("kind", "")) == "agility" and is_equal_approx(mq.move_speed_mult(1), 1.14), "Tacacá concede Agilidade Ribeirinha (+14% velocidade)")
+
+	mq.add_item(1, "Feijoada", false, true, 1)
+	mq.ensure_peer(1).hp = 50.0
+	var hp_pre_fort := 50.0
+	mq.consume_hand(1)
+	mq.tick(5.0)
+	check(str(mq.active_buff(1).get("kind", "")) == "fortitude" and float(mq.ensure_peer(1).hp) > hp_pre_fort, "Feijoada concede Corpo Forte e regenera saúde")
+
+	# Exploração de zonas, conquista e persistência v16 + migração v15
+	mq.mark_zone_visited("varzea", 1)
+	mq.mark_zone_visited("costa", 1)
+	check("q_varzea_expedition" in mq.state.quests_completed and "q_costa_expedition" in mq.state.quests_completed and "ach_zones_all" in mq.state.achievements, "Visitar Várzea e Costa conclui missões de expedição e ach_zones_all")
+	mq.state.cook_xp = 15
+	check(mq.cook_level() == 4 and mq.cook_speed_mult() < 0.80, "XP de culinária eleva cook_level e acelera preparo nas estações")
+	check(Save.write(mq, 2), "Save v16 gravado corretamente no slot de teste")
+	var rec_v16 := Save.recover(Survival.new().state, 2)
+	check(int(rec_v16.get("version", 0)) == 16 and "q_book" in rec_v16.get("quests_completed", []) and "ach_zones_all" in rec_v16.get("achievements", []), "Load v16 preserva missões, conquistas e zonas visitadas")
+	# Simular save legado v15 sem chaves novas
+	var leg_v15 := Survival.new().state.duplicate(true)
+	leg_v15["version"] = 15
+	for nk: String in Save.V16_NEW_KEYS:
+		leg_v15.erase(nk)
+	check(Save.valid(leg_v15, Survival.new().state), "Save.valid aceita save legado v15 para retrocompatibilidade")
+	var f_v15 := FileAccess.open(Save.slot_path(2), FileAccess.WRITE)
+	if f_v15:
+		f_v15.store_var(leg_v15)
+		f_v15.close()
+	var mig := Save.recover(Survival.new().state, 2)
+	check(int(mig.get("version", 0)) == 16 and mig.has("quests_completed") and mig.has("achievements") and str(mig.active_quest) == "q_book", "Save.recover migra save v15 para v16 hidratando campos de missões e conquistas")
+	Save.erase_save(2)
+
+	# Aba Missões no Livro da Floresta
+	world.hud.enter_village(2)
+	world.hud.refresh(world.farm, 1, "", "E")
+	check(world.hud.tabs.get_tab_count() == 6 and world.hud.mission_rows.get_child_count() == Survival.QUESTS.size(), "Livro da Floresta exibe nova aba Missões com 12 missões listadas")
+	world.hud.achievements_btn.pressed.emit()
+	check(world.hud.mission_rows.get_child_count() == Survival.ACHIEVEMENTS.size(), "Alternar para sub-aba Conquistas exibe 16 conquistas")
+	world.hud.toggle()
+
+	# 19. Iteração Evolutiva #1: Telegrafo de combate, Esquiva, Buff Descansado e Camera Trauma
+	var evo_w := preload("res://systems/wildlife.gd").new()
+	var evo_disp := Node2D.new()
+	evo_w.build(evo_disp, world.art)
+	var snake := {}
+	for e: Dictionary in evo_w.entities:
+		if e.id == "snake_1":
+			snake = e
+			break
+	var evo_s := Survival.new()
+	var dummy_actor := Node2D.new()
+	dummy_actor.position = Vector2(snake.pos) + Vector2(18, 0)
+	var evo_actors := {1: dummy_actor}
+	var no_indoor := func(_b: String, _p: Vector2) -> bool: return false
+	var evs1: Array[Dictionary] = evo_w.tick(0.05, evo_s, evo_actors, {}, no_indoor)
+	check(float(snake.windup) > 0.0 and not evo_s.is_poisoned(1) and evs1.any(func(ev): return ev.kind == "telegraph"), "Fauna hostil realiza telegrafo (windup) antes de aplicar picada")
+	dummy_actor.position = Vector2(snake.pos) + Vector2(95, 0)
+	var evs_dodge: Array[Dictionary] = evo_w.tick(0.60, evo_s, evo_actors, {}, no_indoor)
+	check(not evo_s.is_poisoned(1) and evs_dodge.any(func(ev): return ev.kind == "dodge"), "Jogador que sai do alcance durante windup esquiva com sucesso")
+	snake.cooldown = 0.0
+	snake.windup = 0.0
+	dummy_actor.position = Vector2(snake.pos) + Vector2(14, 0)
+	evo_w.tick(0.05, evo_s, evo_actors, {}, no_indoor)
+	var evs_hit: Array[Dictionary] = evo_w.tick(0.60, evo_s, evo_actors, {}, no_indoor)
+	check(evo_s.is_poisoned(1) and evs_hit.any(func(ev): return ev.kind == "bite"), "Permanecer ao alcance após telegrafo aplica o bote")
+	dummy_actor.free()
+	evo_disp.free()
+
+	# Buff Descansado do abrigo + Trauma Camera Shake
+	var rest_s := Survival.new()
+	rest_s.act(1, "bed")
+	check(not rest_s.is_rested(), "Rede em casa em ruínas (Estágio 0) não concede bônus Descansado")
+	rest_s.state.shelter_stage = 2
+	var rest_msg := rest_s.act(1, "bed")
+	check(rest_s.is_rested() and "Descansado" in rest_msg, "Dormir em abrigo restaurado (Estágio >= 1) concede bônus Descansado")
+	world.hud.steady.button_pressed = false
+	world.cam_trauma = 0.0
+	world.add_trauma(0.35)
+	check(is_equal_approx(world.cam_trauma, 0.35), "Trauma da câmera registra impactos quando Câmera estável está desativada")
+	world.hud.steady.button_pressed = true
+	world.add_trauma(0.50)
+	check(is_equal_approx(world.cam_trauma, 0.0), "Opção Câmera estável bloqueia tremor de trauma completamente")
+	world.hud.steady.button_pressed = false
+
+	# 20. Iteração Evolutiva #2: Mesa Comunitária (3 porções +25% buff) e Ecologia Sazonal Cheia vs. Vazante
+	var tf := Survival.new()
+	tf.add_item(1, "Feijoada", true, true, 1)
+	var serve_msg := tf.act(1, "table")
+	check("3 porções" in serve_msg and int(tf.state.table_feast.get("servings", 0)) == 3, "Servir prato na mesa da cabana cria banquete comunitário de 3 porções")
+	tf.ensure_peer(1).hunger = 30.0
+	var eat1_msg := tf.act(1, "table")
+	var bf1 := tf.active_buff(1)
+	check("2 porções restantes" in eat1_msg and str(bf1.get("kind", "")) == "fortitude" and (float(bf1.until) - tf.state.time) > 200.0, "Comer porção da mesa reduz para 2 e aplica buff Corpo Forte estendido (+25%)")
+	check(Save.write(tf, 2), "Save v16 grava mesa comunitária table_feast")
+	var rec_tf := Save.recover(Survival.new().state, 2)
+	check(int(rec_tf.get("table_feast", {}).get("servings", 0)) == 2, "Save.recover preserva porções servidas na mesa")
+	Save.erase_save(2)
+	tf.act(1, "table")
+	var eat3_msg := tf.act(1, "table")
+	check("última porção" in eat3_msg and tf.state.table_feast.is_empty(), "Consumir a 3ª porção esvazia a mesa da cabana")
+
+	var eco := Survival.new()
+	eco.unlock_tool(3)
+	eco.state.time = 10.0 # Cheia
+	eco.act(1, "pier", 3)
+	var cheia_fish_dur := float(eco.state.jobs["pier"].duration)
+	eco.act(1, "herb_copaiba_1")
+	var cheia_herb_cd := float(eco.state.herbs["herb_copaiba_1"]) - float(eco.state.time)
+	eco.state.time = float(Weather.DAYS_PER_SEASON) * Weather.SECONDS_PER_DAY + 20.0 # Vazante
+	eco.state.jobs.erase("pier")
+	eco.act(1, "pier", 3)
+	var vazante_fish_dur := float(eco.state.jobs["pier"].duration)
+	eco.act(1, "castanhal")
+	var vazante_grove_cd := float(eco.state.groves["castanhal"]) - float(eco.state.time)
+	check(cheia_fish_dur < vazante_fish_dur and cheia_herb_cd < Survival.HERB_INTERVAL, "Ecologia da Cheia acelera pesca e rebrota de ervas")
+	check(vazante_grove_cd < float(Survival.GROVE_INTERVAL["castanhal"]), "Ecologia da Vazante acelera maturação de frutos e castanhas")
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

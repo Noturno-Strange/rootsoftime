@@ -2,6 +2,7 @@ extends RefCounted
 
 const Weather = preload("res://systems/weather.gd")
 const SLOT_COUNT := 3
+const V16_NEW_KEYS := ["cook_xp", "cooked_dishes", "visited_zones", "village_visited", "breu_protected_fire", "special_crafted", "buffs", "quests_completed", "active_quest", "achievements", "rested_until", "table_feast"]
 static var active_slot := 0
 
 static func slot_path(slot: int = -1) -> String:
@@ -11,9 +12,18 @@ static func slot_path(slot: int = -1) -> String:
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
 	var SurvivalScript := preload("res://systems/survival.gd")
-	if s.get("version") != 15: return false
+	var ver := int(s.get("version", -1))
+	if not (ver in [15, 16]): return false
 	for k: String in defaults:
+		if ver == 15 and k in V16_NEW_KEYS:
+			if s.has(k) and typeof(s[k]) != typeof(defaults[k]):
+				return false
+			continue
 		if not s.has(k) or typeof(s[k]) != typeof(defaults[k]): return false
+	for arr_k: String in ["quests_completed", "achievements", "visited_zones", "cooked_dishes"]:
+		if s.has(arr_k):
+			for el: Variant in s[arr_k]:
+				if not el is String: return false
 	if not is_finite(float(s.time)) or float(s.time) < 0.0: return false
 	if int(s.shelter_stage) < 0 or int(s.shelter_stage) > 5: return false
 	if int(s.age_stage) < 0 or int(s.age_stage) > 3: return false
@@ -88,6 +98,11 @@ static func recover(defaults: Dictionary, slot: int = -1) -> Dictionary:
 			if f:
 				var data: Variant = f.get_var(false)
 				if valid(data, defaults):
+					for dk: String in defaults:
+						if not data.has(dk):
+							var dv: Variant = defaults[dk]
+							data[dk] = dv.duplicate(true) if (dv is Dictionary or dv is Array) else dv
+					data["version"] = 16
 					var pm: Dictionary = data.get("placed_stations", {})
 					for lk: String in pm.keys():
 						if lk.begins_with("engenho_"):
@@ -141,12 +156,11 @@ static func write(survival: RefCounted, slot: int = -1) -> bool:
 		if int(peer_id) != 1:
 			sel_map.erase(peer_id)
 	saved.selected_slot = sel_map
-	if int(survival.inventory_count(1)) == 0:
-		var item: String = str(survival.hands.get(1, ""))
-		if item != "":
-			saved.storage.append(item)
-			if bool(survival.state.get("special_hands", {}).get(1, false)):
-				smap[item] = int(smap.get(item, 0)) + 1
+	var hand_item: String = str(survival.hands.get(1, ""))
+	if hand_item != "" and (int(survival.inventory_count(1)) == 0 or int(survival.inventory_total(1, hand_item)) == 0):
+		saved.storage.append(hand_item)
+		if bool(survival.state.get("special_hands", {}).get(1, false)):
+			smap[hand_item] = int(smap.get(hand_item, 0)) + 1
 	saved.special_storage = smap
 	saved.special_hands = {}
 	var out := FileAccess.open(path + ".tmp", FileAccess.WRITE)

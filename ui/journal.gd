@@ -23,6 +23,7 @@ signal inventory_tool_requested(tool_idx: int)
 signal slot_load_requested(slot_idx: int)
 signal slot_new_requested(slot_idx: int, avatar_idx: int)
 signal slot_delete_requested(slot_idx: int)
+signal quest_pin_requested(qid: String)
 
 const Survival = preload("res://systems/survival.gd")
 const Weather = preload("res://systems/weather.gd")
@@ -155,6 +156,24 @@ var recipe_note: Label
 var journey_summary: Label
 var shelter_summary: Label
 var compendium_list := VBoxContainer.new()
+var buff_pill: PanelContainer
+var buff_label: Label
+var toast_panel: PanelContainer
+var toast_icon := TextureRect.new()
+var toast_kicker: Label
+var toast_title: Label
+var toast_sub: Label
+var toast_queue: Array = []
+var toast_busy := false
+var mission_sub_mode := "quests"
+var missions_btn: Button
+var achievements_btn: Button
+var mission_rows := VBoxContainer.new()
+var quest_pin_btn: Button
+var selected_quest_id := "q_book"
+var selected_ach_id := "ach_book"
+var _last_missions_sig := ""
+var _last_survival_ref: RefCounted
 
 const RECIPES_PER_PAGE := 8
 var catalog: Array[String] = []
@@ -394,6 +413,22 @@ func _ready() -> void:
 	vitals_label.visible = false
 	status_col.add_child(vitals_label)
 
+	buff_pill = PanelContainer.new()
+	var buff_sb := StyleBoxFlat.new()
+	buff_sb.bg_color = Color("#1e2d1a", 0.90)
+	buff_sb.border_color = Color("#c89b44")
+	buff_sb.set_border_width_all(1)
+	buff_sb.set_corner_radius_all(6)
+	buff_sb.content_margin_left = 10
+	buff_sb.content_margin_right = 10
+	buff_sb.content_margin_top = 4
+	buff_sb.content_margin_bottom = 4
+	buff_pill.add_theme_stylebox_override("panel", buff_sb)
+	buff_pill.visible = false
+	vitals_hud.add_child(buff_pill)
+	buff_label = label(buff_pill, "", 12, Color("#f7dc88"), true)
+	_build_toast_banner()
+
 	# Top-right: Personagem [C] + Mochila [I] + Livro da Floresta [Esc]
 	var tools := panel(base)
 	tools.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -619,6 +654,13 @@ func _build_forest_book() -> void:
 	recipe_note = label(illustration, "", 16, INK)
 	recipe_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	recipe_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quest_pin_btn = button(illustration, "Acompanhar no HUD", func() -> void:
+		if selected_quest_id != "":
+			quest_pin_requested.emit(selected_quest_id)
+			if _last_survival_ref:
+				_last_missions_sig = ""
+				_refresh_missions(_last_survival_ref))
+	quest_pin_btn.visible = false
 
 	label(layout, "Livro da Floresta", 31, Color("#54311c"), true)
 	var left_scroll := ScrollContainer.new()
@@ -637,6 +679,9 @@ func _build_forest_book() -> void:
 	var cookbook := VBoxContainer.new()
 	cookbook.name = "Receitas"
 	tabs.add_child(cookbook)
+	var missions_tab := VBoxContainer.new()
+	missions_tab.name = "Missões"
+	tabs.add_child(missions_tab)
 	var shelter_tab := VBoxContainer.new()
 	shelter_tab.name = "Jornada"
 	tabs.add_child(shelter_tab)
@@ -646,19 +691,23 @@ func _build_forest_book() -> void:
 	var options := VBoxContainer.new()
 	options.name = "Opções"
 	tabs.add_child(options)
-	for tab in [herb_tab, cookbook, shelter_tab, session, options]:
+	for tab in [herb_tab, cookbook, missions_tab, shelter_tab, session, options]:
 		tab.add_theme_constant_override("separation", 6)
 	tabs.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 	tabs.tab_changed.connect(func(i: int) -> void:
-		var arts := ["acai_bunch", "tacaca_bowl", "cabin_restored", "campfire_lit", "surv0_kid1"]
-		var captions := ["Saberes da Amazônia", "Culinária e Curas", "Abrigo e Ciclo de Vida", "Sobrevivência P2P", "Opções"]
+		var arts := ["acai_bunch", "tacaca_bowl", "home_diary", "cabin_restored", "campfire_lit", "surv0_kid1"]
+		var captions := ["Saberes da Amazônia", "Culinária e Curas", "Missões e Conquistas", "Abrigo e Ciclo de Vida", "Sobrevivência P2P", "Opções"]
 		spread_art.texture = art.textures[arts[clampi(i, 0, arts.size() - 1)]]
 		spread_caption.text = captions[clampi(i, 0, captions.size() - 1)]
-		recipe_note.visible = (i == 1 or i == 2)
+		recipe_note.visible = (i == 1 or i == 2 or i == 3)
+		quest_pin_btn.visible = false
 		if i == 1: show_recipe(current_recipe)
-		if i == 2: _show_controls_note()
-		if i == 4: show_avatar(avatar))
+		if i == 2 and _last_survival_ref:
+			_last_missions_sig = ""
+			_refresh_missions(_last_survival_ref)
+		if i == 3: _show_controls_note()
+		if i == 5: show_avatar(avatar))
 	spread_art.texture = art.textures["acai_bunch"]
 
 	# Tab 0: Floresta (Herbário & Fauna)
@@ -721,7 +770,22 @@ func _build_forest_book() -> void:
 	page_text = label(pages, "", 16)
 	next_page = button(pages, "Próxima ›", func() -> void: show_recipe((current_recipe / RECIPES_PER_PAGE + 1) * RECIPES_PER_PAGE))
 
-	# Tab 2: Jornada (Ciclo de Vida, Abrigo e Controles)
+	# Tab 2: Missões e Conquistas
+	var m_hdr := HBoxContainer.new()
+	m_hdr.add_theme_constant_override("separation", 12)
+	missions_tab.add_child(m_hdr)
+	missions_btn = button(m_hdr, "Missões", func() -> void:
+		mission_sub_mode = "quests"
+		_last_missions_sig = ""
+		if _last_survival_ref: _refresh_missions(_last_survival_ref))
+	achievements_btn = button(m_hdr, "Conquistas", func() -> void:
+		mission_sub_mode = "achievements"
+		_last_missions_sig = ""
+		if _last_survival_ref: _refresh_missions(_last_survival_ref))
+	mission_rows.add_theme_constant_override("separation", 3)
+	missions_tab.add_child(mission_rows)
+
+	# Tab 3: Jornada (Ciclo de Vida, Abrigo e Controles)
 	label(shelter_tab, "Crescimento e Abrigo", 21, Color("#1b1007"), true)
 	journey_summary = label(shelter_tab, "", 16, Color("#1b1007"))
 	journey_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -874,7 +938,7 @@ func _build_title_screen(theme: Theme) -> void:
 	util_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	util_row.add_theme_constant_override("separation", 12)
 	col.add_child(util_row)
-	var opt_btn := button(util_row, "Opções", func() -> void: sections.current_tab = 1; enter_village(4))
+	var opt_btn := button(util_row, "Opções", func() -> void: sections.current_tab = 1; enter_village(5))
 	opt_btn.custom_minimum_size = Vector2(160, 38)
 	opt_btn.add_theme_color_override("font_color", CREAM)
 	var quit_btn := button(util_row, "Sair", exit_game)
@@ -1185,7 +1249,7 @@ func show_avatar(index: int) -> void:
 		var sb := _inv_slot_style(Color("#fff3cf") if picked else Color("#efe0c4"), Color("#c88d1e") if picked else Color("#8f6a3f"), 3 if picked else 2)
 		for st_name in ["normal", "hover", "pressed"]:
 			picker_cards[i].add_theme_stylebox_override(st_name, sb)
-	if tabs.current_tab == 4:
+	if tabs.current_tab == 5:
 		spread_art.texture = art.textures[PORTRAITS[avatar]]
 		spread_caption.text = NAMES[avatar]
 		if sections.current_tab == 1:
@@ -1232,6 +1296,7 @@ func _rebuild_compendium(discovered: Array) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func refresh(survival: RefCounted, me: int, target: String, key: String) -> void:
+	_last_survival_ref = survival
 	var s: Dictionary = survival.state
 	var v: Dictionary = survival.ensure_peer(me)
 	var minutes := Weather.minute_of_day(s.time)
@@ -1357,6 +1422,26 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	if Time.get_ticks_msec() > message_until:
 		news.text = ""
 
+	var abuff: Dictionary = survival.active_buff(me)
+	var buff_parts := PackedStringArray()
+	var buff_tips := PackedStringArray()
+	if not abuff.is_empty():
+		var rem_s := maxi(1, ceili(float(abuff.get("until", 0.0)) - float(s.time)))
+		@warning_ignore("integer_division")
+		buff_parts.append("✦ %s · %02d:%02d" % [str(abuff.name), rem_s / 60, rem_s % 60])
+		buff_tips.append(str(abuff.get("desc", "")))
+	if survival.is_rested():
+		var rest_s := maxi(1, ceili(survival.rested_remaining()))
+		@warning_ignore("integer_division")
+		buff_parts.append("☀ Descansado · %02d:%02d" % [rest_s / 60, rest_s % 60])
+		buff_tips.append("+25% recuperação de vigor e +1 XP em tarefas")
+	if not buff_parts.is_empty():
+		buff_label.text = "  |  ".join(buff_parts)
+		buff_pill.tooltip_text = " · ".join(buff_tips)
+		buff_pill.visible = true
+	else:
+		buff_pill.visible = false
+
 	_rebuild_compendium(s.book)
 	var tc_stage := int(s.get("tool_craft_stage", 0))
 	var next_tool_txt := ("Próxima criação no Tronco: %s (%d/%d)" % [str(Survival.TOOL_CRAFT_STEPS[tc_stage].name), int(s.get("tool_craft_progress", 0)), int(Survival.TOOL_CRAFT_STEPS[tc_stage].cost)]) if tc_stage < Survival.TOOL_CRAFT_STEPS.size() else "Todas as ferramentas de sobrevivência construídas!"
@@ -1364,7 +1449,8 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		"Fase atual: %s (Escala %.0f px)\n" % [survival.life_stage_name(), survival.life_scale()] +
 		"Ferramentas construídas: %d / %d\n%s\n" % [s.get("unlocked_tools", [0]).size(), TOOL_NAMES.size(), next_tool_txt] +
 		"Saberes registrados no Livro: %d / %d\n" % [s.book.size(), Survival.COMPENDIUM.size() + Survival.MEALS.size()] +
-		"Habilidade de Caça: Nv. %d (XP %d)  ·  Pesca: Nv. %d (XP %d)" % [survival.hunt_level(), int(s.hunt_xp), survival.fish_level(), int(s.fish_xp)]
+		"Caça: Nv. %d (XP %d)  ·  Pesca: Nv. %d (XP %d)  ·  Culinária: Nv. %d (XP %d)\n" % [survival.hunt_level(), int(s.hunt_xp), survival.fish_level(), int(s.fish_xp), survival.cook_level(), int(s.get("cook_xp", 0))] +
+		survival.seasonal_ecology_note()
 	)
 	var sh_st := int(s.shelter_stage)
 	var next_sh := ("Próxima etapa: %s (%d/%d materiais na bancada da casa)" % [Survival.SHELTER_STAGES[sh_st + 1], int(s.shelter_progress), Survival.SHELTER_COSTS[sh_st]]) if sh_st < Survival.SHELTER_COSTS.size() else "Morada Amazônica totalmente concluída!"
@@ -1374,8 +1460,197 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	shelter_summary.text = (
 		"Estado do Abrigo: %s\nEstações construídas: %d / %d\n%s" % [Survival.SHELTER_STAGES[sh_st], built_cnt, Survival.BUILD_COSTS.size(), next_sh]
 	)
+	if toast_busy:
+		toast_panel.visible = not (page.visible or station_page.visible or inventory_page.visible or workshop_page.visible)
 	if tabs.current_tab == 2:
+		_refresh_missions(survival)
+	elif tabs.current_tab == 3:
+		quest_pin_btn.visible = false
 		_show_controls_note()
+	else:
+		if quest_pin_btn: quest_pin_btn.visible = false
+
+func _build_toast_banner() -> void:
+	toast_panel = PanelContainer.new()
+	var t_sb := StyleBoxFlat.new()
+	t_sb.bg_color = Color("#20170f", 0.94)
+	t_sb.border_color = Color("#e0b254")
+	t_sb.set_border_width_all(2)
+	t_sb.set_corner_radius_all(9)
+	t_sb.content_margin_left = 14
+	t_sb.content_margin_right = 16
+	t_sb.content_margin_top = 8
+	t_sb.content_margin_bottom = 8
+	t_sb.shadow_color = Color(0.03, 0.02, 0.01, 0.55)
+	t_sb.shadow_size = 6
+	toast_panel.add_theme_stylebox_override("panel", t_sb)
+	toast_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast_panel.offset_top = 56
+	toast_panel.custom_minimum_size = Vector2(360, 56)
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_panel.visible = false
+	base.add_child(toast_panel)
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 12)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_panel.add_child(hbox)
+	toast_icon.custom_minimum_size = Vector2(36, 36)
+	toast_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	toast_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	toast_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(toast_icon)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(col)
+	toast_kicker = label(col, "", 11, Color("#e8c36b"), true)
+	toast_title = label(col, "", 16, Color("#fff5d6"), true)
+	toast_sub = label(col, "", 12, Color("#d4e2bd"))
+
+func queue_toast(info_dict: Dictionary) -> void:
+	toast_queue.append(info_dict)
+	if not toast_busy:
+		_show_next_toast()
+
+func _show_next_toast() -> void:
+	if toast_queue.is_empty():
+		toast_busy = false
+		toast_panel.visible = false
+		return
+	if DisplayServer.get_name() == "headless":
+		toast_queue.clear()
+		toast_busy = false
+		toast_panel.visible = false
+		return
+	toast_busy = true
+	var entry: Dictionary = toast_queue.pop_front()
+	var is_ach := str(entry.get("kind", "")) == "achievement"
+	toast_kicker.text = "✦ CONQUISTA DESBLOQUEADA" if is_ach else "◆ MISSÃO CONCLUÍDA"
+	toast_title.text = str(entry.get("title", ""))
+	toast_sub.text = str(entry.get("subtitle", ""))
+	toast_sub.visible = not toast_sub.text.is_empty()
+	var ico_k := str(entry.get("icon", "home_diary"))
+	toast_icon.texture = art.textures.get(ico_k, art.textures.get("tacaca_bowl"))
+	toast_panel.modulate.a = 0.0
+	toast_panel.offset_top = 44
+	toast_panel.visible = true
+	var tw := toast_panel.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(toast_panel, "modulate:a", 1.0, 0.22)
+	tw.tween_property(toast_panel, "offset_top", 58.0, 0.22)
+	tw.chain().tween_interval(2.4)
+	tw.chain().tween_property(toast_panel, "modulate:a", 0.0, 0.28)
+	tw.finished.connect(func() -> void:
+		toast_panel.visible = false
+		_show_next_toast())
+
+func _refresh_missions(survival: RefCounted) -> void:
+	var s: Dictionary = survival.state
+	var sig := "%s|%d|%d|%s|%s|%d|%d|%d" % [
+		mission_sub_mode,
+		s.get("quests_completed", []).size(),
+		s.get("achievements", []).size(),
+		str(s.get("active_quest", "")),
+		selected_quest_id,
+		int(s.shelter_stage),
+		int(s.book.size()),
+		int(s.get("cooked_dishes", []).size())
+	]
+	if sig != _last_missions_sig:
+		_last_missions_sig = sig
+		var q_done := int(s.get("quests_completed", []).size())
+		var a_done := int(s.get("achievements", []).size())
+		missions_btn.text = ("◆ Missões (%d/%d)" if mission_sub_mode == "quests" else "Missões (%d/%d)") % [q_done, Survival.QUESTS.size()]
+		achievements_btn.text = ("✦ Conquistas (%d/%d)" if mission_sub_mode == "achievements" else "Conquistas (%d/%d)") % [a_done, Survival.ACHIEVEMENTS.size()]
+		for ch in mission_rows.get_children():
+			mission_rows.remove_child(ch)
+			ch.queue_free()
+		if mission_sub_mode == "quests":
+			var aq := str(s.get("active_quest", ""))
+			for q: Dictionary in Survival.QUESTS:
+				var qid := str(q.id)
+				var qp: Dictionary = survival.quest_progress(qid)
+				var done := bool(qp.get("done", false))
+				var badge := "✓ " if done else ("◆ " if qid == aq else "○ ")
+				var prog_txt := "Concluída" if done else ("%d/%d" % [int(qp.cur), int(qp.max)])
+				var b := button(mission_rows, "%s%s  [%s]" % [badge, str(q.title), prog_txt], func() -> void:
+					selected_quest_id = qid
+					_last_missions_sig = ""
+					_refresh_missions(survival))
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.add_theme_font_size_override("font_size", 14)
+				if qid == selected_quest_id:
+					b.add_theme_color_override("font_color", Color("#8a391b"))
+		else:
+			for a: Dictionary in Survival.ACHIEVEMENTS:
+				var aid := str(a.id)
+				var ap: Dictionary = survival.achievement_progress(aid)
+				var done := bool(ap.get("done", false))
+				var badge := "✦ " if done else "○ "
+				var prog_txt := "Desbloqueada" if done else ("%d/%d" % [int(ap.cur), int(ap.max)])
+				var b := button(mission_rows, "%s%s  [%s]" % [badge, str(a.title), prog_txt], func() -> void:
+					selected_ach_id = aid
+					_last_missions_sig = ""
+					_refresh_missions(survival))
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.add_theme_font_size_override("font_size", 14)
+				if aid == selected_ach_id:
+					b.add_theme_color_override("font_color", Color("#8a391b"))
+		style_notebook_node(mission_rows)
+	_show_mission_detail(survival)
+
+func _show_mission_detail(survival: RefCounted) -> void:
+	recipe_note.add_theme_color_override("font_color", INK)
+	if mission_sub_mode == "quests":
+		var qd: Dictionary = survival.quest_def(selected_quest_id)
+		if qd.is_empty():
+			qd = survival.current_active_quest()
+			if qd.is_empty() and not Survival.QUESTS.is_empty():
+				qd = Survival.QUESTS[0]
+			selected_quest_id = str(qd.get("id", ""))
+		if qd.is_empty():
+			quest_pin_btn.visible = false
+			return
+		var qp: Dictionary = survival.quest_progress(str(qd.id))
+		var done := bool(qp.get("done", false))
+		var aq := str(survival.state.get("active_quest", ""))
+		spread_art.texture = art.textures.get(str(qd.get("icon", "home_diary")), art.textures["home_diary"])
+		spread_caption.text = str(qd.title)
+		var track_lbl := ("Missão da Aldeia · %s" % str(qd.npc)) if str(qd.track) == "village" else "Jornada Principal"
+		recipe_note.text = (
+			"%s\n\n%s\n\nProgresso: %d / %d (%s)\nRecompensa: %s" % [
+				track_lbl,
+				str(qd.desc),
+				int(qp.cur),
+				int(qp.max),
+				"Concluída ✓" if done else ("Ativa no HUD ◆" if str(qd.id) == aq else "Em aberto"),
+				str(qd.get("reward_label", ""))
+			]
+		)
+		quest_pin_btn.visible = not done and str(qd.id) != aq
+	else:
+		var ad: Dictionary = survival.achievement_def(selected_ach_id)
+		if ad.is_empty() and not Survival.ACHIEVEMENTS.is_empty():
+			ad = Survival.ACHIEVEMENTS[0]
+			selected_ach_id = str(ad.id)
+		if ad.is_empty():
+			quest_pin_btn.visible = false
+			return
+		var ap: Dictionary = survival.achievement_progress(str(ad.id))
+		var done := bool(ap.get("done", false))
+		spread_art.texture = art.textures.get(str(ad.get("icon", "tacaca_bowl")), art.textures["tacaca_bowl"])
+		spread_caption.text = str(ad.title)
+		recipe_note.text = (
+			"Categoria: %s\n\n%s\n\nEstado: %s (%d / %d)" % [
+				str(ad.category),
+				str(ad.desc),
+				"Desbloqueada ✦" if done else "Bloqueada",
+				int(ap.cur),
+				int(ap.max)
+			]
+		)
+		quest_pin_btn.visible = false
 
 func _show_controls_note() -> void:
 	recipe_note.add_theme_color_override("font_color", Color("#1b1007"))
@@ -1745,6 +2020,7 @@ func style_notebook() -> void:
 		underline.set_content_margin(side, paper.get_content_margin(side))
 	for group in [tabs, sections]:
 		group.add_theme_font_override("font", face)
+		group.add_theme_font_size_override("font_size", 14)
 		for st in ["tab_selected", "tab_hovered", "tab_focus"]: group.add_theme_stylebox_override(st, underline)
 		group.add_theme_stylebox_override("tab_unselected", paper)
 		for st in ["font_selected_color", "font_unselected_color", "font_hovered_color"]:

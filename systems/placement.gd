@@ -113,6 +113,9 @@ var worked_ground: Sprite2D
 var pier_line: Line2D
 var pier_bobber: Polygon2D
 var pier_ripple: Line2D
+var pier_bite_label: Label
+var table_feast_sprite: Sprite2D
+var table_feast_label: Label
 var book_glint: Polygon2D
 var soil_layer := Node2D.new()
 var display: Node2D
@@ -439,6 +442,20 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	book_glint.polygon = PackedVector2Array([Vector2(0, -10), Vector2(4, -3), Vector2(10, 0), Vector2(4, 3), Vector2(0, 10), Vector2(-4, 3), Vector2(-10, 0), Vector2(-4, -3)])
 	book_glint.position = Vector2(0, -44)
 	visuals["forest_book"].add_child(book_glint)
+
+	if visuals.has("table"):
+		table_feast_sprite = art.sprite("tacaca_bowl", 28)
+		table_feast_sprite.position = Vector2(0, -48)
+		table_feast_sprite.visible = false
+		visuals["table"].add_child(table_feast_sprite)
+		table_feast_label = Label.new()
+		table_feast_label.position = Vector2(-14, -74)
+		table_feast_label.add_theme_font_size_override("font_size", 12)
+		table_feast_label.add_theme_color_override("font_color", Color("#ffdf7a"))
+		table_feast_label.add_theme_color_override("font_outline_color", Color("#1e1208"))
+		table_feast_label.add_theme_constant_override("outline_size", 3)
+		table_feast_label.visible = false
+		visuals["table"].add_child(table_feast_label)
 
 	for i in range(Survival.PLOTS_TOTAL):
 		var pos := compute_plot_position(i)
@@ -882,6 +899,14 @@ func _build_igarape() -> void:
 	pier_bobber.color = Color("#d8432e")
 	pier_bobber.visible = false
 	pier_node.add_child(pier_bobber)
+	pier_bite_label = Label.new()
+	pier_bite_label.text = "★ PUXE [E]!"
+	pier_bite_label.add_theme_font_size_override("font_size", 13)
+	pier_bite_label.add_theme_color_override("font_color", Color("#ffe270"))
+	pier_bite_label.add_theme_color_override("font_outline_color", Color("#1b130a"))
+	pier_bite_label.add_theme_constant_override("outline_size", 4)
+	pier_bite_label.visible = false
+	pier_node.add_child(pier_bite_label)
 
 func _build_biodiversity() -> void:
 	var bananal_spots := [Vector2(152, 940), Vector2(262, 955), Vector2(174, 1075), Vector2(288, 1110)]
@@ -1108,6 +1133,7 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 		pier_line.visible = fishing
 		pier_bobber.visible = fishing
 		if pier_ripple: pier_ripple.visible = false
+		if pier_bite_label: pier_bite_label.visible = false
 		if fishing:
 			var biting: bool = survival.can_tend("pier")
 			var bob_y := (sin(now * 24.0) * 4.5 + 3.0) if biting else (sin(now * 3.2) * 2.0)
@@ -1126,6 +1152,23 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 					pier_ripple.position = bob_pos + Vector2(0, 2)
 					pier_ripple.scale = Vector2.ONE * (0.55 + pulse * 1.15)
 					pier_ripple.modulate.a = 1.0 - pulse
+			if pier_bite_label:
+				pier_bite_label.visible = biting
+				if biting:
+					pier_bite_label.position = bob_pos + Vector2(-34, -28 + sin(now * 10.0) * 2.5)
+
+	if table_feast_sprite and table_feast_label:
+		var feast: Dictionary = survival.state.get("table_feast", {})
+		var f_cnt := int(feast.get("servings", 0))
+		if f_cnt > 0:
+			var f_item := str(feast.get("item", ""))
+			art.paint(table_feast_sprite, Survival.ICON.get(f_item, "tacaca_bowl"), 28.0)
+			table_feast_sprite.visible = true
+			table_feast_label.text = ("×%d ★" if bool(feast.get("special", false)) else "×%d") % f_cnt
+			table_feast_label.visible = true
+		else:
+			table_feast_sprite.visible = false
+			table_feast_label.visible = false
 
 	if book_glint:
 		book_glint.visible = not bool(survival.state.get("book_found", false))

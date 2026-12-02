@@ -70,6 +70,8 @@ func build(display: Node2D, art: RefCounted) -> void:
 		ent["hp_cur"] = int(cfg.hp)
 		ent["respawn_at"] = 0.0
 		ent["cooldown"] = 0.0
+		ent["windup"] = 0.0
+		ent["hit_flash"] = 0.0
 		ent["alert"] = false
 		ent["anim_phase"] = 0.0
 		ent["frame_key"] = ""
@@ -148,6 +150,7 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 			ent.hp_cur = int(ent.hp)
 			ent.pos = ent.home
 		ent.cooldown = maxf(0.0, float(ent.cooldown) - dt)
+		ent["hit_flash"] = maxf(0.0, float(ent.get("hit_flash", 0.0)) - dt)
 
 		var pos: Vector2 = ent.pos
 		var home: Vector2 = ent.home
@@ -167,22 +170,42 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 		var alert_now := false
 
 		if bool(ent.hostile):
-			var aggro_range := (235.0 if ent.species == "Onça-pintada" else 125.0) * (1.22 if is_night else 1.0) * detect_mult
+			var season_mult := 1.0
+			if str(ent.species) in ["Jararaca", "Lacraia"]:
+				season_mult = 1.12 if preload("res://systems/weather.gd").season_index(now) == 0 else 0.88
+			var aggro_range := (235.0 if ent.species == "Onça-pintada" else 125.0) * (1.22 if is_night else 1.0) * detect_mult * season_mult
 			if _in_safe_zone(pos, survival, anchors):
+				ent.windup = 0.0
 				target_vel = (home - pos).normalized() * float(ent.speed) * 1.25
+			elif nearest_peer != -1 and is_night and ent.species == "Onça-pintada" and str(survival.hands.get(nearest_peer, "")) == "Resina de breu" and nearest_dist < 105.0:
+				ent.windup = 0.0
+				alert_now = true
+				target_vel = (pos - nearest_pos).normalized() * float(ent.speed) * 0.72
 			elif nearest_peer != -1 and nearest_dist < aggro_range and not _in_safe_zone(nearest_pos, survival, anchors):
 				alert_now = true
 				var chase_dir := (nearest_pos - pos).normalized()
-				if pos.distance_to(home) < float(ent.radius) * 1.65:
-					target_vel = chase_dir * float(ent.speed)
-				else:
-					target_vel = (home - pos).normalized() * float(ent.speed) * 0.8
 				var bite_reach := 40.0 if ent.species == "Onça-pintada" else 30.0
-				if nearest_dist <= bite_reach and float(ent.cooldown) <= 0.0:
-					ent.cooldown = 3.2
-					var msg: String = survival.apply_hazard_hit(nearest_peer, str(ent.species))
-					events.append({"kind": "bite", "peer": nearest_peer, "species": ent.species, "pos": pos, "message": msg})
+				if float(ent.get("windup", 0.0)) > 0.0:
+					ent.windup = maxf(0.0, float(ent.windup) - dt)
+					target_vel = -chase_dir * float(ent.speed) * 0.25
+					if float(ent.windup) <= 0.0:
+						if nearest_dist <= bite_reach * 1.45:
+							ent.cooldown = 3.2
+							var msg: String = survival.apply_hazard_hit(nearest_peer, str(ent.species))
+							events.append({"kind": "bite", "peer": nearest_peer, "species": ent.species, "pos": pos, "message": msg})
+						else:
+							ent.cooldown = 1.2
+							events.append({"kind": "dodge", "peer": nearest_peer, "species": ent.species, "pos": pos})
+				else:
+					if pos.distance_to(home) < float(ent.radius) * 1.65:
+						target_vel = chase_dir * float(ent.speed)
+					else:
+						target_vel = (home - pos).normalized() * float(ent.speed) * 0.8
+					if nearest_dist <= bite_reach and float(ent.cooldown) <= 0.0:
+						ent.windup = 0.55 if ent.species == "Onça-pintada" else 0.48
+						events.append({"kind": "telegraph", "peer": nearest_peer, "species": ent.species, "pos": pos})
 			else:
+				ent.windup = 0.0
 				var phase := now * 0.65 + float(id_str.hash() % 17)
 				var patrol := home + Vector2(cos(phase), sin(phase * 0.8)) * (float(ent.radius) * 0.45)
 				if pos.distance_to(patrol) > 8.0:
@@ -241,9 +264,11 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 
 	var target_ent: Dictionary = entities[best_idx]
 	var hit_pos: Vector2 = target_ent.pos
+	target_ent["hit_flash"] = 0.18
 	if target_ent.species == "Onça-pintada" and survival.life_stage() == 0:
 		target_ent.pos = Vector2(target_ent.pos) + dir * 48.0
 		target_ent.cooldown = 2.0
+		target_ent.windup = 0.0
 		survival.discover("Onça-pintada")
 		return {
 			"hit": true,
@@ -258,7 +283,9 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 
 	target_ent.respawn_at = now + RESPAWN_TIME
 	target_ent.alert = false
-	survival.state.hunt_xp = int(survival.state.get("hunt_xp", 0)) + (3 if bool(target_ent.hostile) else 2)
+	target_ent.windup = 0.0
+	var rested_bonus := 1 if survival.is_rested() else 0
+	survival.state.hunt_xp = int(survival.state.get("hunt_xp", 0)) + (3 if bool(target_ent.hostile) else 2) + rested_bonus
 	survival.discover(str(target_ent.species))
 	var gained := ""
 	if not bool(target_ent.hostile):
@@ -313,6 +340,14 @@ func sync_visuals(now: float) -> void:
 			art_ref.paint(spr, desired_key, float(ent.height))
 			ent["frame_key"] = desired_key
 		spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 1.2 if moving else 0.0
+		var base_tint := Color("#9e724d") if str(ent.species) == "Paca" else Color.WHITE
+		if float(ent.get("hit_flash", 0.0)) > 0.0:
+			spr.modulate = Color(1.5, 1.4, 1.15)
+		elif float(ent.get("windup", 0.0)) > 0.0:
+			spr.modulate = Color(1.35, 0.72, 0.62)
+		else:
+			spr.modulate = base_tint
 		var badge: Label = alert_badges.get(ent.id)
 		if badge:
 			badge.visible = bool(ent.alert)
+			badge.text = "!!" if float(ent.get("windup", 0.0)) > 0.0 else "!"

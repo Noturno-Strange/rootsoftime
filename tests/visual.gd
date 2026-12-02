@@ -146,6 +146,11 @@ func run() -> void:
 	await create_timer(0.2).timeout
 	await snap("troca_personagem")
 	world.hud.close_avatar_picker()
+	world.hud.enter_village(2)
+	world.hud.refresh(world.farm, 1, "", "E")
+	await create_timer(0.2).timeout
+	await snap("missoes")
+	world.hud.toggle()
 
 	print("Percurso gráfico amazônico: ", "FALHOU" if failed else "OK")
 	world.queue_free()
