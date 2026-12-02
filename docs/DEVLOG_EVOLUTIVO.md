@@ -92,7 +92,28 @@ Registro técnico e de Game Design do ciclo contínuo: **estudar → analisar �
 
 ---
 
+## Iteração Evolutiva #5 — Implementado (1.0.17)
+
+### 1. Correções de Jogabilidade & Mochila (`ui/journal.gd`, `systems/village.gd`, `systems/placement.gd`)
+- **Utensílios de trabalho na Mochila:** adicionada a grade **`Utensílios de trabalho (X/8)`** na folha esquerda da `Mochila da Floresta`, com destaque visual para utensílios fabricados e inspeção detalhada na folha direita.
+- **Beber água sem Cabaça construída:** `feedback()` agora verifica `farm.has_tool(1)` antes de usar `act_kind = "pour"`, evitando exibir `water_gourd` quando o jogador ainda bebe com as mãos (`"pick"`).
+- **Varal de peixes em terra firme e área nadável no igarapé:** reposicionado `fish_drying_rack` de `(2118, 1150)` para `(2018, 1105)` longe da margem azul, criado `PIER_DECK_RECT` + `in_water(pos)` e removidos os colisores invisíveis internos do igarapé mantendo construções bloqueadas na água.
+
+### 2. Nado na Água com Shader & Ondulação (`systems/swim_water.gdshader`, `systems/actor.gd`, `systems/village.gd`)
+- **Submersão e braçadas:** `swim_water.gdshader` submerge a metade inferior do personagem com linha d'água animada e espuma turquesa, oculta a sombra no chão, ativa anel de ondulação (`swim_ripple`), inclinação/flutuação, velocidade `0.66×` e som `"water"` sincronizados no anfitrião e clientes P2P.
+
+### 3. Novas Folhas de Arte Pintadas à Mão (41 Sprites Integrados)
+- **Ervas amazônicas & Açaí (`assets/amazon_herbs_icons.png`):** `copaiba_icon`, `pariri_icon`, `andiroba_icon`, `jambu_icon`, `capim_santo_icon` e `acai_bowl`.
+- **Flora Costeira & Sal Marinho (`assets/costa_props.png`):** `dende_palm` (com brisa no shader de vento), `sea_salt_rock` e `shrimp_trap` na Foz dos Coqueirais.
+- **Horta & Temperos (`assets/garden_spices_icons.png`):** `tomato_icon`, `couve_icon`, `garlic_icon`, `onion_icon`, `cilantro_icon` e `spices_icon`.
+- **8 Utensílios da Oficina (`assets/utensils_icons.png`):** todos os 8 ícones próprios para `utensils` em `content/culinary.json`.
+- **6 Ingredientes Brasileiros I (`assets/brazilian_ingredients_icons.png`):** `coconut_icon`, `dende_icon`, `shrimp_icon`, `vine_icon`, `corn_husk_icon` e `pimenta_cheiro_icon`.
+- **12 Estações no Cenário (`assets/stations_artisan_props.png` e `assets/stations_thermal_props.png`):** `moenda_cana_prop`, `moinho_pedra_prop`, `pilao_madeira_prop`, `tipiti_prop`, `batedor_manteiga_prop`, `prensa_queijo_prop`, `forno_farinha_prop`, `defumador_prop`, `tacho_cobre_prop`, `panela_barro_prop`, `esteira_secagem_prop` e `ralador_manual_prop`.
+
+---
+
 ## Backlog Priorizado — Próximas Iterações
 
-### Iteração #5 (Arte & Direções)
-1. **Integração dos Sprites Novos (Prompts 1–5 + direções frente/costas):** assim que a cota do `image-generator` resetar ou você enviar as folhas geradas.
+### Iteração #6
+1. **Formatação de texto do Compêndio na Mochila:** formatar arrays `[subtítulo, descrição]` de `Survival.COMPENDIUM` em `ui/journal.gd` para remover colchetes brutos na descrição de itens.
+2. **Direções frente/costas e sprites dedicados de nado:** quando houver geração adicional de folhas de personagem.

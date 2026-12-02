@@ -7,6 +7,7 @@ const HOME_ROOM_ORIGIN := Vector2(4600, 820)
 const HOME_ENTRY := Vector2(4600, 768)
 const HOME_PORCH := Vector2(302, 404)
 const HOME_FLOOR_RECT := Rect2(4195, 612, 810, 188)
+const PIER_DECK_RECT := Rect2(2095, 1218, 185, 108)
 const PLOT_STEP := Vector2(92.0, 84.0)
 const SPAWN := Vector2(610, 680)
 const WORLD_SIZE := Vector2(2880, 2200)
@@ -165,8 +166,8 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	display.add_child(node)
 	var tex: Texture2D = art.textures[key]
 	var sprite_width := height * tex.get_width() / tex.get_height()
-	var is_tree := key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree"]
-	var is_bush := key in ["tropical_bush_1", "tropical_bush_2", "heliconia_clump", "fallen_mossy_log", "mossy_boulder_1", "mossy_boulder_2"]
+	var is_tree := key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree", "coconut_palm", "dende_palm"]
+	var is_bush := key in ["tropical_bush_1", "tropical_bush_2", "heliconia_clump", "fallen_mossy_log", "mossy_boulder_1", "mossy_boulder_2", "sea_salt_rock"]
 	var is_fire := key in ["campfire_lit", "campfire_unlit"]
 	if is_tree:
 		var moss := Sprite2D.new()
@@ -186,7 +187,7 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	illustration.name = "Illustration"
 	if is_tree or is_bush:
 		illustration.modulate = Color(0.95, 0.98, 0.93)
-	if key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree", "tropical_bush_1", "tropical_bush_2", "heliconia_clump", "coconut_palm"]:
+	if key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree", "tropical_bush_1", "tropical_bush_2", "heliconia_clump", "coconut_palm", "dende_palm"]:
 		var wmat := ShaderMaterial.new()
 		wmat.shader = WIND_SHADER
 		wmat.set_shader_parameter("amplitude", 2.2 if is_tree else 1.3)
@@ -611,15 +612,15 @@ func _build_costa_zone() -> void:
 	var co := ZONE_RECTS["costa"].position  # (9600, 0)
 	_add_gather_site("costa_coco_1", "coconut_palm", co + Vector2(640, 460), 215, 20)
 	_add_gather_site("costa_coco_2", "coconut_palm", co + Vector2(440, 960), 215, 20)
-	_add_gather_site("costa_dende_1", "acai_tree", co + Vector2(1060, 520), 205, 20)
-	_add_gather_site("costa_dende_2", "acai_tree", co + Vector2(760, 1020), 205, 20)
-	_add_gather_site("costa_sal", "mossy_boulder_2", co + Vector2(1260, 1040), 72, 22)
-	_add_gather_site("costa_camarao", "basket", co + Vector2(1410, 860), 54, 10)
+	_add_gather_site("costa_dende_1", "dende_palm", co + Vector2(1060, 520), 205, 20)
+	_add_gather_site("costa_dende_2", "dende_palm", co + Vector2(760, 1020), 205, 20)
+	_add_gather_site("costa_sal", "sea_salt_rock", co + Vector2(1245, 955), 78, 22)
+	_add_gather_site("costa_camarao", "shrimp_trap", co + Vector2(1385, 845), 54, 10)
 	_add_gather_site("costa_peixe", "fish_drying_rack", co + Vector2(1340, 560), 104, 16)
 
 	place("wooden_canoe", co + Vector2(1440, 660), 80, 12)
 	place("heliconia_clump", co + Vector2(540, 620), 90, 0)
-	place("heliconia_clump", co + Vector2(1110, 530), 82, 0)
+	place("heliconia_clump", co + Vector2(1175, 585), 82, 0)
 	place("tropical_bush_1", co + Vector2(360, 740), 96, 0)
 	place("tropical_bush_2", co + Vector2(980, 1180), 104, 0)
 	place("fallen_mossy_log", co + Vector2(655, 795), 72, 16)
@@ -717,6 +718,19 @@ func _in_river(pos: Vector2, margin: float = 18.0) -> bool:
 	var d_spine := _dist_to_poly(pos, RIVER_SPINE)
 	var cove_dist := Vector2((pos.x - 2375.0) * 0.92, (pos.y - 1265.0) * 1.15).length() - 62.0
 	return minf(d_spine, cove_dist) < (210.0 + margin)
+
+func in_water(pos: Vector2) -> bool:
+	if inside_building("home", pos) or PIER_DECK_RECT.has_point(pos):
+		return false
+	var z := zone_for_point(pos)
+	if z == "mata":
+		return _in_river(pos, -8.0)
+	elif z == "varzea":
+		return pos.x >= 8035.0
+	elif z == "costa":
+		var shore_x := 11060.0 - 0.32 * maxf(0.0, pos.y - 420.0)
+		return pos.x >= shore_x - 16.0
+	return false
 
 func _is_clear_for_scenery(pos: Vector2, min_anchor_dist: float = 68.0, min_trail_dist: float = 54.0, allow_river_bank: bool = false) -> bool:
 	if not BOUNDS.grow(-18.0).has_point(pos): return false
@@ -840,21 +854,6 @@ func _build_igarape() -> void:
 		lspr.position = lily_cfg[1]
 		soil_layer.add_child(lspr)
 
-	# Colisores invisíveis sobre o canal fundo do rio (mantendo trapiche, margem e pontos de argila livres)
-	for water_col: Array in [
-		[Vector2(2305, 1255), 76.0, 82.0],
-		[Vector2(2460, 1190), 112.0, 110.0],
-		[Vector2(2640, 1020), 135.0, 135.0],
-		[Vector2(2825, 860), 125.0, 115.0],
-		[Vector2(2485, 1425), 118.0, 115.0],
-		[Vector2(2660, 1630), 135.0, 135.0],
-		[Vector2(2840, 1850), 125.0, 125.0]
-	]:
-		var pond_water := Node2D.new()
-		pond_water.position = water_col[0]
-		display.add_child(pond_water)
-		obstacle(pond_water, water_col[1], water_col[2])
-
 	var pier_node := Node2D.new()
 	pier_node.position = Vector2(2132, 1262)
 	display.add_child(pier_node)
@@ -871,7 +870,7 @@ func _build_igarape() -> void:
 	place("wooden_canoe", Vector2(2170, 1328), 76, 0)
 	place("village_log_bench_ew", Vector2(1985, 1152), 42, 18)
 	place("basket", Vector2(1930, 1160), 34, 8)
-	place("fish_drying_rack", Vector2(2118, 1150), 108, 18)
+	place("fish_drying_rack", Vector2(2018, 1105), 108, 18)
 	place("mossy_boulder_2", Vector2(2195, 1055), 54, 18)
 	place("mossy_boulder_2", Vector2(2028, 1396), 44, 14)
 	place("mossy_boulder_2", Vector2(2285, 1575), 58, 20)

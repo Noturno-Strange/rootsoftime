@@ -1285,7 +1285,7 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 		if key == "pier" or (kind in ["fish", "discover"] and key == "pier"):
 			act_kind = "fish"
 			worker.last_dir = Vector2.RIGHT
-		elif kind == "water": act_kind = "pour"
+		elif kind == "water": act_kind = "pour" if farm.has_tool(1) else "pick"
 		elif kind in ["chop", "fire"]: act_kind = "build"
 		elif kind == "seed": act_kind = "seed"
 		elif kind == "harvest": act_kind = "harvest"
@@ -1459,6 +1459,7 @@ func _physics_process(dt: float) -> void:
 			avatar.position = avatar.position.lerp(destinations[peer], 1.0 - exp(-19.0 * dt))
 			avatar.fishing_active = farm.state.jobs.has("pier") and land.anchors.has("pier") and avatar.position.distance_to(land.anchors["pier"]) < 72.0
 			avatar.fishing_biting = avatar.fishing_active and farm.can_tend("pier")
+			avatar.swimming = land.in_water(avatar.position)
 			avatar.pose((avatar.position - old) / maxf(dt, 0.001), dt, farm.hands.get(peer, ""))
 		for ent: Dictionary in wildlife.entities:
 			var vel: Vector2 = ent.vel
@@ -1480,8 +1481,9 @@ func _physics_process(dt: float) -> void:
 				avatar.pose(Vector2.ZERO, dt, "")
 				continue
 			var intent: Vector2 = directions.get(peer, Vector2.ZERO)
+			var in_h2o: bool = land.in_water(avatar.position)
 			var v_peer := farm.ensure_peer(peer)
-			if intent.length() > 1.1:
+			if intent.length() > 1.1 and not in_h2o:
 				if float(v_peer.stamina) <= 2.0:
 					sprint_exhausted[peer] = true
 				elif bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) >= 18.0:
@@ -1491,9 +1493,13 @@ func _physics_process(dt: float) -> void:
 					sprinting_peers.append(peer)
 				else:
 					intent = intent.normalized()
+			elif in_h2o and intent.length() > 1.0:
+				intent = intent.normalized()
 			elif bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) >= 18.0:
 				sprint_exhausted[peer] = false
 			var base_spd := (162.0 if farm.life_stage() <= 1 else (156.0 if farm.life_stage() == 2 else 146.0)) * farm.move_speed_mult(peer)
+			if in_h2o:
+				base_spd *= 0.66
 			if avatar.poisoned or avatar.wounded:
 				base_spd *= 0.84
 			avatar.velocity = avatar.velocity.lerp(intent * base_spd, clampf(dt * 18.0, 0.0, 1.0))
@@ -1508,6 +1514,7 @@ func _physics_process(dt: float) -> void:
 			avatar.position = avatar.position.clamp(clamp_box.position, clamp_box.end)
 			avatar.fishing_active = farm.state.jobs.has("pier") and land.anchors.has("pier") and avatar.position.distance_to(land.anchors["pier"]) < 72.0
 			avatar.fishing_biting = avatar.fishing_active and farm.can_tend("pier")
+			avatar.swimming = land.in_water(avatar.position)
 			avatar.pose(avatar.get_real_velocity(), dt, farm.hands.get(peer, ""))
 
 			if farm.near_any_lit_fire(avatar.position, land.anchors, 175.0) or land.inside_building("home", avatar.position):
@@ -1571,9 +1578,12 @@ func _physics_process(dt: float) -> void:
 	last_foot = viewer
 	if foot_distance > 43.0:
 		foot_distance = 0.0
-		sound.play(self, viewer, "step", -14)
-		if actors[id].velocity.length() > 180.0 and land.zone_for_point(viewer) != "home":
-			_spawn_foot_dust(viewer)
+		if actors[id].swimming:
+			sound.play(self, viewer, "water", -13)
+		else:
+			sound.play(self, viewer, "step", -14)
+			if actors[id].velocity.length() > 180.0 and land.zone_for_point(viewer) != "home":
+				_spawn_foot_dust(viewer)
 
 	var cur_zone := land.zone_for_point(viewer)
 	var in_home := cur_zone == "home"

@@ -21,7 +21,14 @@ const PNG_SHEETS := {
 	"amazon_scenery": preload("res://assets/amazon_scenery.png"),
 	"cabin_stages": preload("res://assets/cabin_stages.png"),
 	"brazilian_culinary": preload("res://assets/brazilian_culinary.png"),
-	"amazon_flora_stations": preload("res://assets/amazon_flora_stations.png")
+	"amazon_flora_stations": preload("res://assets/amazon_flora_stations.png"),
+	"amazon_herbs_icons": preload("res://assets/amazon_herbs_icons.png"),
+	"costa_props": preload("res://assets/costa_props.png"),
+	"garden_spices_icons": preload("res://assets/garden_spices_icons.png"),
+	"utensils_icons": preload("res://assets/utensils_icons.png"),
+	"brazilian_ingredients_icons": preload("res://assets/brazilian_ingredients_icons.png"),
+	"stations_artisan_props": preload("res://assets/stations_artisan_props.png"),
+	"stations_thermal_props": preload("res://assets/stations_thermal_props.png")
 }
 
 func _init() -> void:

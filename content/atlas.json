@@ -895,6 +895,41 @@
     128,
     128
   ],
+  "copaiba_icon": [
+    "amazon_herbs_icons",
+    18,
+    43,
+    220,
+    169
+  ],
+  "pariri_icon": [
+    "amazon_herbs_icons",
+    274,
+    25,
+    220,
+    206
+  ],
+  "andiroba_icon": [
+    "amazon_herbs_icons",
+    530,
+    46,
+    220,
+    164
+  ],
+  "jambu_icon": [
+    "amazon_herbs_icons",
+    18,
+    277,
+    220,
+    214
+  ],
+  "capim_santo_icon": [
+    "amazon_herbs_icons",
+    274,
+    282,
+    220,
+    204
+  ],
   "pond_pier": [
     "pond_pier",
     0,
@@ -1155,11 +1190,11 @@
     256
   ],
   "acai_bowl": [
-    "amazon_foods",
-    366,
-    401,
+    "amazon_herbs_icons",
+    530,
     300,
-    246
+    220,
+    167
   ],
   "guarana_fruit": [
     "amazon_foods",
@@ -2784,5 +2819,250 @@
     4,
     385,
     380
+  ],
+  "dende_palm": [
+    "costa_props",
+    72,
+    20,
+    256,
+    360
+  ],
+  "sea_salt_rock": [
+    "costa_props",
+    420,
+    52,
+    360,
+    296
+  ],
+  "shrimp_trap": [
+    "costa_props",
+    820,
+    62,
+    360,
+    275
+  ],
+  "tomato_icon": [
+    "garden_spices_icons",
+    18,
+    29,
+    220,
+    198
+  ],
+  "couve_icon": [
+    "garden_spices_icons",
+    275,
+    18,
+    217,
+    220
+  ],
+  "garlic_icon": [
+    "garden_spices_icons",
+    545,
+    18,
+    189,
+    220
+  ],
+  "onion_icon": [
+    "garden_spices_icons",
+    18,
+    282,
+    220,
+    203
+  ],
+  "cilantro_icon": [
+    "garden_spices_icons",
+    280,
+    274,
+    208,
+    220
+  ],
+  "spices_icon": [
+    "garden_spices_icons",
+    530,
+    297,
+    220,
+    174
+  ],
+  "utensil_knife_icon": [
+    "utensils_icons",
+    38,
+    15,
+    180,
+    226
+  ],
+  "utensil_mattock_icon": [
+    "utensils_icons",
+    271,
+    15,
+    225,
+    226
+  ],
+  "utensil_net_icon": [
+    "utensils_icons",
+    553,
+    15,
+    174,
+    226
+  ],
+  "utensil_bucket_icon": [
+    "utensils_icons",
+    816,
+    15,
+    160,
+    226
+  ],
+  "utensil_bowl_spoon_icon": [
+    "utensils_icons",
+    15,
+    285,
+    226,
+    197
+  ],
+  "utensil_board_mold_icon": [
+    "utensils_icons",
+    271,
+    304,
+    226,
+    160
+  ],
+  "utensil_iron_pot_icon": [
+    "utensils_icons",
+    537,
+    271,
+    205,
+    226
+  ],
+  "utensil_cuscuzeira_icon": [
+    "utensils_icons",
+    793,
+    271,
+    205,
+    226
+  ],
+  "coconut_icon": [
+    "brazilian_ingredients_icons",
+    15,
+    27,
+    226,
+    202
+  ],
+  "dende_icon": [
+    "brazilian_ingredients_icons",
+    271,
+    24,
+    226,
+    208
+  ],
+  "shrimp_icon": [
+    "brazilian_ingredients_icons",
+    527,
+    28,
+    226,
+    199
+  ],
+  "vine_icon": [
+    "brazilian_ingredients_icons",
+    15,
+    275,
+    226,
+    218
+  ],
+  "corn_husk_icon": [
+    "brazilian_ingredients_icons",
+    271,
+    274,
+    226,
+    219
+  ],
+  "pimenta_cheiro_icon": [
+    "brazilian_ingredients_icons",
+    527,
+    278,
+    226,
+    212
+  ],
+  "moenda_cana_prop": [
+    "stations_artisan_props",
+    59,
+    21,
+    242,
+    317
+  ],
+  "moinho_pedra_prop": [
+    "stations_artisan_props",
+    408,
+    21,
+    264,
+    317
+  ],
+  "pilao_madeira_prop": [
+    "stations_artisan_props",
+    764,
+    21,
+    271,
+    317
+  ],
+  "tipiti_prop": [
+    "stations_artisan_props",
+    68,
+    381,
+    223,
+    317
+  ],
+  "batedor_manteiga_prop": [
+    "stations_artisan_props",
+    439,
+    381,
+    202,
+    317
+  ],
+  "prensa_queijo_prop": [
+    "stations_artisan_props",
+    801,
+    381,
+    197,
+    317
+  ],
+  "forno_farinha_prop": [
+    "stations_thermal_props",
+    21,
+    33,
+    317,
+    294
+  ],
+  "defumador_prop": [
+    "stations_thermal_props",
+    411,
+    21,
+    257,
+    317
+  ],
+  "tacho_cobre_prop": [
+    "stations_thermal_props",
+    741,
+    52,
+    317,
+    256
+  ],
+  "panela_barro_prop": [
+    "stations_thermal_props",
+    21,
+    397,
+    317,
+    286
+  ],
+  "esteira_secagem_prop": [
+    "stations_thermal_props",
+    381,
+    412,
+    317,
+    255
+  ],
+  "ralador_manual_prop": [
+    "stations_thermal_props",
+    760,
+    381,
+    279,
+    317
   ]
 }

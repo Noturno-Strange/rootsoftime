@@ -114,6 +114,10 @@ var inv_slot_icons: Array[TextureRect] = []
 var inv_slot_counts: Array[Label] = []
 var inv_slot_stars: Array[Label] = []
 var inv_tool_buttons: Array[Button] = []
+var inv_utensil_heading: Label
+var inv_utensil_grid: GridContainer
+var inv_utensil_buttons: Dictionary = {}
+var inv_focused_utensil := ""
 var inv_detail_art := TextureRect.new()
 var inv_detail_name: Label
 var inv_detail_cat: Label
@@ -2259,7 +2263,7 @@ func build_inventory_page(binding: StyleBoxTexture) -> void:
 	inv_swap_hint.visible = false
 
 	var inv_scroll := ScrollContainer.new()
-	inv_scroll.custom_minimum_size = Vector2(420, 224)
+	inv_scroll.custom_minimum_size = Vector2(420, 184)
 	inv_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(inv_scroll)
 
@@ -2275,17 +2279,17 @@ func build_inventory_page(binding: StyleBoxTexture) -> void:
 	inv_slot_stars.clear()
 	_ensure_inv_slot_widgets(Survival.INV_SLOTS)
 
-	label(left, "Ferramentas construídas", 17, Color("#4e2c16"), true)
+	label(left, "Ferramentas construídas", 16, Color("#4e2c16"), true)
 	var tool_row := HBoxContainer.new()
 	tool_row.add_theme_constant_override("separation", 8)
 	left.add_child(tool_row)
 	inv_tool_buttons.clear()
 	for ti in range(TOOL_NAMES.size()):
 		var tb := Button.new()
-		tb.custom_minimum_size = Vector2(74, 48)
+		tb.custom_minimum_size = Vector2(73, 42)
 		tb.expand_icon = true
 		tb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tb.add_theme_constant_override("icon_max_width", 30)
+		tb.add_theme_constant_override("icon_max_width", 28)
 		tb.icon = art.textures.get(TOOL_ICONS[ti])
 		tb.tooltip_text = TOOL_NAMES[ti]
 		var ti_copy := ti
@@ -2294,6 +2298,14 @@ func build_inventory_page(binding: StyleBoxTexture) -> void:
 			close_inventory())
 		tool_row.add_child(tb)
 		inv_tool_buttons.append(tb)
+
+	inv_utensil_heading = label(left, "Utensílios de trabalho (0/8)", 16, Color("#4e2c16"), true)
+	inv_utensil_grid = GridContainer.new()
+	inv_utensil_grid.columns = 8
+	inv_utensil_grid.add_theme_constant_override("h_separation", 4)
+	inv_utensil_grid.add_theme_constant_override("v_separation", 4)
+	left.add_child(inv_utensil_grid)
+	inv_utensil_buttons.clear()
 
 	# RIGHT LEAF: Botanical detail medallion + high-contrast notes + actions
 	var right := VBoxContainer.new()
@@ -2365,6 +2377,7 @@ var _last_inv_survival: RefCounted
 var _last_inv_me := 1
 
 func _on_inv_slot_clicked(idx: int) -> void:
+	inv_focused_utensil = ""
 	if inv_moving_from >= 0:
 		var src := inv_moving_from
 		inv_moving_from = -1
@@ -2377,6 +2390,30 @@ func _on_inv_slot_clicked(idx: int) -> void:
 	inv_focused_slot = idx
 	if _last_inv_survival != null:
 		refresh_inventory(_last_inv_survival, _last_inv_me)
+
+func _ensure_inv_utensil_widgets(survival: RefCounted) -> void:
+	if not inv_utensil_grid or not inv_utensil_buttons.is_empty():
+		return
+	for ud: Dictionary in survival.utensil_defs():
+		var uid := str(ud.get("id", ""))
+		if uid.is_empty():
+			continue
+		var ub := Button.new()
+		ub.custom_minimum_size = Vector2(46, 38)
+		ub.focus_mode = Control.FOCUS_NONE
+		ub.expand_icon = true
+		ub.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ub.add_theme_constant_override("icon_max_width", 26)
+		ub.icon = art.textures.get(str(ud.get("icon", "basket")), art.textures.get("basket"))
+		ub.tooltip_text = str(ud.get("name", uid))
+		var uid_copy := uid
+		ub.pressed.connect(func() -> void:
+			inv_focused_utensil = uid_copy
+			inv_moving_from = -1
+			if _last_inv_survival != null:
+				refresh_inventory(_last_inv_survival, _last_inv_me))
+		inv_utensil_grid.add_child(ub)
+		inv_utensil_buttons[uid] = ub
 
 func _update_inv_swap_banner() -> void:
 	inv_swap_hint.visible = inv_moving_from >= 0
@@ -2396,6 +2433,7 @@ func open_inventory(survival: RefCounted, me: int) -> void:
 	seed_page.hide()
 	wheel_panel.hide()
 	inv_moving_from = -1
+	inv_focused_utensil = ""
 	var active: int = int(survival.selected_slot_of(me))
 	if active >= 0:
 		inv_focused_slot = active
@@ -2560,7 +2598,46 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 			tb.add_theme_stylebox_override(st_name, tsb)
 		tb.modulate = Color.WHITE if unlocked else Color(0.55, 0.50, 0.42, 0.55)
 
+	_ensure_inv_utensil_widgets(survival)
+	var udefs: Array = survival.utensil_defs()
+	var built_u := 0
+	var focused_udef: Dictionary = {}
+	for ud: Dictionary in udefs:
+		var uid := str(ud.get("id", ""))
+		var owned_u: bool = survival.has_utensil(uid)
+		if owned_u:
+			built_u += 1
+		if uid == inv_focused_utensil:
+			focused_udef = ud
+		if inv_utensil_buttons.has(uid):
+			var ub: Button = inv_utensil_buttons[uid]
+			var sel_u := uid == inv_focused_utensil
+			var ubg := Color("#fff0c4") if sel_u else (Color("#eef6ea") if owned_u else Color("#d8c6a0", 0.45))
+			var ubd := Color("#c88d1e") if sel_u else (Color("#497c46") if owned_u else Color("#9a8564", 0.5))
+			var usb := _inv_slot_style(ubg, ubd, 3 if sel_u else (2 if owned_u else 1))
+			for st_name in ["normal", "hover", "pressed", "disabled"]:
+				ub.add_theme_stylebox_override(st_name, usb)
+			ub.modulate = Color.WHITE if owned_u else Color(0.55, 0.50, 0.42, 0.50)
+			ub.tooltip_text = "%s (%s)" % [str(ud.get("name", uid)), "Construído" if owned_u else "Não construído — faça na oficina"]
+	if inv_utensil_heading:
+		inv_utensil_heading.text = "Utensílios de trabalho (%d/%d)" % [built_u, udefs.size()]
+
 	# Update right detail leaf
+	if not focused_udef.is_empty():
+		var uid_f := str(focused_udef.get("id", ""))
+		var owned_f: bool = survival.has_utensil(uid_f)
+		inv_detail_art.texture = art.textures.get(str(focused_udef.get("icon", "basket")), art.textures.get("basket"))
+		inv_detail_name.text = str(focused_udef.get("name", uid_f))
+		inv_detail_cat.text = "Utensílio de trabalho · Construído" if owned_f else "Utensílio de trabalho · Ainda não construído"
+		var udesc := str(focused_udef.get("desc", ""))
+		udesc += "\n\n✓ Disponível na oficina e nas estações culinárias." if owned_f else "\n\nConstrua na bancada da oficina com os materiais indicados."
+		inv_detail_desc.text = udesc
+		inv_btn_equip.disabled = true
+		inv_btn_move.disabled = true
+		inv_btn_drop.disabled = true
+		inv_btn_consume.visible = false
+		return
+
 	var fsl: Dictionary = inv[clampi(inv_focused_slot, 0, inv.size() - 1)]
 	var fnm := str(fsl.get("item", ""))
 	var fcnt := int(fsl.get("count", 0))

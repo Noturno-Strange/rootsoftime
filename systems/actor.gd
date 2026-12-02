@@ -1,9 +1,12 @@
 extends CharacterBody2D
 
 const Survival = preload("res://systems/survival.gd")
+const SWIM_SHADER = preload("res://systems/swim_water.gdshader")
 
 var art: RefCounted
 var figure: Sprite2D
+var swim_ripple: Line2D
+var _swim_mat: ShaderMaterial
 var cargo: Sprite2D
 var tool_prop: Sprite2D
 var shadow_sprite: Sprite2D
@@ -21,6 +24,8 @@ var fishing_biting := false
 var aim_angle := 0.0
 var sleeping := false
 var sleep_time := 0.0
+var swimming := false
+var swim_time := 0.0
 var held := ""
 var facing_key := ""
 var idle_time := 0.0
@@ -36,6 +41,16 @@ func setup(atlas: RefCounted) -> void:
 	add_child(shape)
 	shadow_sprite = atlas.ground_shadow(34, 11)
 	add_child(shadow_sprite)
+	swim_ripple = Line2D.new()
+	swim_ripple.width = 2.0
+	swim_ripple.default_color = Color(0.80, 0.96, 1.0, 0.72)
+	for r_i in range(25):
+		var a := TAU * float(r_i) / 24.0
+		swim_ripple.add_point(Vector2(cos(a) * 21.0, sin(a) * 7.2))
+	swim_ripple.visible = false
+	add_child(swim_ripple)
+	_swim_mat = ShaderMaterial.new()
+	_swim_mat.shader = SWIM_SHADER
 	figure = atlas.sprite("surv0_kid1", 70)
 	add_child(figure)
 	cargo = atlas.sprite("acai_bunch", 15)
@@ -64,19 +79,23 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		figure.rotation = PI * 0.46 + sin(sleep_time * 2.2) * 0.035
 		figure.position = Vector2(0.0, -30.0 + sin(sleep_time * 2.2) * 2.2)
 		figure.modulate = Color(0.94, 0.90, 0.84)
+		figure.material = null
+		swim_ripple.visible = false
 		shadow_sprite.visible = false
 		cargo.visible = false
 		tool_prop.visible = false
 		return
 
-	shadow_sprite.visible = true
+	shadow_sprite.visible = not swimming
 	var speed_len := motion.length()
 	var moving := speed_len > 5.0
-	var sprinting := speed_len > 185.0
+	var sprinting := speed_len > 185.0 and not swimming
+	if swimming:
+		swim_time += delta * (4.6 if moving else 2.2)
 	if moving:
 		idle_time = 0.0
 		last_dir = motion.normalized()
-		step += delta * speed_len * (0.036 if sprinting else 0.048)
+		step += delta * speed_len * (0.036 if sprinting else (0.038 if swimming else 0.048))
 	else:
 		idle_time += delta
 
@@ -145,17 +164,34 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	var dir_sign := -1.0 if figure.flip_h else 1.0
 	var bounce := 0.7 if sprinting else 0.4
 	var fish_tug := sin(float(Time.get_ticks_msec()) * 0.014) * 1.2 if (fishing_active and fishing_biting and not moving) else 0.0
-	figure.position = Vector2(0.0, (-absf(sin(step * PI * 0.5)) * bounce if moving else 0.0) + fish_tug)
-
-	if acting and not uses_native_action:
-		var lean_amp := 0.09 if activity in ["build", "pour", "fish", "hunt"] else 0.06
-		figure.rotation = dir_sign * sin(act_t * PI) * lean_amp
-	elif acting and activity == "hunt" and uses_native_action:
-		figure.rotation = clampf(aim_angle, -0.32, 0.32) * 0.35
-	elif fishing_active and fishing_biting and not moving:
-		figure.rotation = -0.03 + 0.025 * sin(float(Time.get_ticks_msec()) * 0.018)
+	if swimming:
+		figure.position = Vector2(0.0, 22.0 * ratio + sin(swim_time * 1.4) * (2.2 if moving else 1.1))
+		if acting and not uses_native_action:
+			figure.rotation = dir_sign * sin(act_t * PI) * 0.07
+		else:
+			figure.rotation = dir_sign * (0.14 if moving else 0.03) + sin(swim_time * 1.8) * (0.07 if moving else 0.02)
+		figure.material = _swim_mat
+		_swim_mat.set_shader_parameter("sprite_h", float(figure.texture.get_height()))
+		_swim_mat.set_shader_parameter("submerge", 0.44 + 0.02 * sin(swim_time))
+		_swim_mat.set_shader_parameter("swim_phase", swim_time)
+		swim_ripple.visible = true
+		swim_ripple.position = Vector2(0.0, -16.0 * ratio)
+		var rp_scale := 0.88 + 0.24 * (0.5 + 0.5 * sin(swim_time * 1.7))
+		swim_ripple.scale = Vector2(rp_scale * ratio, rp_scale * ratio)
+		swim_ripple.default_color = Color(0.80, 0.96, 1.0, 0.50 + 0.28 * cos(swim_time * 1.7))
 	else:
-		figure.rotation = 0.0
+		figure.material = null
+		swim_ripple.visible = false
+		figure.position = Vector2(0.0, (-absf(sin(step * PI * 0.5)) * bounce if moving else 0.0) + fish_tug)
+		if acting and not uses_native_action:
+			var lean_amp := 0.09 if activity in ["build", "pour", "fish", "hunt"] else 0.06
+			figure.rotation = dir_sign * sin(act_t * PI) * lean_amp
+		elif acting and activity == "hunt" and uses_native_action:
+			figure.rotation = clampf(aim_angle, -0.32, 0.32) * 0.35
+		elif fishing_active and fishing_biting and not moving:
+			figure.rotation = -0.03 + 0.025 * sin(float(Time.get_ticks_msec()) * 0.018)
+		else:
+			figure.rotation = 0.0
 
 	if acting and not uses_native_action:
 		var prop_key: String = {
@@ -196,7 +232,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 			art.paint(cargo, icon_k, 16.0 * maxf(0.82, ratio))
 			cargo.centered = true
 			cargo.offset = Vector2.ZERO
-	cargo.visible = item != "" and not acting and not fishing_active
+	cargo.visible = item != "" and not acting and not fishing_active and not swimming
 	if cargo.visible:
 		cargo.position = Vector2(13.0 * ratio * dir_sign, -35.0 * ratio + figure.position.y)
 

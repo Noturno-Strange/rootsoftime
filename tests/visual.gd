@@ -84,17 +84,30 @@ func run() -> void:
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
 	await snap("pesca")
+	# 5A2. Nado na enseada do igarapé (submersão com shader de linha d'água e varal em terra firme ao fundo)
+	survivor.position = Vector2(2285, 1165)
+	survivor.swimming = world.land.in_water(survivor.position)
+	survivor.pose(Vector2(52, 0), 0.12, "")
+	world.camera.reset_smoothing()
+	await create_timer(0.25).timeout
+	await snap("nado")
+	survivor.swimming = false
+	survivor.pose(Vector2.ZERO, 0.05, "")
 	# 5B. Saída da trilha leste até a borda da Zona 1 (sem portal)
 	survivor.position = Vector2(2660, 495)
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
 	await snap("trilha_borda")
 
-	# 5C. Zona 2 — Várzea natural/selvagem + 1 ponto fixo construído integrado ao solo
-	world.farm.add_item(1, "Argila", false, false, 4)
-	world.farm.add_item(1, "Pedra", false, false, 4)
-	world.farm.add_item(1, "Lenha", false, false, 4)
+	# 5C. Zona 2 — Várzea natural/selvagem + 3 estações artesanais integradas ao solo
+	world.farm.add_item(1, "Argila", false, false, 8)
+	world.farm.add_item(1, "Pedra", false, false, 8)
+	world.farm.add_item(1, "Lenha", false, false, 8)
+	world.farm.add_item(1, "Cipó", false, false, 4)
+	world.farm.add_item(1, "Barbante vegetal", false, false, 3)
 	world.perform_place_station_at_spot(1, "fogao_lenha", "spot_varzea_1")
+	world.perform_place_station_at_spot(1, "tipiti", "spot_varzea_2")
+	world.perform_place_station_at_spot(1, "tacho_cobre", "spot_varzea_3")
 	survivor.position = Vector2(6920, 740)
 	world.land.refresh(world.farm)
 	world.camera.reset_smoothing()
@@ -102,7 +115,7 @@ func run() -> void:
 	await snap("horta")
 
 	# 5D. Zona 3 — Foz dos Coqueirais & Margem costeira
-	survivor.position = Vector2(10180, 620)
+	survivor.position = Vector2(10690, 745)
 	world.land.refresh(world.farm)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
@@ -132,9 +145,15 @@ func run() -> void:
 	await snap("caderno")
 	world.hud.close_station_panel()
 
-	# 8. Mochila da Floresta (Inventário nas folhas do livro) + Carrossel de ícones acima da cabeça
-	for demo_item in ["Lenha", "Lenha", "Lenha", "Açaí", "Açaí", "Castanha-do-pará", "Material de abrigo", "Material de abrigo", "Copaíba", "Tacacá"]:
-		world.farm.add_item(1, demo_item, demo_item == "Tacacá", false)
+	# 8. Mochila da Floresta (Inventário nas folhas do livro + Novos Ícones + Utensílios) + Carrossel de ícones acima da cabeça
+	world.farm.state.inventories[1] = world.farm._empty_inventory()
+	for demo_item in ["Copaíba", "Pariri", "Andiroba", "Jambu", "Capim-santo", "Tigela de açaí", "Coco", "Dendê", "Camarão fresco", "Cipó", "Palha de milho", "Pimenta-de-cheiro"]:
+		world.farm.add_item(1, demo_item, false, false)
+	for ud_idx in range(mini(2, world.farm.utensil_defs().size())):
+		var ud_d: Dictionary = world.farm.utensil_defs()[ud_idx]
+		for mk: String in ud_d.get("cost", {}):
+			world.farm.add_item(1, mk, false, false, int(ud_d.cost[mk]))
+		world.farm.craft_utensil(1, str(ud_d.id))
 	world.hud.open_inventory(world.farm, 1)
 	await create_timer(0.25).timeout
 	await snap("mochila")

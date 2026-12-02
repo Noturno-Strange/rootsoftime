@@ -681,6 +681,39 @@ func run() -> void:
 	world.wildlife.tick_ambient(0.1, Weather.time_at(0, 1200))
 	check(world.wildlife.ambient_motes.size() == 6 and world.wildlife.ambient_motes[0].scale_amount_min >= 2.0, "Partículas ambientais alternam para vaga-lumes bioluminescentes à noite")
 
+	# 23. Correções de inventário de utensílios, cabaça ao beber água, varal em terra firme e nado na água
+	check(world.land.in_water(Vector2(2320, 1255)), "land.in_water identifica leito do igarapé")
+	check(not world.land.in_water(Vector2(2150, 1270)), "Deque do trapiche permanece seco acima da água")
+	check(not world.land.in_water(world.land.anchors["stream_water"]), "Ponto de beber água do igarapé fica na margem seca")
+	check(not world.land.in_water(Vector2(2018, 1105)), "Varal de peixes do acampamento está posicionado em terra firme")
+	check(not world.land.can_place_world_object(Vector2(2320, 1255)), "Construções continuam bloqueadas dentro da água")
+	var swim_actor = world.actors[1]
+	swim_actor.swimming = true
+	swim_actor.pose(Vector2(65, 0), 0.08, "")
+	check(swim_actor.figure.material != null and swim_actor.swim_ripple.visible and not swim_actor.shadow_sprite.visible, "Actor.pose aplica shader de nado, ondulação e oculta sombra na água")
+	swim_actor.swimming = false
+	swim_actor.pose(Vector2.ZERO, 0.05, "")
+	check(swim_actor.figure.material == null and not swim_actor.swim_ripple.visible, "Ao sair da água, shader e ondulação de nado são removidos")
+	var saved_tools: Array = world.farm.state.unlocked_tools.duplicate()
+	world.farm.state.unlocked_tools = [0]
+	world.feedback(1, "stream_water", "Água fresca", "water")
+	check(swim_actor.activity == "pick", "Beber água sem Cabaça d'água construída usa mãos vazias (sem cabaça)")
+	world.farm.state.unlocked_tools = [0, 1]
+	world.feedback(1, "stream_water", "Encheu a cabaça", "water")
+	check(swim_actor.activity == "pour", "Com Cabaça d'água construída, coleta de água exibe a cabaça")
+	world.farm.state.unlocked_tools = saved_tools
+	var u_defs: Array = world.farm.utensil_defs()
+	check(u_defs.size() == 8, "Oficina define os 8 utensílios de trabalho")
+	var first_u: Dictionary = u_defs[0]
+	var uid := str(first_u.get("id", ""))
+	var ucost: Dictionary = first_u.get("cost", {})
+	for mat_k: String in ucost:
+		world.farm.add_item(1, mat_k, false, false, int(ucost[mat_k]))
+	var craft_res: Dictionary = world.farm.craft_utensil(1, uid)
+	check(bool(craft_res.get("ok", false)) and world.farm.has_utensil(uid), "Utensílio pode ser fabricado na oficina")
+	world.hud.refresh_inventory(world.farm, 1)
+	check(world.hud.inv_utensil_buttons.has(uid) and world.hud.inv_utensil_buttons[uid].modulate == Color.WHITE and "1/8" in world.hud.inv_utensil_heading.text, "Mochila exibe utensílios de trabalho fabricados com destaque visual")
+
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout
 	world.queue_free()
