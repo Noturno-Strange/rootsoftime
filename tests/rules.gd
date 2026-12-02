@@ -33,9 +33,10 @@ func run() -> void:
 	check(not s.plot_unlocked(0) and s.state.storage.is_empty(), "Roçado inicia bloqueado e sem itens grátis")
 	check(not bool(world.wildlife.shoot_arrow(1, Vector2(500, 500), Vector2.RIGHT, s).get("hit", false)), "Impede disparar flecha sem ter construído o arco indígena")
 
-	# Encontrar o Livro da Floresta na casa abandonada habilita o aprendizado de criação
+	# Encontrar o Livro da Floresta na casa abandonada habilita o aprendizado de criação (uma única vez)
 	var book_msg := s.act(1, "forest_book")
 	check(bool(s.state.book_found) and "Livro da Floresta" in book_msg, "Encontrar o Livro da Floresta na casa abandonada")
+	check(s.act(1, "forest_book").is_empty(), "Cliques repetidos no Livro da Floresta não repetem recompensa nem saber")
 	check(s.state.book.has("Copaíba") and s.state.book.has("Jararaca"), "Livro da Floresta registra saberes iniciais")
 
 	# 2. Construir ferramentas progressivamente no Tronco de Criação (craft_bench)
@@ -713,6 +714,9 @@ func run() -> void:
 	check(bool(craft_res.get("ok", false)) and world.farm.has_utensil(uid), "Utensílio pode ser fabricado na oficina")
 	world.hud.refresh_inventory(world.farm, 1)
 	check(world.hud.inv_utensil_buttons.has(uid) and world.hud.inv_utensil_buttons[uid].modulate == Color.WHITE and "1/8" in world.hud.inv_utensil_heading.text, "Mochila exibe utensílios de trabalho fabricados com destaque visual")
+	world.farm.state.book_found = true
+	world.actors[1].position = world.land.anchors["forest_book"] + Vector2(0, 14)
+	check(not world.perform(1, "forest_book", 0), "world.perform impede repetir efeito de descoberta no Livro da Floresta")
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

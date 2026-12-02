@@ -112,6 +112,12 @@ Registro técnico e de Game Design do ciclo contínuo: **estudar → analisar �
 
 ---
 
+## Iteração Evolutiva #6 (Manutenção `1.0.18`) — Implementado
+- **Livro da Floresta (`systems/village.gd`, `systems/survival.gd`):** interagir novamente com `forest_book` após a descoberta inicial agora salva silenciosamente e abre diretamente o painel do Livro sem repetir `"Novo saber registrado!"`, partículas nem retorno de `perform()`.
+- **Transparência de Sprites (`assets/*.png`):** removidos todos os vãos brancos internos fechados em 8 folhas (`costa_props`, `stations_artisan_props`, `stations_thermal_props`, `utensils_icons`, `brazilian_ingredients_icons`, `garden_spices_icons`, `amazon_flora_stations/sugarcane_real`, `home_furniture/home_table`), preservando brancos legítimos (`sea_salt_rock`, `coconut_icon`, `garlic_icon`, `salt_rock`).
+
+---
+
 ## Backlog Priorizado — Próximas Iterações
 
 ### Iteração #6

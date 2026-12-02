@@ -2000,7 +2000,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			if life_stage() > prev_age:
 				return "Você encontrou o Livro da Floresta e deu o primeiro passo para crescer (%s)!" % life_stage_name()
 			return "Você encontrou o Livro da Floresta! Saia para colher frutos, fazer sua fogueira e sobreviver."
-		return "Livro da Floresta · progresso salvo e saberes revisados."
+		return ""
 
 	# Tool crafting stump
 	if target == "craft_bench":
@@ -2471,7 +2471,7 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 	if reason != "": return reason
 	var hand: String = hands.get(id, "")
 	if target == "forest_book":
-		return "Examinar o Livro da Floresta encontrado na casa" if not bool(state.get("book_found", false)) else "Consultar / salvar no Livro da Floresta"
+		return "Examinar o Livro da Floresta encontrado na casa" if not bool(state.get("book_found", false)) else "Abrir Livro da Floresta"
 	if target == "craft_bench":
 		return "Abrir Bancada (Utensílios, Equipamentos e Ferramentas)"
 	if BUILD_COSTS.has(target) and not station_built(target):

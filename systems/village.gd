@@ -1082,6 +1082,12 @@ func use_target() -> void:
 	if target.begins_with("spot_") and not farm.state.get("placed_stations", {}).has(target):
 		hud.open_workshop(farm, me, "stations", target)
 		return
+	if target == "forest_book" and bool(farm.state.get("book_found", false)):
+		if not test_mode and not connected:
+			Save.write(farm)
+		hud.enter_village(0)
+		hud.refresh(farm, me, "", "E")
+		return
 	if target == "craft_bench":
 		hud.open_workshop(farm, me, "utensils")
 		return
