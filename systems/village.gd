@@ -57,6 +57,7 @@ var placement_active := false
 var placement_kind := "campfire"
 var placement_pos := Vector2.ZERO
 var placement_spot_key := ""
+var placement_flip := false
 var placement_ghost: Sprite2D
 var current_zone_id := "mata"
 var zone_transition_cooldown := 0.0
@@ -552,10 +553,23 @@ func return_to_title() -> void:
 	hud.show_title_screen(Save.has_save())
 
 func _input(event: InputEvent) -> void:
-	if not is_node_ready() or hud.cover.visible or sleeping_busy: return
+	if not is_node_ready() or sleeping_busy: return
+	if rebinding and event is InputEventKey and event.pressed and not event.echo:
+		rebinding = false
+		if event.keycode not in [KEY_ESCAPE, KEY_SHIFT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_R, KEY_C]:
+			interact_key = event.keycode
+			apply_settings()
+		hud.key_button.text = "Tecla de interação · " + OS.get_keycode_string(interact_key)
+		get_viewport().set_input_as_handled()
+		return
+	if hud.cover.visible:
+		if event.is_action_pressed("ui_cancel"):
+			hud.close_title_submenu()
+			get_viewport().set_input_as_handled()
+		return
 	if hud.is_intro_open():
 		if event is InputEventKey and event.pressed and not event.echo:
-			if event.keycode in [KEY_SPACE, KEY_ENTER]:
+			if event.keycode in [KEY_SPACE, KEY_ENTER] and not get_viewport().gui_get_focus_owner() is Button:
 				hud.advance_intro()
 				get_viewport().set_input_as_handled()
 			elif event.keycode == KEY_ESCAPE:
@@ -570,16 +584,11 @@ func _input(event: InputEvent) -> void:
 		var picker_open := hud.avatar_picker != null and hud.avatar_picker.visible
 		var panel_open := hud.station_page.visible or hud.workshop_page.visible
 		var modal_open := hud.page.visible or hud.dialogue.visible or hud.storage_page.visible or hud.seed_page.visible or hud.inventory_page.visible or picker_open or panel_open
-		if rebinding:
-			rebinding = false
-			if event.keycode not in [KEY_ESCAPE, KEY_SHIFT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_R, KEY_C]:
-				interact_key = event.keycode
-				apply_settings()
-			hud.key_button.text = "Tecla de interação · " + OS.get_keycode_string(interact_key)
-			get_viewport().set_input_as_handled()
-		elif placement_active:
+		if placement_active:
 			if event.keycode == KEY_ESCAPE or event.keycode == KEY_B:
 				cancel_placement_mode()
+			elif event.keycode in [KEY_R, KEY_Q]:
+				toggle_placement_flip()
 			elif event.keycode in [interact_key, KEY_F, KEY_ENTER, KEY_SPACE]:
 				confirm_placement_mode()
 			get_viewport().set_input_as_handled()
@@ -647,6 +656,10 @@ func _input(event: InputEvent) -> void:
 				return
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
 				cancel_placement_mode()
+				get_viewport().set_input_as_handled()
+				return
+			elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				toggle_placement_flip()
 				get_viewport().set_input_as_handled()
 				return
 		if event.button_index == MOUSE_BUTTON_RIGHT and not hud.dialogue.visible and hud.tool_id == 2 and farm.has_tool(2) and actors.has(multiplayer.get_unique_id()):
@@ -798,6 +811,12 @@ func show_arrow_shot(id: int, from_pt: Vector2, to_pt: Vector2, hit: bool, msg: 
 			streak.queue_free()
 			arrow_spr.queue_free())
 
+func _placement_status_text() -> String:
+	if placement_kind == "campfire":
+		return "Escolha o local no terreno · [Clique / E] Posicionar fogueira  ·  [Esc / Botão Direito] Cancelar"
+	var orient := "Esquerda" if placement_flip else "Direita"
+	return "Posicione %s em ponto seco · [R / Q / Scroll] Girar (%s) · [Clique / E] Construir · [Esc / Botão Direito] Cancelar" % [str(farm.station_def(placement_kind).name), orient]
+
 func enter_placement_mode(kind: String) -> void:
 	var me := multiplayer.get_unique_id()
 	if kind == "campfire" and farm.inventory_total(me, "Lenha") < 2:
@@ -814,14 +833,20 @@ func enter_placement_mode(kind: String) -> void:
 	placement_active = true
 	placement_kind = kind
 	placement_spot_key = ""
-	if kind == "campfire":
-		hud.status("Escolha o local no terreno · [Clique / E] Posicionar fogueira  ·  [Esc] Cancelar")
-	else:
-		hud.status("Aproxime-se de um marco de construção (estacas) para integrar %s · [Clique / E] Construir" % str(farm.station_def(kind).name))
+	placement_flip = false
+	hud.status(_placement_status_text())
+
+func toggle_placement_flip() -> void:
+	if not placement_active or placement_kind == "campfire":
+		return
+	placement_flip = not placement_flip
+	sound.play(self, placement_pos if placement_pos != Vector2.ZERO else camera.position, "tool", -15)
+	hud.status(_placement_status_text())
 
 func cancel_placement_mode() -> void:
 	placement_active = false
 	placement_spot_key = ""
+	placement_flip = false
 	if placement_ghost:
 		placement_ghost.visible = false
 	hud.status("Posicionamento cancelado.")
@@ -830,25 +855,21 @@ func confirm_placement_mode() -> void:
 	if not placement_active: return
 	var pos := placement_pos
 	var kind := placement_kind
-	var spot_k := placement_spot_key
-	if kind == "campfire":
-		if not land.can_place_world_object(pos):
-			report_blocked("Local obstruído ou perto demais de trilhas/água/estruturas!")
-			return
-	else:
-		if spot_k == "" or not Layout.STATION_BUILD_SPOTS.has(spot_k):
-			report_blocked("Aproxime-se de um marco de construção (estacas) para integrar a estação ao cenário.")
-			return
+	var flip_v := placement_flip
+	if not land.can_place_world_object(pos):
+		report_blocked("Local obstruído ou perto demais de trilhas/água/estruturas!")
+		return
 	placement_active = false
 	placement_spot_key = ""
+	placement_flip = false
 	if placement_ghost:
 		placement_ghost.visible = false
 	if kind == "campfire":
 		if connected: request_place_campfire.rpc_id(1, pos)
 		else: perform_place_campfire(1, pos)
 	else:
-		if connected: request_place_station_at_spot.rpc_id(1, kind, spot_k)
-		else: perform_place_station_at_spot(1, kind, spot_k)
+		if connected: request_place_station.rpc_id(1, kind, pos, flip_v)
+		else: perform_place_station(1, kind, pos, flip_v)
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_place_station_at_spot(station_type: String, spot_key: String) -> void:
@@ -892,15 +913,15 @@ func perform_place_campfire(id: int, pos: Vector2) -> bool:
 	return true
 
 @rpc("any_peer", "call_remote", "reliable")
-func request_place_station(station_type: String, pos: Vector2) -> void:
+func request_place_station(station_type: String, pos: Vector2, flip_h: bool = false) -> void:
 	if not multiplayer.is_server(): return
-	perform_place_station(multiplayer.get_remote_sender_id(), station_type, pos)
+	perform_place_station(multiplayer.get_remote_sender_id(), station_type, pos, flip_h)
 
-func perform_place_station(id: int, station_type: String, pos: Vector2) -> bool:
+func perform_place_station(id: int, station_type: String, pos: Vector2, flip_h: bool = false) -> bool:
 	if not land.can_place_world_object(pos):
 		if id == multiplayer.get_unique_id(): report_blocked("Local inválido para instalar equipamento.")
 		return false
-	var res := farm.place_station(id, station_type, pos)
+	var res := farm.place_station(id, station_type, pos, "", flip_h)
 	if not bool(res.get("ok", false)):
 		if id == multiplayer.get_unique_id(): report_blocked(str(res.msg))
 		elif online: report_blocked.rpc_id(id, str(res.msg))
@@ -1292,11 +1313,13 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 			act_kind = "fish"
 			worker.last_dir = Vector2.RIGHT
 		elif kind == "water": act_kind = "pour" if farm.has_tool(1) else "pick"
-		elif kind in ["chop", "fire"]: act_kind = "build"
+		elif kind in ["chop", "fire", "unlock"]: act_kind = "build"
 		elif kind == "seed": act_kind = "seed"
 		elif kind == "harvest": act_kind = "harvest"
 		elif kind == "herb": act_kind = "pick"
 		elif kind in ["meal", "sizzle", "mill"]: act_kind = "cook"
+		if act_kind != "fish" and absf(spot.x - worker.position.x) > 3.0:
+			worker.last_dir = worker.position.direction_to(spot)
 		worker.activity = act_kind
 		var dur: float = Survival.ACTION_DURATION.get(act_kind, 0.65)
 		worker.action_duration = dur
@@ -1673,22 +1696,13 @@ func _physics_process(dt: float) -> void:
 			var mouse_w: Vector2 = get_global_mouse_position()
 			var av: Actor = actors[id]
 			var cand: Vector2 = mouse_w if viewer.distance_to(mouse_w) <= 220.0 else (viewer + av.last_dir.normalized() * 68.0)
-			var ok_place := false
-			if placement_kind == "campfire":
-				placement_spot_key = ""
-				placement_pos = cand
-				ok_place = land.can_place_world_object(cand)
-			else:
-				placement_spot_key = land.find_nearest_free_spot(cand, farm.state.get("placed_stations", {}), 140.0)
-				if placement_spot_key != "":
-					placement_pos = Layout.STATION_BUILD_SPOTS[placement_spot_key]
-					ok_place = true
-				else:
-					placement_pos = cand
-					ok_place = false
+			placement_spot_key = ""
+			placement_pos = cand
+			var ok_place := land.can_place_world_object(cand)
 			var g_key := "campfire_lit" if placement_kind == "campfire" else str(farm.station_def(placement_kind).get("sprite", "clay_oven"))
 			var g_h := 56.0 if placement_kind == "campfire" else float(farm.station_def(placement_kind).get("height", 104))
 			art.paint(placement_ghost, g_key, g_h)
+			placement_ghost.flip_h = placement_flip if placement_kind != "campfire" else false
 			placement_ghost.position = placement_pos
 			placement_ghost.modulate = Color("#5ce67a", 0.72) if ok_place else Color("#ff645c", 0.72)
 

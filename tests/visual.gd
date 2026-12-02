@@ -34,7 +34,20 @@ func run() -> void:
 	world.hud.show_title_screen(true)
 	await create_timer(0.2).timeout
 	await snap("tela")
-	world.hud.open_char_select(1)
+	world.hud.title_options.pressed.emit()
+	if not world.hud.cover.visible or not world.hud.title_settings.visible:
+		fail("opções abertas fora da partida")
+	await snap("opcoes")
+	world.hud.close_title_submenu()
+	world.hud.title_records.pressed.emit()
+	await snap("jornadas")
+	world.hud.slot_buttons[1].pressed.emit()
+	if not world.hud.char_cards[world.hud.char_chosen].has_focus():
+		fail("foco no personagem selecionado")
+	world.hud.close_title_submenu()
+	if not world.hud.slot_buttons[1].has_focus():
+		fail("retorno ao registro da jornada")
+	world.hud.slot_buttons[1].pressed.emit()
 	await create_timer(0.2).timeout
 	await snap("selecao")
 	world.hud.enter_village(-1)
@@ -105,14 +118,18 @@ func run() -> void:
 	world.farm.add_item(1, "Lenha", false, false, 8)
 	world.farm.add_item(1, "Cipó", false, false, 4)
 	world.farm.add_item(1, "Barbante vegetal", false, false, 3)
-	world.perform_place_station_at_spot(1, "fogao_lenha", "spot_varzea_1")
-	world.perform_place_station_at_spot(1, "tipiti", "spot_varzea_2")
-	world.perform_place_station_at_spot(1, "tacho_cobre", "spot_varzea_3")
+	world.perform_place_station(1, "fogao_lenha", Vector2(6820, 675), false)
+	world.perform_place_station(1, "tipiti", Vector2(6995, 760), false)
+	world.perform_place_station(1, "tacho_cobre", Vector2(7210, 790), true)
 	survivor.position = Vector2(6920, 740)
 	world.land.refresh(world.farm)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
 	await snap("horta")
+	survivor.position = Vector2(6945, 1530)
+	world.camera.reset_smoothing()
+	await create_timer(0.35).timeout
+	await snap("barreiro")
 
 	# 5D. Zona 3 — Foz dos Coqueirais & Margem costeira
 	survivor.position = Vector2(10690, 745)

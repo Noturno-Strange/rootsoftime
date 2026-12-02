@@ -3,6 +3,7 @@ extends RefCounted
 const Survival = preload("res://systems/survival.gd")
 
 const ANIM_FRAMES := {
+	"javali": ["javali_0", "javali_1", "javali_2", "javali_1"],
 	"onca": ["onca_0", "onca_1", "onca_2", "onca_3"],
 	"cutia": ["cutia_0", "cutia_1", "cutia_2", "cutia_3"],
 	"mutum": ["mutum_0", "mutum_1", "mutum_2", "mutum_3"],
@@ -22,7 +23,10 @@ const SPAWNS := [
 	{"id": "prey_varzea_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(6650, 620), "radius": 145.0, "speed": 90.0, "hostile": false, "hp": 1},
 	{"id": "prey_varzea_2", "species": "Cutia", "anim": "cutia", "height": 32.0, "home": Vector2(7380, 1460), "radius": 150.0, "speed": 94.0, "hostile": false, "hp": 1},
 	{"id": "prey_varzea_3", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(7720, 740), "radius": 140.0, "speed": 90.0, "hostile": false, "hp": 1},
-	{"id": "prey_costa_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(10180, 820), "radius": 145.0, "speed": 92.0, "hostile": false, "hp": 1}
+	{"id": "prey_costa_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(10180, 820), "radius": 145.0, "speed": 92.0, "hostile": false, "hp": 1},
+	{"id": "javali_1", "species": "Javali", "anim": "javali", "height": 45.0, "home": Vector2(6907, 1395), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
+	{"id": "javali_2", "species": "Javali", "anim": "javali", "height": 42.0, "home": Vector2(6980, 1357), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
+	{"id": "javali_3", "species": "Javali", "anim": "javali", "height": 37.0, "home": Vector2(7020, 1428), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"}
 ]
 
 const RESPAWN_TIME := 38.0
@@ -238,7 +242,8 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 			else:
 				var pphase := now * 0.55 + float(id_str.hash() % 13)
 				var wander := home + Vector2(sin(pphase), cos(pphase * 0.9)) * (float(ent.radius) * 0.4)
-				if pos.distance_to(wander) > 6.0:
+				var rooting: bool = ent.anim == "javali" and sin(pphase) > 0.55
+				if not rooting and pos.distance_to(wander) > 6.0:
 					target_vel = (wander - pos).normalized() * float(ent.speed) * 0.35
 
 		ent.vel = target_vel
@@ -304,13 +309,14 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 	survival.state.hunt_xp = int(survival.state.get("hunt_xp", 0)) + (3 if bool(target_ent.hostile) else 2) + rested_bonus
 	survival.discover(str(target_ent.species))
 	var gained := ""
+	var meat := str(target_ent.get("meat", "Carne de caça"))
 	if not bool(target_ent.hostile):
-		if survival.has_space_for(shooter_id, "Carne de caça", survival.hunt_level() >= 2):
-			survival.add_item(shooter_id, "Carne de caça", survival.hunt_level() >= 2, true)
-			gained = " · Carne de caça coletada!"
+		if survival.has_space_for(shooter_id, meat, survival.hunt_level() >= 2):
+			survival.add_item(shooter_id, meat, survival.hunt_level() >= 2, true)
+			gained = " · %s coletada!" % meat
 		else:
-			survival.state.storage.append("Carne de caça")
-			gained = " · Carne de caça guardada no abrigo!"
+			survival.state.storage.append(meat)
+			gained = " · %s guardada no abrigo!" % meat
 	sync_visuals(now)
 	return {
 		"hit": true,
@@ -351,7 +357,7 @@ func sync_visuals(now: float) -> void:
 		var moving := vel.length() > 5.0
 		var seq: Array = ANIM_FRAMES[ent.anim]
 		var frame_idx := int(ent.anim_phase) % seq.size() if moving else 0
-		var desired_key: String = seq[frame_idx]
+		var desired_key: String = "javali_3" if ent.anim == "javali" and not moving else seq[frame_idx]
 		if ent.get("frame_key", "") != desired_key and art_ref != null:
 			art_ref.paint(spr, desired_key, float(ent.height))
 			ent["frame_key"] = desired_key

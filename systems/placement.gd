@@ -71,9 +71,9 @@ const SITES := {
 	"home": [Vector2(365, 375), "cabin_stage_0", 282, 152],
 	"craft_bench": [Vector2(404, 488), "craft_stump", 44, 18],
 	"shelter_work": [Vector2(272, 416), "shelter_bundle", 42, 18],
-	"oven": [Vector2(204, 492), "clay_oven", 98, 42],
-	"stove": [Vector2(4380, 658), "home_stove", 96, 44],
-	"table": [Vector2(4600, 712), "home_table", 80, 44],
+	"oven": [Vector2(204, 492), "clay_oven", 82, 35],
+	"stove": [Vector2(4380, 658), "home_stove", 62, 30],
+	"table": [Vector2(4600, 712), "home_table", 62, 38],
 	"bed": [Vector2(4864, 634), "home_bed", 68, 38],
 	"forest_book": [Vector2(4726, 654), "home_diary", 54, 20]
 }
@@ -493,7 +493,6 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 	_build_biodiversity()
 	_build_varzea_zone()
 	_build_costa_zone()
-	_build_station_spots()
 
 func _add_gather_site(key: String, sprite_key: String, pos: Vector2, height: float, solid: float = 10.0) -> void:
 	visuals[key] = place(sprite_key, pos, height, solid, key)
@@ -560,7 +559,17 @@ func _build_varzea_zone() -> void:
 	place("village_log_bench_ew", vo + Vector2(795, 1495), 34, 8)
 	_add_gather_site("curral_vaca", "cow", vo + Vector2(560, 1390), 92, 16)
 	_add_gather_site("curral_galinheiro", "hen", vo + Vector2(705, 1445), 54, 10)
-	_add_gather_site("curral_porcos", "wash", vo + Vector2(795, 1370), 62, 14)
+	# Barreiro entre a pastagem e a mata. A lama fica sob os cascos e os pés do jogador.
+	var mud := Sprite2D.new()
+	mud.texture = preload("res://assets/barreiro.webp")
+	mud.position = vo + Vector2(965, 1390)
+	mud.scale = Vector2.ONE * 330.0 / mud.texture.get_width()
+	soil_layer.add_child(mud)
+	place("acai_tree", vo + Vector2(854, 1362), 190, 16)
+	place("heliconia_clump", vo + Vector2(823, 1378), 58)
+	place("tropical_bush_2", vo + Vector2(1045, 1315), 62)
+	place("grass_tuft", vo + Vector2(1006, 1460), 23)
+	place("mossy_boulder_2", vo + Vector2(871, 1450), 31, 8)
 	_add_gather_site("curral_boi", "cow", vo + Vector2(665, 1305), 96, 14)
 	var boi_ill := visuals["curral_boi"].get_node("Illustration") as Sprite2D
 	if boi_ill:
@@ -594,7 +603,9 @@ func _build_varzea_zone() -> void:
 		["mango", Vector2(1180, 1610), 192, 18],
 		["castanha_tree", Vector2(1915, 1580), 210, 22],
 		["acerola_tree", Vector2(1540, 1595), 165, 16],
-		["banana", Vector2(395, 1185), 152, 16]
+		["banana", Vector2(395, 1185), 152, 16],
+		["banana", Vector2(575, 735), 158, 16],
+		["acai_tree", Vector2(1185, 560), 210, 18]
 	]:
 		place(tp[0], vo + tp[1], tp[2], tp[3])
 	for bp: Array in [
@@ -604,7 +615,10 @@ func _build_varzea_zone() -> void:
 		["heliconia_clump", Vector2(1615, 865), 92, 0],
 		["fallen_mossy_log", Vector2(1120, 1425), 74, 16],
 		["mossy_boulder_2", Vector2(1865, 1345), 56, 18],
-		["tropical_bush_1", Vector2(1425, 1650), 102, 0]
+		["tropical_bush_1", Vector2(1425, 1650), 102, 0],
+		["heliconia_clump", Vector2(552, 747), 54, 0],
+		["grass_tuft", Vector2(595, 744), 24, 0],
+		["tropical_bush_2", Vector2(1222, 565), 55, 0]
 	]:
 		place(bp[0], vo + bp[1], bp[2], bp[3])
 
@@ -625,6 +639,9 @@ func _build_costa_zone() -> void:
 	place("tropical_bush_2", co + Vector2(980, 1180), 104, 0)
 	place("fallen_mossy_log", co + Vector2(655, 795), 72, 16)
 	place("mossy_boulder_1", co + Vector2(890, 415), 54, 16)
+	place("tropical_bush_1", co + Vector2(804, 691), 52)
+	place("grass_tuft", co + Vector2(858, 687), 26)
+	place("grass_tuft", co + Vector2(1309, 575), 20)
 
 	# Lagoon water collision on east/SE coastline
 	for lcol: Array in [
@@ -642,7 +659,8 @@ func _build_costa_zone() -> void:
 	for cp: Array in [
 		["coconut_palm", Vector2(260, 620), 210, 18],
 		["acai_tree", Vector2(240, 1160), 200, 18],
-		["coconut_palm", Vector2(640, 1340), 215, 18]
+		["coconut_palm", Vector2(640, 1340), 215, 18],
+		["coconut_palm", Vector2(836, 680), 214, 18]
 	]:
 		place(cp[0], co + cp[1], cp[2], cp[3])
 
@@ -1301,24 +1319,32 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 			var sdef: Dictionary = survival.station_def(stype)
 			var spr_key := str(sdef.get("sprite", "clay_oven"))
 			var spr_h := float(sdef.get("height", 104))
-			var snode := place(spr_key, pos, spr_h, 20.0, sk)
-			if station_spot_markers.has(sk) and art.textures.has("grass_tuft"):
+			var footprint := clampf(spr_h * art.textures[spr_key].get_width() / art.textures[spr_key].get_height() * 0.28, 8.0, 24.0)
+			var snode := place(spr_key, pos, spr_h, footprint, sk)
+			var ill := snode.get_node_or_null("Illustration") as Sprite2D
+			if ill:
+				ill.flip_h = bool(ps.get("flip_h", false))
+			if zone_for_point(pos) != "home" and art.textures.has("grass_tuft"):
 				for tcfg: Array in [[Vector2(-24, 6), 18.0, false], [Vector2(24, 5), 16.0, true]]:
 					var stuft: Sprite2D = art.sprite("grass_tuft", float(tcfg[1]))
-					stuft.position = tcfg[0]
+					stuft.position = Vector2(signf(tcfg[0].x) * footprint, tcfg[0].y)
 					stuft.flip_h = bool(tcfg[2])
 					stuft.modulate = Color(0.90, 0.96, 0.84, 0.92)
 					snode.add_child(stuft)
 			dyn_station_nodes[sk] = snode
 			visuals[sk] = snode
 			anchors[sk] = pos + Vector2(0, 14)
+		else:
+			var existing_ill := dyn_station_nodes[sk].get_node_or_null("Illustration") as Sprite2D
+			if existing_ill:
+				existing_ill.flip_h = bool(ps.get("flip_h", false))
 
 	for sk: String in STATION_BUILD_SPOTS:
 		var occupied := p_map.has(sk)
 		if station_spot_markers.has(sk):
 			station_spot_markers[sk].visible = not occupied
 		if not occupied:
-			anchors[sk] = STATION_BUILD_SPOTS[sk] + Vector2(0, 12)
+			anchors.erase(sk)
 
 func refresh(survival: RefCounted) -> void:
 	_sync_dynamic_objects(survival)

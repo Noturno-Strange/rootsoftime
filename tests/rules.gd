@@ -268,6 +268,12 @@ func run() -> void:
 
 	# 8. Fauna Animada (Onça 4 quadros), Fuga na Infância e Caça após construir o Arco
 	check(world.wildlife.entities.size() >= 8, "Fauna amazônica instanciada no mundo")
+	var boars := 0
+	for animal: Dictionary in world.wildlife.entities:
+		if animal.species == "Javali":
+			boars += 1
+			check(world.land.zone_for_point(animal.home) == "varzea" and animal.meat == "Carne suína", "Javali da várzea fornece o ingrediente das receitas")
+	check(boars == 3 and not world.land.anchors.has("curral_porcos"), "Barreiro com três javalis substitui a coleta no tanque")
 	var jaguar_idx := -1
 	var prey_idx := -1
 	for i in range(world.wildlife.entities.size()):
@@ -717,6 +723,33 @@ func run() -> void:
 	world.farm.state.book_found = true
 	world.actors[1].position = world.land.anchors["forest_book"] + Vector2(0, 14)
 	check(not world.perform(1, "forest_book", 0), "world.perform impede repetir efeito de descoberta no Livro da Floresta")
+
+	# 24. Posicionamento livre de equipamentos no cenário + rotação (flip_h)
+	world.farm.add_item(1, "Lenha", false, false, 6)
+	world.farm.add_item(1, "Cipó", false, false, 4)
+	world.enter_placement_mode("moenda_cana")
+	check(world.placement_active and not world.placement_flip, "Modo posicionamento de equipamento inicia com flip_h = false")
+	world.toggle_placement_flip()
+	check(world.placement_flip, "toggle_placement_flip gira equipamento para esquerda")
+	world.toggle_placement_flip()
+	check(not world.placement_flip, "toggle_placement_flip retorna equipamento para direita")
+	world.cancel_placement_mode()
+	var free_st_pos := Vector2(740, 360)
+	check(world.perform_place_station(1, "moenda_cana", free_st_pos, true), "Equipamento pode ser posicionado livremente em qualquer ponto seco com giro")
+	var free_st_key := ""
+	for sk_f: String in world.farm.state.get("placed_stations", {}):
+		if str(world.farm.state.placed_stations[sk_f].get("type", "")) == "moenda_cana":
+			free_st_key = sk_f
+			break
+	check(free_st_key != "" and bool(world.farm.state.placed_stations[free_st_key].get("flip_h", false)), "Orientação flip_h gravada no estado da estação")
+	check(world.land.dyn_station_nodes.has(free_st_key) and world.land.dyn_station_nodes[free_st_key].get_node("Illustration").flip_h, "Sprite da estação no cenário reflete flip_h aplicado")
+	world.farm.add_item(1, "Lenha", false, false, 6)
+	world.farm.add_item(1, "Cipó", false, false, 4)
+	check(not world.perform_place_station(1, "moenda_cana", Vector2(2320, 1255), false), "Equipamento continua bloqueado sobre a água do igarapé")
+	check(Save.write(world.farm, 2), "Save grava estação posicionada livremente com flip_h")
+	var rec_st := Save.recover(Survival.new().state, 2)
+	check(bool(rec_st.get("placed_stations", {}).get(free_st_key, {}).get("flip_h", false)), "Save.recover preserva orientação flip_h da estação")
+	Save.erase_save(2)
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout

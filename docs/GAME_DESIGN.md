@@ -112,7 +112,7 @@ O tempo vivido na floresta (dias sobrevividos combinados a marcos de aprendizado
 
 **Marcos atuais (nunca por uma única noite de sono):** Jovem exige Livro encontrado + dia ≥ 3 + abrigo estágio ≥ 1; Adulto exige dia ≥ 7 + abrigo ≥ 2 + 6 saberes no Livro; Ancião exige dia ≥ 12 + abrigo ≥ 3 + 10 saberes.
 
-**Identidade visual estável:** cada um dos quatro sobreviventes (Aruã, Tainá, Cauê, Iara) mantém o mesmo rosto, cabelo, tom de pele e roupa em todas as fases — Criança/Jovem usam a forma jovem e Adulto/Ancião a forma madura do mesmo personagem (`assets/amazon_survivors.png`). Não existe enxada: o roçado nativo é plantado diretamente com **Mudas nativas**.
+**Identidade visual estável:** cada um dos quatro sobreviventes (Aruã, Tainá, Cauê, Iara) preserva seus traços, penteado, tom de pele e roupa ao envelhecer. A fase Ancião tem cabelos grisalhos, marcas de expressão e quadros próprios de caminhada, corrida, arco e pesca (`assets/amazon_elders.webp`). Não existe enxada: o roçado nativo é plantado diretamente com **Mudas nativas**.
 
 > Em partidas cooperativas, cada jogador progride em sua própria idade conforme os dias vividos/marcos ou acompanha a idade da jornada compartilhada da sessão (configurável pelo anfitrião, padrão: progressão individual por marcos + tempo).
 

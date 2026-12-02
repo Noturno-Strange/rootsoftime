@@ -169,7 +169,6 @@ const GATHER_SPOTS := {
 	"varzea_pedra": {"drops": [["Pedra", 2], ["Lenha", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Pedras e lenha da várzea"},
 	"curral_vaca": {"drops": [["Leite", 2]], "req_utensil": "milk_bucket", "req_msg": "Produza o Balde de Ordenha na Bancada para ordenhar a vaca.", "cd": 20.0, "label": "Vaca leiteira"},
 	"curral_galinheiro": {"drops": [["Ovos", 2], ["Carne de galinha", 1]], "bonus_utensil": "", "cd": 20.0, "label": "Galinheiro rústico"},
-	"curral_porcos": {"drops": [["Carne suína", 2]], "bonus_utensil": "utensil_knife", "cd": 24.0, "label": "Chiqueiro caipira"},
 	"curral_boi": {"drops": [["Carne bovina", 2], ["Costela bovina", 2]], "req_utensil": "utensil_knife", "req_msg": "Produza Faca, Facão e Cutelo na Bancada para preparar cortes bovinos.", "cd": 26.0, "label": "Corte bovino do curral"},
 	"costa_coco_1": {"drops": [["Coco", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Coqueiro da foz"},
 	"costa_coco_2": {"drops": [["Coco", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Coqueiro da foz"},
@@ -290,6 +289,7 @@ const COMPENDIUM := {
 	"Pariri": ["Folha medicinal avermelhada", "Valorizada pelo Pajé Raoni para revigorar o sangue após picadas."],
 	"Tambaqui": ["Peixe nobre dos igarapés", "Excelente moqueado na folha de bananeira ou em caldeirada."],
 	"Pirarucu": ["Gigante das águas amazônicas", "Exige boa habilidade de pesca; rende porções muito nutritivas."],
+	"Javali": ["Espécie introduzida", "Na várzea, o grupo revolve a terra junto às palmeiras. Procure pegadas no barro perto da pastagem."],
 	"Cutia": ["Roedor ágil da terra firme", "Espalha castanhas pela mata; presa arisca para quem já construiu o arco."],
 	"Mutum": ["Ave de grande porte da floresta", "Caminha pelo sub-bosque; foge rápido ao menor barulho."],
 	"Jararaca": ["Serpente peçonhenta camuflada", "Evite pisar perto! Seu bote injeta veneno que exige chá ou o Pajé."],
@@ -1757,7 +1757,7 @@ func dismantle_campfire(id: int, fire_key: String) -> String:
 	add_item(id, "Lenha", false, true, 1)
 	return "Fogueira recolhida (+1 Lenha)."
 
-func place_station(id: int, station_type: String, pos: Vector2, spot_id: String = "") -> Dictionary:
+func place_station(id: int, station_type: String, pos: Vector2, spot_id: String = "", flip_h: bool = false) -> Dictionary:
 	var sdef := station_def(station_type)
 	if sdef.is_empty():
 		return {"ok": false, "msg": "Equipamento desconhecido."}
@@ -1779,7 +1779,8 @@ func place_station(id: int, station_type: String, pos: Vector2, spot_id: String 
 		"pos": [pos.x, pos.y],
 		"lit": thermal,
 		"fuel": 180.0 if thermal else 0.0,
-		"spot": spot_id
+		"spot": spot_id,
+		"flip_h": flip_h
 	}
 	state.placed_stations = pmap
 	discover(str(sdef.name))

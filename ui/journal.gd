@@ -30,6 +30,7 @@ const Weather = preload("res://systems/weather.gd")
 const TOOL_NAMES := Survival.TOOL_NAMES
 const TOOL_ICONS := Survival.TOOL_ICONS
 const PORTRAITS := ["surv0_kid1", "surv1_kid1", "surv2_kid1", "surv3_kid1"]
+const ELDER_PORTRAITS := ["surv0_elder1", "surv1_elder1", "surv2_elder1", "surv3_elder1"]
 const ADULT_PORTRAITS := ["surv0_adult1", "surv1_adult1", "surv2_adult1", "surv3_adult1"]
 const NAMES := ["Aruã", "Tainá", "Cauê", "Iara"]
 const SIZES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
@@ -55,6 +56,17 @@ const CREAM := Color("#efe0c4")
 var base := Control.new()
 var cover := Control.new()
 var continue_btn: Button
+var title_menu: PanelContainer
+var records_panel: PanelContainer
+var title_settings: PanelContainer
+var book_options: Control
+var title_play: Button
+var title_records: Button
+var title_options: Button
+var slot_buttons: Array[Button] = []
+const Save = preload("res://systems/save.gd")
+var preferred_slot := -1
+var selected_from_records := false
 var slot_list_box: VBoxContainer
 var slot_delete_armed := -1
 var char_select_panel: PanelContainer
@@ -335,11 +347,12 @@ func _ready() -> void:
 	theme.default_font_size = 16
 	theme.default_font = reading_face
 	theme.set_font("font", "TabContainer", serif)
-	theme.set_font("font", "Button", serif)
+	theme.set_font("font", "Button", reading_face)
 	var button_colors := {"normal": "#5a3d28", "hover": "#754f34", "pressed": "#2f5630"}
 	for st: String in button_colors:
 		theme.set_stylebox(st, "Button", box(Color(button_colors[st]), Color("#b8955d"), 10))
 	var focus_frame := box(Color.TRANSPARENT, Color("#ffe39a"), 10)
+	focus_frame.set_border_width_all(3)
 	focus_frame.draw_center = false
 	focus_frame.shadow_size = 0
 	theme.set_stylebox("focus", "Button", focus_frame)
@@ -355,7 +368,7 @@ func _ready() -> void:
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 12)
 	almanac.add_child(top_row)
-	label(top_row, "Roots of Time", 18, INK, true)
+
 	date_label = label(top_row, "", 16, INK, true)
 	objective = label(top_row, "", 14)
 
@@ -691,7 +704,7 @@ func _build_forest_book() -> void:
 	shelter_tab.name = "Jornada"
 	tabs.add_child(shelter_tab)
 	var session := VBoxContainer.new()
-	session.name = "P2P Co-op"
+	session.name = "Cooperativo"
 	tabs.add_child(session)
 	var options := VBoxContainer.new()
 	options.name = "Opções"
@@ -833,6 +846,7 @@ func _build_forest_book() -> void:
 		chat_entry.clear())
 
 	# Tab 4: Opções
+	book_options = options
 	options.add_child(sections)
 	sections.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var cast := section("Personagem")
@@ -890,11 +904,13 @@ func _build_forest_book() -> void:
 	actions.add_theme_constant_override("separation", 10)
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	layout.add_child(actions)
-	button(actions, "Continuar", toggle)
+	button(actions, "Voltar ao jogo", toggle)
 	button(actions, "Salvar", func() -> void: manual_save_requested.emit())
-	button(actions, "Nova jornada", func() -> void: new_game_requested.emit())
+	var journey_actions := HBoxContainer.new()
+	shelter_tab.add_child(journey_actions)
+	button(journey_actions, "Nova jornada", func() -> void: new_game_requested.emit())
 	button(actions, "Tela inicial", func() -> void: title_screen_requested.emit())
-	button(actions, "Sair", exit_game)
+	button(journey_actions, "Sair do jogo", exit_game)
 
 	style_notebook()
 	_style_book_actions(actions)
@@ -921,37 +937,63 @@ func _build_title_screen(theme: Theme) -> void:
 	cover.add_child(scene)
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Painel principal estilo Memory Card PS1 (3 slots de jornada + retrato + tempo de jogo)
-	var menu_panel := PanelContainer.new()
-	menu_panel.name = "MemoryCardPanel"
-	menu_panel.add_theme_stylebox_override("panel", box(Color(0.09, 0.14, 0.10, 0.90), Color("#c9a362"), 20))
-	menu_panel.position = Vector2(44, 42)
-	menu_panel.custom_minimum_size = Vector2(560, 560)
-	scene.add_child(menu_panel)
+	title_menu = PanelContainer.new()
+	title_menu.add_theme_stylebox_override("panel", box(Color("#15261cf2"), Color("#a98750"), 28))
+	scene.add_child(title_menu)
+	title_menu.position = Vector2(50, 90)
+	title_menu.custom_minimum_size.x = 360
+	var main := VBoxContainer.new()
+	main.add_theme_constant_override("separation", 12)
+	title_menu.add_child(main)
+	label(main, "Roots of Time", 42, CREAM, true)
+	label(main, "Crônicas da Amazônia", 18, Color("#c6d7b3"))
+	main.add_child(HSeparator.new())
+	title_play = button(main, "Iniciar jornada", func() -> void:
+		if continue_btn: continue_btn.pressed.emit())
+	title_play.custom_minimum_size.y = 52
+	title_play.add_theme_stylebox_override("normal", box(Color("#365d3e"), Color("#cfa860"), 14))
+	title_records = button(main, "Escolher jornada", func() -> void:
+		open_records())
+	title_options = button(main, "Opções", func() -> void:
+		title_menu.hide()
+		sections.reparent(title_settings.get_child(0), false)
+		sections.get_parent().move_child(sections, 1)
+		sections.set_tab_hidden(0, true)
+		sections.current_tab = 1
+		title_settings.show()
+		sections.get_tab_bar().grab_focus())
+	button(main, "Sair do jogo", exit_game)
+	for child in main.get_children():
+		if child is Button: child.custom_minimum_size.y = maxf(child.custom_minimum_size.y, 40)
 
+	title_settings = PanelContainer.new()
+	title_settings.add_theme_stylebox_override("panel", parchment(34, 22))
+	scene.add_child(title_settings)
+	title_settings.position = Vector2(50, 72)
+	title_settings.custom_minimum_size = Vector2(510, 360)
+	var settings_col := VBoxContainer.new()
+	settings_col.add_theme_constant_override("separation", 12)
+	title_settings.add_child(settings_col)
+	label(settings_col, "Opções", 30, INK, true)
+	button(settings_col, "Voltar", close_title_submenu)
+	title_settings.hide()
+
+	records_panel = PanelContainer.new()
+	records_panel.add_theme_stylebox_override("panel", box(Color("#15261cf2"), Color("#a98750"), 20))
+	records_panel.position = Vector2(44, 42)
+	records_panel.custom_minimum_size = Vector2(560, 540)
+	scene.add_child(records_panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
-	menu_panel.add_child(col)
-	var t_lbl := label(col, "ROOTS OF TIME", 30, Color("#f6e4b8"), true)
-	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub_lbl := label(col, "Crônicas da Amazônia · Registros de Jornada", 15, Color("#cfe3b5"), true)
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
+	records_panel.add_child(col)
+	label(col, "Suas jornadas", 30, CREAM, true)
+	records_panel.hide()
 	slot_list_box = VBoxContainer.new()
 	slot_list_box.add_theme_constant_override("separation", 10)
 	slot_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(slot_list_box)
 
-	var util_row := HBoxContainer.new()
-	util_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	util_row.add_theme_constant_override("separation", 12)
-	col.add_child(util_row)
-	var opt_btn := button(util_row, "Opções", func() -> void: sections.current_tab = 1; enter_village(5))
-	opt_btn.custom_minimum_size = Vector2(160, 38)
-	opt_btn.add_theme_color_override("font_color", CREAM)
-	var quit_btn := button(util_row, "Sair", exit_game)
-	quit_btn.custom_minimum_size = Vector2(140, 38)
-	quit_btn.add_theme_color_override("font_color", CREAM)
+	button(col, "Voltar", close_title_submenu)
 
 	# Painel de seleção dos 4 sobreviventes ao iniciar Nova Jornada num slot
 	char_select_panel = PanelContainer.new()
@@ -979,7 +1021,7 @@ func _build_title_screen(theme: Theme) -> void:
 	for ci in range(NAMES.size()):
 		var cb := Button.new()
 		cb.custom_minimum_size = Vector2(166, 224)
-		cb.focus_mode = Control.FOCUS_NONE
+		cb.focus_mode = Control.FOCUS_ALL
 		var ci_copy := ci
 		cb.pressed.connect(func() -> void: _select_char_card(ci_copy))
 		crow.add_child(cb)
@@ -1009,14 +1051,11 @@ func _build_title_screen(theme: Theme) -> void:
 	cfoot.alignment = BoxContainer.ALIGNMENT_CENTER
 	cfoot.add_theme_constant_override("separation", 18)
 	ccol.add_child(cfoot)
-	var back_c := button(cfoot, "← Voltar aos Registros", func() -> void:
-		char_select_panel.hide()
-		menu_panel.show())
+	var back_c := button(cfoot, "Voltar", close_title_submenu)
 	back_c.custom_minimum_size = Vector2(210, 42)
 	back_c.add_theme_color_override("font_color", CREAM)
-	var go_c := button(cfoot, "Iniciar Jornada →", func() -> void:
+	var go_c := button(cfoot, "Iniciar jornada", func() -> void:
 		char_select_panel.hide()
-		menu_panel.show()
 		slot_new_requested.emit(char_pending_slot, char_chosen)
 		if "--test" not in OS.get_cmdline_user_args():
 			show_intro()
@@ -1040,16 +1079,46 @@ func _select_char_card(idx: int) -> void:
 			char_cards[i].add_theme_stylebox_override(st_name, sb)
 
 func open_char_select(slot_idx: int) -> void:
+	selected_from_records = records_panel.visible
 	char_pending_slot = slot_idx
-	char_select_title.text = "Escolha seu Sobrevivente · Slot %d" % (slot_idx + 1)
+	char_select_title.text = "Escolha seu sobrevivente · Jornada %d" % (slot_idx + 1)
 	_select_char_card(avatar)
-	var mc := cover.find_child("MemoryCardPanel", true, false) as Control
-	if mc: mc.hide()
+	title_menu.hide()
+	records_panel.hide()
 	char_select_panel.show()
+	char_cards[char_chosen].grab_focus()
+
+func open_records() -> void:
+	title_menu.hide()
+	char_select_panel.hide()
+	records_panel.show()
+	if continue_btn: continue_btn.grab_focus()
+
+func close_title_submenu() -> void:
+	if title_settings.visible:
+		sections.reparent(book_options, false)
+		sections.set_tab_hidden(0, false)
+		title_settings.hide()
+		title_menu.show()
+		title_options.grab_focus()
+	elif char_select_panel.visible:
+		char_select_panel.hide()
+		if selected_from_records:
+			open_records()
+			if char_pending_slot < slot_buttons.size(): slot_buttons[char_pending_slot].grab_focus()
+		else:
+			title_menu.show()
+			title_play.grab_focus()
+	elif records_panel.visible:
+		records_panel.hide()
+		title_menu.show()
+		title_records.grab_focus()
 
 func refresh_save_slots(summaries: Array) -> void:
 	if not slot_list_box: return
 	continue_btn = null
+	slot_buttons.clear()
+	preferred_slot = -1
 	for ch in slot_list_box.get_children():
 		slot_list_box.remove_child(ch)
 		ch.queue_free()
@@ -1075,7 +1144,7 @@ func refresh_save_slots(summaries: Array) -> void:
 		if exists:
 			var av := clampi(int(s_info.get("avatar", 0)), 0, PORTRAITS.size() - 1)
 			var ls := int(s_info.get("age_stage", 0))
-			pic.texture = art.textures[ADULT_PORTRAITS[av] if ls >= 2 else PORTRAITS[av]]
+			pic.texture = art.textures[[PORTRAITS, PORTRAITS, ADULT_PORTRAITS, ELDER_PORTRAITS][clampi(ls, 0, 3)][av]]
 		else:
 			pic.texture = art.textures["basket"]
 			pic.modulate = Color(0.6, 0.56, 0.48, 0.35)
@@ -1090,33 +1159,37 @@ func refresh_save_slots(summaries: Array) -> void:
 			var av := clampi(int(s_info.get("avatar", 0)), 0, NAMES.size() - 1)
 			var ls := clampi(int(s_info.get("age_stage", 0)), 0, Survival.LIFE_STAGES.size() - 1)
 			var sh := clampi(int(s_info.get("shelter_stage", 0)), 0, Survival.SHELTER_STAGES.size() - 1)
-			label(info_col, "SLOT %d  ·  %s (%s)" % [slot_idx + 1, NAMES[av], Survival.LIFE_STAGES[ls]], 17, Color("#f7e6bd"), true)
+			label(info_col, "Jornada %d · %s (%s)" % [slot_idx + 1, NAMES[av], Survival.LIFE_STAGES[ls]], 17, Color("#f7e6bd"), true)
 			label(info_col, "Tempo: %s   ·   %s · Dia %02d" % [_format_playtime(float(s_info.get("playtime", 0.0))), str(s_info.get("season", "Cheia")), int(s_info.get("day", 1))], 14, Color("#d4e4c4"))
 			label(info_col, "Abrigo: %s  ·  %d saberes" % [Survival.SHELTER_STAGES[sh], int(s_info.get("book_count", 0))], 13, Color("#c8bfa8"))
 		else:
-			label(info_col, "SLOT %d  ·  Espaço livre" % (slot_idx + 1), 17, Color("#c9bda4"), true)
-			label(info_col, "Nenhum registro salvo neste cartão", 13, Color("#9aa38e"))
+			label(info_col, "Jornada %d" % (slot_idx + 1), 17, Color("#c9bda4"), true)
+			label(info_col, "Espaço disponível", 13, Color("#9aa38e"))
 
 		var btn_col := VBoxContainer.new()
 		btn_col.alignment = BoxContainer.ALIGNMENT_CENTER
 		btn_col.add_theme_constant_override("separation", 6)
 		row.add_child(btn_col)
 		if exists:
-			var load_b := button(btn_col, "Carregar", func() -> void:
+			var load_b := button(btn_col, "Continuar", func() -> void:
 				slot_delete_armed = -1
 				slot_load_requested.emit(slot_idx)
 				enter_village(-1))
 			load_b.custom_minimum_size = Vector2(124, 36)
 			load_b.add_theme_color_override("font_color", Color("#fff4cf"))
-			if continue_btn == null: continue_btn = load_b
+			slot_buttons.append(load_b)
+			if preferred_slot < 0 or slot_idx == Save.active_slot:
+				preferred_slot = slot_idx
+				continue_btn = load_b
 			var armed := slot_delete_armed == slot_idx
-			var del_b := button(btn_col, "Confirmar?" if armed else "Apagar", func() -> void:
+			var del_b := button(btn_col, "Confirmar exclusão" if armed else "Apagar", func() -> void:
 				if slot_delete_armed == slot_idx:
 					slot_delete_armed = -1
 					slot_delete_requested.emit(slot_idx)
 				else:
 					slot_delete_armed = slot_idx
-					refresh_save_slots(summaries))
+					refresh_save_slots(summaries)
+					slot_buttons[slot_idx].grab_focus())
 			del_b.custom_minimum_size = Vector2(124, 30)
 			del_b.add_theme_color_override("font_color", Color("#ffb399") if armed else Color("#d2c4aa"))
 		else:
@@ -1125,7 +1198,10 @@ func refresh_save_slots(summaries: Array) -> void:
 				open_char_select(slot_idx))
 			new_b.custom_minimum_size = Vector2(138, 40)
 			new_b.add_theme_color_override("font_color", CREAM)
+			slot_buttons.append(new_b)
 			if continue_btn == null: continue_btn = new_b
+	title_play.text = "Continuar jornada" if preferred_slot >= 0 else "Iniciar jornada"
+	if title_menu.is_visible_in_tree(): title_play.grab_focus()
 
 func _build_intro_and_curtain(theme: Theme) -> void:
 	sleep_curtain = ColorRect.new()
@@ -1219,8 +1295,9 @@ func fade_sleep(to_alpha: float, dur: float) -> Tween:
 func show_title_screen(_has_saved: bool = true) -> void:
 	if intro_layer: intro_layer.hide()
 	if char_select_panel: char_select_panel.hide()
-	var mc := cover.find_child("MemoryCardPanel", true, false) as Control
-	if mc: mc.show()
+	if title_settings.visible: close_title_submenu()
+	records_panel.hide()
+	title_menu.show()
 	slot_delete_armed = -1
 	dialogue.hide()
 	if avatar_picker: avatar_picker.hide()
@@ -1231,8 +1308,7 @@ func show_title_screen(_has_saved: bool = true) -> void:
 	wheel_panel.hide()
 	base.hide()
 	cover.show()
-	if continue_btn:
-		continue_btn.grab_focus()
+	title_play.grab_focus()
 
 func section(title: String) -> VBoxContainer:
 	var column := VBoxContainer.new()
@@ -1282,7 +1358,9 @@ func toggle() -> void:
 	dialogue.hide()
 	if avatar_picker: avatar_picker.hide()
 	page.visible = not page.visible
-	if not page.visible:
+	if page.visible:
+		tabs.get_tab_bar().grab_focus()
+	else:
 		base.get_viewport().gui_release_focus()
 
 func status(message: String) -> void:
@@ -2166,7 +2244,7 @@ func _build_avatar_picker() -> void:
 	for i in range(NAMES.size()):
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(150, 206)
-		btn.focus_mode = Control.FOCUS_NONE
+		btn.focus_mode = Control.FOCUS_ALL
 		var idx_copy := i
 		btn.pressed.connect(func() -> void:
 			show_avatar(idx_copy)
@@ -2209,6 +2287,7 @@ func toggle_avatar_picker() -> void:
 	if avatar_picker.visible:
 		show_avatar(avatar)
 		avatar_picker.move_to_front()
+		picker_cards[avatar].grab_focus()
 	else:
 		base.get_viewport().gui_release_focus()
 
@@ -2400,7 +2479,7 @@ func _ensure_inv_utensil_widgets(survival: RefCounted) -> void:
 			continue
 		var ub := Button.new()
 		ub.custom_minimum_size = Vector2(46, 38)
-		ub.focus_mode = Control.FOCUS_NONE
+		ub.focus_mode = Control.FOCUS_ALL
 		ub.expand_icon = true
 		ub.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ub.add_theme_constant_override("icon_max_width", 26)
@@ -2446,6 +2525,8 @@ func open_inventory(survival: RefCounted, me: int) -> void:
 				break
 	refresh_inventory(survival, me)
 	inventory_page.show()
+	if inv_focused_slot < inv_slot_buttons.size() and inv_focused_slot >= 0 and inv_slot_buttons[inv_focused_slot].is_visible_in_tree():
+		inv_slot_buttons[inv_focused_slot].grab_focus()
 
 func close_inventory() -> void:
 	inv_moving_from = -1
@@ -2466,7 +2547,7 @@ func _ensure_inv_slot_widgets(count: int) -> void:
 		var i := inv_slot_buttons.size()
 		var slot_btn := Button.new()
 		slot_btn.custom_minimum_size = Vector2(92, 68)
-		slot_btn.focus_mode = Control.FOCUS_NONE
+		slot_btn.focus_mode = Control.FOCUS_ALL
 		var idx_copy := i
 		slot_btn.pressed.connect(func() -> void: _on_inv_slot_clicked(idx_copy))
 		inv_grid.add_child(slot_btn)
@@ -2873,7 +2954,7 @@ func _refresh_station_panel() -> void:
 			all_staged = false
 		var slot_card := Button.new()
 		slot_card.custom_minimum_size = Vector2(150, 74)
-		slot_card.focus_mode = Control.FOCUS_NONE
+		slot_card.focus_mode = Control.FOCUS_ALL
 		var filled := cur_staged >= need_qty
 		var can_fill := bag_qty >= need_qty
 		var sb := _inv_slot_style(
@@ -3056,11 +3137,7 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			ub.custom_minimum_size = Vector2(96, 34)
 
 	elif _ws_tab == "stations":
-		var has_spot := _ws_spot_key != ""
-		if has_spot:
-			label(_ws_body, "Marco de construção selecionado — escolha um equipamento para integrar ao cenário:", 13, Color("#a8eb98"), true)
-		else:
-			label(_ws_body, "Equipamentos integram-se aos marcos de construção espalhados pela floresta e várzea.", 12, Color("#d4c39e"))
+		label(_ws_body, "Posicione equipamentos livremente em qualquer ponto seco do cenário · Gire com [R], [Q] ou Scroll do mouse.", 12, Color("#d4c39e"))
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 10)
@@ -3088,10 +3165,8 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			label(vb, str(sd.name), 15, Color("#f5e3ba"), true)
 			label(vb, str(sd.desc), 11, Color("#d4c39e")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label(vb, _cost_str(survival, me, sd.get("cost", {})), 11, Color("#9be084") if afford else Color("#eb8b78"))
-			var pbtn := button(hb, "Construir aqui" if has_spot else "Posicionar", func() -> void:
-				if has_spot:
-					if on_build_station_at_spot.is_valid(): on_build_station_at_spot.call(sid, _ws_spot_key)
-				elif on_enter_placement.is_valid():
+			var pbtn := button(hb, "Posicionar", func() -> void:
+				if on_enter_placement.is_valid():
 					on_enter_placement.call(sid))
 			pbtn.disabled = not afford
 			pbtn.custom_minimum_size = Vector2(112, 34)

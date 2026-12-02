@@ -123,3 +123,10 @@ Registro técnico e de Game Design do ciclo contínuo: **estudar → analisar �
 ### Iteração #6
 1. **Formatação de texto do Compêndio na Mochila:** formatar arrays `[subtítulo, descrição]` de `Survival.COMPENDIUM` em `ui/journal.gd` para remover colchetes brutos na descrição de itens.
 2. **Direções frente/costas e sprites dedicados de nado:** quando houver geração adicional de folhas de personagem.
+
+## Versão 1.0.19
+
+- A várzea e a foz receberam novos terrenos e vegetação. Três javalis usam um barreiro junto à pastagem da Zona 2 e fornecem carne suína para as receitas.
+- O jogador escolhe a posição e a orientação dos equipamentos. As 16 estações culinárias usam proporções revistas com base no personagem adulto.
+- Os quatro sobreviventes receberam sprites de ancião. Corrida, nado e tarefas ganharam ajustes de movimento.
+- A tela inicial reúne acesso à jornada, escolha de registro e opções. A seleção de personagem e os botões do livro e da mochila receberam ajustes de navegação por teclado.
