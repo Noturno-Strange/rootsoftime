@@ -85,7 +85,8 @@ const RAW_FOODS := {
 	"Castanha-do-pará": [20, 10],
 	"Guaraná": [8, 26],
 	"Cará": [14, 6],
-	"Banana-da-terra": [18, 12]
+	"Banana-da-terra": [18, 12],
+	"Mel": [14, 24]
 }
 const MEAL_VALUES := {
 	"Peixe moqueado": [42, 22, 12],
@@ -164,6 +165,8 @@ const GATHER_SPOTS := {
 	"crop_temperos_1": {"drops": [["Alho", 2], ["Cebola", 2], ["Coentro", 1]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Canteiro de temperos"},
 	"crop_temperos_2": {"drops": [["Açafrão-da-terra", 2], ["Alho", 1], ["Cebola", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Açafrão e raízes"},
 	"crop_especiarias": {"drops": [["Canela", 2], ["Cravo", 2], ["Fermento natural", 2], ["Barbante vegetal", 2]], "bonus_utensil": "", "cd": 22.0, "label": "Especiarias e fibras"},
+	"crop_mandioca": {"drops": [["Mandioca", 2]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Roçado de mandioca"},
+	"crop_pimenta": {"drops": [["Pimenta-de-cheiro", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Pimenteira-de-cheiro"},
 	"pedra_clareira": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Afloramento de pedra"},
 	"pedra_abrigo": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Pedras junto ao abrigo"},
 	"pedra_trilha": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Rocha da trilha"},
@@ -209,9 +212,9 @@ const DAILY_ORDERS := [
 	{"npc": "craftsman", "item": "Argila", "reward": {"Material de abrigo": 2, "Lenha": 2}, "xp": {"lore_xp": 2}, "label": "+2× Material, +2× Lenha"},
 	{"npc": "hunter_npc", "item": "Tambaqui", "reward": {"Carne de caça": 2, "Resina de breu": 1}, "xp": {"hunt_xp": 3}, "label": "+2× Carne de caça, +1× Resina"},
 	{"npc": "healer", "item": "Jambu", "reward": {"Antídoto da floresta": 1, "Copaíba": 2}, "xp": {"lore_xp": 3}, "label": "+1× Antídoto, +2× Copaíba"},
-	{"npc": "elder", "item": "Pamonha", "reward": {"Açúcar": 3, "Canela": 2}, "xp": {"cook_xp": 4}, "label": "+3× Açúcar, +2× Canela"},
+	{"npc": "elder", "item": "Pamonha", "reward": {"Açúcar mascavo": 3, "Canela": 2}, "xp": {"cook_xp": 4}, "label": "+3× Açúcar mascavo, +2× Canela"},
 	{"npc": "craftsman", "item": "Farinha d'água", "reward": {"Material de abrigo": 3}, "xp": {"lore_xp": 3}, "label": "+3× Material de abrigo"},
-	{"npc": "hunter_npc", "item": "Carne assada", "reward": {"Tambaqui": 2, "Mel": 1}, "xp": {"hunt_xp": 3}, "label": "+2× Tambaqui, +1× Mel"},
+	{"npc": "hunter_npc", "item": "Carne moqueada", "reward": {"Tambaqui": 2, "Mel": 1}, "xp": {"hunt_xp": 3}, "label": "+2× Tambaqui, +1× Mel"},
 	{"npc": "healer", "item": "Capim-santo", "reward": {"Antídoto da floresta": 1, "Ervas de cura": 2}, "xp": {"lore_xp": 3}, "label": "+1× Antídoto, +2× Ervas"}
 ]
 
@@ -262,6 +265,9 @@ const ICON := {
 	"Pirarucu na brasa": "roasted_fish",
 	"Carne de caça": "food_14",
 	"Caça moqueada": "food_28",
+	"Carne moqueada": "moquem_fish",
+	"Mandioca assada": "food_19",
+	"Mel": "food_16",
 	"Lenha": "firewood",
 	"Resina de breu": "breu_resin",
 	"Argila": "clay_lump",
@@ -291,6 +297,7 @@ const COMPENDIUM := {
 	"Guaraná": ["Fruto energético amazônico", "Rale as sementes e ferva para preparar o Elixir de Guaraná."],
 	"Banana-da-terra": ["Fruto das bananeiras da mata", "Nutritiva crua com [R] ou assada diretamente na brasa da fogueira."],
 	"Banana assada": ["Banana-da-terra assada na brasa", "Refeição simples de sobrevivência que aquece e recupera vigor."],
+	"Mel": ["Mel de abelhas nativas sem ferrão", "Doce nutritivo da mata; arraste para a Barra Usável [6–9] e consuma com [R] para recuperar vigor."],
 	"Argila": ["Barro úmido do igarapé", "Colhida nas margens do igarapé · essencial para moldar o Forno de barro na Criação [B]."],
 	"Pedra": ["Rocha firme da clareira e do igarapé", "Essencial para construir fornos, fogões, moinhos e ferramentas de pedra."],
 	"Cipó": ["Fibra resistente de árvores amazônicas", "Usado para amarrar ferramentas, baldes, tipitis e esteiras."],
@@ -327,7 +334,7 @@ const MEAL_BUFF_SPECS := {
 		"duration": 140.0,
 		"special_duration": 180.0,
 		"desc": "-40% queda de nutrição · regenera saúde",
-		"items": ["Feijoada", "Feijão tropeiro", "Arroz carreteiro", "Galinhada", "Baião de dois", "Vaca atolada", "Tutu de feijão", "Escondidinho de carne-seca", "Pirarucu na brasa", "Peixe moqueado", "Carne assada"]
+		"items": ["Feijoada", "Feijão tropeiro", "Arroz carreteiro", "Galinhada", "Baião de dois", "Vaca atolada", "Tutu de feijão", "Escondidinho de carne-seca", "Pirarucu na brasa", "Peixe moqueado", "Carne moqueada", "Caça moqueada"]
 	},
 	"agility": {
 		"name": "Agilidade Ribeirinha",
@@ -396,7 +403,7 @@ const QUESTS := [
 	{
 		"id": "q_costa_expedition", "track": "main", "npc": "",
 		"title": "Brisa dos Coqueirais",
-		"desc": "Atravesse a Várzea até a trilha leste para descobrir a Foz dos Coqueirais & Dendê.",
+		"desc": "Atravesse a Várzea até a trilha sul para descobrir a Foz dos Coqueirais & Dendê.",
 		"icon": "coconut_palm", "goal_target": "varzea_to_costa",
 		"reward_items": {"Coco": 2, "Sal": 2},
 		"reward_xp": {"cook_xp": 3, "lore_xp": 3},
@@ -425,9 +432,9 @@ const QUESTS := [
 		"title": "Yara · Memória do Sabor",
 		"desc": "Prepare ao menos 3 pratos ou receitas diferentes na fogueira ou estações culinárias.",
 		"icon": "feijoada_bowl", "goal_target": "elder",
-		"reward_items": {"Açúcar": 3, "Canela": 2},
+		"reward_items": {"Açúcar mascavo": 3, "Canela": 2},
 		"reward_xp": {"cook_xp": 4},
-		"reward_label": "+3× Açúcar, +2× Canela, +4 XP Culinária"
+		"reward_label": "+3× Açúcar mascavo, +2× Canela, +4 XP Culinária"
 	},
 	{
 		"id": "q_caua_hunt", "track": "village", "npc": "Caçador Cauã",
@@ -2217,7 +2224,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		state["village_visited"] = true
 		var v := ensure_peer(id)
 		var injured := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp())
-		if not injured:
+		var urgent := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp()) * 0.85
+		if not urgent:
 			var h_ord := _try_complete_daily_order(id, "healer", hand)
 			if not h_ord.is_empty():
 				return h_ord
@@ -2249,7 +2257,13 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return "Pajé Raoni · Tratei suas aflições e restaurei suas forças. Quando puder, traga ervas da mata para a aldeia."
 		var qh := quest_progress("q_raoni_herbs")
 		if not bool(qh.done):
-			return "Pajé Raoni · %sMissão (Ervas da Cura %d/2): traga copaíba, andiroba, jambu ou pariri para prepararmos antídotos." % [_npc_context_prefix(), int(qh.cur)]
+			var has_herb_inv := false
+			for hname: String in HERBS + ["Ervas de cura"]:
+				if inventory_total(id, hname) > 0:
+					has_herb_inv = true
+					break
+			var herb_hint := " (você já tem erva na mochila — arraste para a Barra Usável [6–9] e entregue!)" if has_herb_inv else ""
+			return "Pajé Raoni · %sMissão (Ervas da Cura %d/2): traga copaíba, andiroba, jambu ou pariri para prepararmos antídotos%s." % [_npc_context_prefix(), int(qh.cur), herb_hint]
 		return "Pajé Raoni · %sA floresta ensina quem sabe ouvir. Traga copaíba, andiroba, jambu ou pariri para prepararmos curas." % _npc_context_prefix()
 
 	if target == "elder":
@@ -2260,7 +2274,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		evaluate_progression(id)
 		var d_ord := daily_order()
 		if not bool(d_ord.done) and str(d_ord.npc) == "elder":
-			return "Anciã Yara · %sEncomenda de hoje: estou preparando uma mesa especial e preciso de %s (%s)." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label)]
+			var ord_hint_e := " (coloque na Barra Usável [6–9] para entregar)" if inventory_total(id, str(d_ord.item)) > 0 else ""
+			return "Anciã Yara · %sEncomenda de hoje: estou preparando uma mesa especial e preciso de %s (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_e]
 		var qy := quest_progress("q_yara_culinary")
 		if not bool(qy.done):
 			return "Anciã Yara · %sMissão (Memória do Sabor %d/3): prepare 3 receitas diferentes na fogueira ou estações! Proteja o fogo com breu na Cheia." % [_npc_context_prefix(), int(qy.cur)]
@@ -2278,7 +2293,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return "Caçador Cauã · Enquanto criança, não enfrente a onça! Use a luz da fogueira e treine seu arco nas cutias e mutuns da mata."
 		var d_ord := daily_order()
 		if not bool(d_ord.done) and str(d_ord.npc) == "hunter_npc":
-			return "Caçador Cauã · %sEncomenda de hoje: traga %s para a vigília da aldeia (%s)." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label)]
+			var ord_hint_h := " (coloque na Barra Usável [6–9] para entregar)" if inventory_total(id, str(d_ord.item)) > 0 else ""
+			return "Caçador Cauã · %sEncomenda de hoje: traga %s para a vigília da aldeia (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_h]
 		var qc := quest_progress("q_caua_hunt")
 		if not bool(qc.done):
 			return "Caçador Cauã · %sMissão (Trilha do Caçador): seu nível de caça é %d · alcance Nv. 2 em Caça ou Pesca!" % [_npc_context_prefix(), hunt_level()]
@@ -2302,7 +2318,8 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		evaluate_progression(id)
 		var d_ord := daily_order()
 		if not bool(d_ord.done) and str(d_ord.npc) == "craftsman":
-			return "Artesão Iuri · %sEncomenda de hoje: preciso de %s para as obras da aldeia (%s)." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label)]
+			var ord_hint_c := " (coloque na Barra Usável [6–9] para entregar)" if inventory_total(id, str(d_ord.item)) > 0 else ""
+			return "Artesão Iuri · %sEncomenda de hoje: preciso de %s para as obras da aldeia (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_c]
 		var qi := quest_progress("q_iuri_craft")
 		if not bool(qi.done):
 			return "Artesão Iuri · %sMissão (Oficina %d/5): fabrique 3 utensílios na Criação [B] e construa 2 estações! Também troco pratos por materiais." % [_npc_context_prefix(), int(qi.cur)]
@@ -2674,7 +2691,7 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		return "Usar %s · abrir painel de receitas" % str(sdef.get("name", target))
 	var d_ord := daily_order()
 	if target in ["healer", "elder", "hunter_npc", "craftsman"] and not bool(d_ord.done) and str(d_ord.npc) == target and hand == str(d_ord.item):
-		if target != "healer" or (not is_poisoned(id) and not is_wounded(id) and float(ensure_peer(id).hp) >= float(max_hp())):
+		if target != "healer" or (not is_poisoned(id) and not is_wounded(id) and float(ensure_peer(id).hp) >= float(max_hp()) * 0.85):
 			return "Entregar Encomenda do Dia: %s (%s)" % [hand, str(d_ord.label)]
 	if target == "healer":
 		if hand in HERBS or hand == "Ervas de cura":

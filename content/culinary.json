@@ -94,9 +94,20 @@
     "Banana assada": "banana_roasted",
     "Mandioca assada": "food_19",
     "Castanha torrada": "castanha_pod",
+    "Tacacá": "tacaca_bowl",
     "Tacacá da floresta": "tacaca_bowl",
     "Caldeirada de tambaqui": "caldeirada_bowl",
     "Tigela de açaí": "acai_bowl",
+    "Mel": "food_16",
+    "Infusão calmante": "tonic",
+    "Beiju de folha": "beiju",
+    "Tucupi fervido": "lime_drink",
+    "Creme de cupuaçu": "food_29",
+    "Elixir de guaraná": "terra_dish_6",
+    "Pirarucu na brasa": "roasted_fish",
+    "Farinha d'água": "food_12",
+    "Adubo": "soil",
+    "Ervas de cura": "herb_camomila_icon",
     "Chá antiveneno": "herb_camomila_icon",
     "Bálsamo de copaíba": "copaiba_icon",
     "Antídoto da floresta": "antidote_pot"
@@ -159,7 +170,10 @@
     {"id": "prensar_queijo_coalho", "out": "Queijo coalho", "qty": 2, "time": 4.0, "stations": ["prensa_queijo"], "utensils": ["milk_bucket", "utensil_board_mold"], "ingredients": {"Leite": 2, "Sal": 1}, "process": "Firmar a massa na forma de queijo coalho sob a prensa."},
     {"id": "defumar_bacon", "out": "Bacon artesanal", "qty": 2, "time": 4.5, "stations": ["defumador"], "utensils": ["utensil_knife", "utensil_cuscuzeira"], "ingredients": {"Carne suína": 2, "Sal": 1}, "process": "Salgar a manta suína e curar na fumaça do defumador."},
     {"id": "defumar_linguica", "out": "Linguiça artesanal", "qty": 2, "time": 4.5, "stations": ["defumador"], "utensils": ["utensil_knife", "utensil_board_mold"], "ingredients": {"Carne suína": 2, "Temperos pilados": 1}, "process": "Picar e temperar a carne, embutir com funil e defumar."},
-    {"id": "curar_carne_seca", "out": "Carne-seca", "qty": 2, "time": 4.5, "stations": ["defumador"], "utensils": ["utensil_knife", "utensil_cuscuzeira"], "ingredients": {"Carne bovina": 2, "Sal": 1}, "process": "Salgar mantas bovinas em camadas e curar ao calor lento."}
+    {"id": "curar_carne_seca", "out": "Carne-seca", "qty": 2, "time": 4.5, "stations": ["defumador"], "utensils": ["utensil_knife", "utensil_cuscuzeira"], "ingredients": {"Carne bovina": 2, "Sal": 1}, "process": "Salgar mantas bovinas em camadas e curar ao calor lento."},
+    {"id": "preparar_tucupi", "out": "Tucupi fervido", "qty": 1, "time": 4.5, "stations": ["panela_barro", "fogao_lenha", "campfire"], "utensils": [], "ingredients": {"Mandioca": 2}, "process": "Ferver o sumo extraído da mandioca até apurar o tucupi dourado."},
+    {"id": "preparar_ervas_cura", "out": "Ervas de cura", "qty": 1, "time": 3.5, "stations": ["pilao_madeira", "panela_barro"], "utensils": [], "ingredients": {"Copaíba": 1, "Andiroba": 1}, "process": "Combinar óleo-resina de copaíba e semente de andiroba para preparados medicinais."},
+    {"id": "compostar_adubo", "out": "Adubo", "qty": 2, "time": 4.0, "stations": ["esteira_secagem"], "utensils": [], "ingredients": {"Palha de milho": 1, "Material de abrigo": 1}, "process": "Curar palha e matéria orgânica da floresta para fertilizar o roçado."}
   ],
   "dish_recipes": [
     {"id": "pamonha", "out": "Pamonha", "qty": 1, "time": 5.5, "stations": ["fogao_lenha", "panela_barro"], "utensils": ["fishing_net", "utensil_knife", "utensil_bowl_spoon", "utensil_iron_pot"], "ingredients": {"Milho ralado": 2, "Leite": 1, "Açúcar mascavo": 1, "Palha de milho": 1, "Barbante vegetal": 1}, "stats": {"hunger": 42, "stamina": 28, "hp": 14, "thirst": 6}, "process": "Colher milho → retirar as palhas → ralar os grãos → misturar os ingredientes → fabricar embalagens com as palhas → amarrar → cozinhar em água fervente."},
@@ -188,6 +202,15 @@
     {"id": "mandioca_assada", "out": "Mandioca assada", "qty": 1, "time": 3.5, "stations": ["campfire", "forno_lenha", "clay_oven"], "utensils": [], "ingredients": {"Mandioca": 1}, "stats": {"hunger": 28, "stamina": 18, "hp": 8, "thirst": 0}, "process": "Assar a raiz diretamente nas brasas quentes da fogueira."},
     {"id": "banana_assada", "out": "Banana assada", "qty": 1, "time": 3.0, "stations": ["campfire", "fogao_lenha"], "utensils": [], "ingredients": {"Banana-da-terra": 1}, "stats": {"hunger": 26, "stamina": 20, "hp": 8, "thirst": 4}, "process": "Assar banana-da-terra na brasa até dourar a casca."},
     {"id": "castanha_torrada", "out": "Castanha torrada", "qty": 1, "time": 3.0, "stations": ["campfire", "forno_farinha"], "utensils": [], "ingredients": {"Castanha-do-pará": 1}, "stats": {"hunger": 24, "stamina": 22, "hp": 8, "thirst": 0}, "process": "Tostar castanhas na chapa ou brasa da fogueira."},
+    {"id": "tigela_acai", "out": "Tigela de açaí", "qty": 1, "time": 4.0, "stations": ["pilao_madeira", "panela_barro", "campfire"], "utensils": [], "ingredients": {"Açaí": 2, "Farinha d'água": 1}, "stats": {"hunger": 52, "stamina": 36, "hp": 16, "thirst": 15}, "process": "Bater o açaí fresco e servir acompanhado de farinha d'água."},
+    {"id": "beiju_de_folha", "out": "Beiju de folha", "qty": 1, "time": 3.5, "stations": ["forno_farinha", "forno_lenha", "campfire"], "utensils": [], "ingredients": {"Farinha d'água": 1, "Mandioca": 1}, "stats": {"hunger": 38, "stamina": 22, "hp": 10, "thirst": 0}, "process": "Espalhar massa e farinha de mandioca na chapa envolta em folha de bananeira."},
+    {"id": "tacaca", "out": "Tacacá", "qty": 1, "time": 5.5, "stations": ["panela_barro", "fogao_lenha"], "utensils": [], "ingredients": {"Tucupi fervido": 1, "Jambu": 1, "Mandioca": 1}, "stats": {"hunger": 58, "stamina": 42, "hp": 26, "thirst": 35}, "process": "Servir caldo quente de tucupi fervido com goma de mandioca e folhas de jambu."},
+    {"id": "caldeirada_tambaqui", "out": "Caldeirada de tambaqui", "qty": 1, "time": 5.5, "stations": ["panela_barro", "fogao_lenha"], "utensils": [], "ingredients": {"Tambaqui": 1, "Pimenta-de-cheiro": 1}, "stats": {"hunger": 64, "stamina": 38, "hp": 28, "thirst": 30}, "process": "Cozinhar postas de tambaqui em caldo perfumado com pimenta-de-cheiro."},
+    {"id": "creme_cupuacu", "out": "Creme de cupuaçu", "qty": 1, "time": 4.5, "stations": ["panela_barro", "fogao_lenha", "tacho_cobre"], "utensils": [], "ingredients": {"Cupuaçu": 2}, "stats": {"hunger": 44, "stamina": 28, "hp": 14, "thirst": 25}, "process": "Apurar a polpa aromática de cupuaçu até formar creme aveludado."},
+    {"id": "elixir_guarana", "out": "Elixir de guaraná", "qty": 1, "time": 4.0, "stations": ["campfire", "panela_barro", "fogao_lenha"], "utensils": [], "ingredients": {"Guaraná": 2}, "stats": {"hunger": 18, "stamina": 65, "hp": 12, "thirst": 35}, "process": "Ralar sementes de guaraná e ferver infusão energética da floresta."},
+    {"id": "balsamo_copaiba", "out": "Bálsamo de copaíba", "qty": 1, "time": 3.5, "stations": ["campfire", "panela_barro"], "utensils": [], "ingredients": {"Copaíba": 2}, "stats": {"hunger": 0, "stamina": 10, "hp": 28, "thirst": 15}, "process": "Aquecer o óleo-resina de copaíba para tratar ferimentos e cortes."},
+    {"id": "infusao_calmante", "out": "Infusão calmante", "qty": 1, "time": 3.5, "stations": ["campfire", "panela_barro"], "utensils": [], "ingredients": {"Capim-santo": 2}, "stats": {"hunger": 0, "stamina": 38, "hp": 16, "thirst": 28}, "process": "Fazer infusão quente de capim-santo para restaurar o fôlego."},
+    {"id": "antidoto_floresta", "out": "Antídoto da floresta", "qty": 1, "time": 4.5, "stations": ["campfire", "panela_barro", "fogao_lenha"], "utensils": [], "ingredients": {"Copaíba": 1, "Andiroba": 1, "Pariri": 1}, "stats": {"hunger": 0, "stamina": 30, "hp": 45, "thirst": 28}, "process": "Decocção ancestral contra picadas peçonhentas e feridas da mata."},
     {"id": "cha_antiveneno", "out": "Chá antiveneno", "qty": 1, "time": 4.0, "stations": ["campfire", "panela_barro"], "utensils": [], "ingredients": {"Capim-santo": 1, "Jambu": 1}, "stats": {"hunger": 6, "stamina": 14, "hp": 18, "thirst": 22}, "process": "Ferver capim-santo e jambu na água limpa."}
   ]
 }

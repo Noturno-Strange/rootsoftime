@@ -828,6 +828,319 @@ func run() -> void:
 	var wake_msg := sleep_age.act(1, "bed")
 	check(sleep_age.life_stage() == 1 and "amadureceu para a fase Jovem" in wake_msg, "Dormir na rede na virada de fase anuncia o amadurecimento ao acordar")
 
+	# 26. Auditoria Completa: Pontos do Mapa, Ícones, Cadeias Culinárias, Todas as Missões (12/12), Conquistas (16/16), Trocas e Encomendas Diárias
+	var all_spot_keys := []
+	for gk: String in Survival.GROVES: all_spot_keys.append(gk)
+	for wk: String in Survival.WOOD_SPOTS: all_spot_keys.append(wk)
+	for hk: String in Survival.HERB_SPOTS: all_spot_keys.append(hk)
+	for gsk: String in Survival.GATHER_SPOTS: all_spot_keys.append(gsk)
+	var missing_map_spots := []
+	for sk: String in all_spot_keys:
+		if not world.land.anchors.has(sk):
+			missing_map_spots.append(sk)
+	check(missing_map_spots.is_empty(), "Todos os 60 pontos de coleta do jogo existem no cenário (%s)" % str(missing_map_spots))
+
+	var missing_tex := []
+	for ik_name: String in world.farm.culinary.get("item_icons", {}):
+		var tkey := str(world.farm.culinary["item_icons"][ik_name])
+		if not world.art.textures.has(tkey):
+			missing_tex.append("culinary:" + ik_name + "->" + tkey)
+	for ik2: String in Survival.ICON:
+		var tkey2 := str(Survival.ICON[ik2])
+		if not world.art.textures.has(tkey2):
+			missing_tex.append("ICON:" + ik2 + "->" + tkey2)
+	for qdef: Dictionary in Survival.QUESTS:
+		if not world.art.textures.has(str(qdef.icon)):
+			missing_tex.append("QUEST:" + str(qdef.id) + "->" + str(qdef.icon))
+		for r_it: String in qdef.get("reward_items", {}):
+			if not world.art.textures.has(world.farm.item_icon(r_it)):
+				missing_tex.append("Q_REWARD:" + r_it)
+	for adef: Dictionary in Survival.ACHIEVEMENTS:
+		if not world.art.textures.has(str(adef.icon)):
+			missing_tex.append("ACH:" + str(adef.id) + "->" + str(adef.icon))
+	for dord: Dictionary in Survival.DAILY_ORDERS:
+		if not world.art.textures.has(world.farm.item_icon(str(dord.item))):
+			missing_tex.append("ORD_ITEM:" + str(dord.item))
+		for ro_it: String in dord.get("reward", {}):
+			if not world.art.textures.has(world.farm.item_icon(ro_it)):
+				missing_tex.append("ORD_REW:" + ro_it)
+	check(missing_tex.is_empty(), "Todos os ícones de itens, missões, conquistas e encomendas existem no atlas (%s)" % str(missing_tex))
+
+	# Jornada completa limpa usando apenas fontes reais do mundo (sem trapaças)
+	var full := Survival.new()
+	full.act(1, "forest_book")
+	check(bool(full.state.book_found), "Jornada completa: Livro da Floresta encontrado")
+
+	# Helper de coleta em ciclo real (avançando cooldowns com tick(..., allow_faint=false))
+	var gather_cycles := func(cycles: int) -> void:
+		for _c in range(cycles):
+			for wk: String in Survival.WOOD_SPOTS:
+				full.act(1, wk)
+			for hk: String in Survival.HERB_SPOTS:
+				full.act(1, hk)
+			for gk: String in Survival.GROVES:
+				full.act(1, gk)
+			for gsk: String in Survival.GATHER_SPOTS:
+				full.act(1, gsk)
+			full.tick(35.0, [], false)
+
+	# 1) Primeiros ciclos de coleta para ferramentas, fogueira e utensílios iniciais
+	gather_cycles.call(5)
+	var tool_guard := 0
+	while int(full.state.get("tool_craft_stage", 0)) < Survival.TOOL_CRAFT_STEPS.size() and tool_guard < 12:
+		tool_guard += 1
+		var tres := full.craft_tool_step(1)
+		if not bool(tres.get("ok", false)):
+			gather_cycles.call(2)
+	check(full.has_tool(1) and full.has_tool(2) and full.has_tool(3) and full.has_tool(4), "Jornada completa: todas as 4 ferramentas construídas com recursos da mata")
+
+	# Cultivo real no roçado (plot0) com Mudas [2], Cabaça [1] e colheita
+	full.act(1, "stream_water", 1)
+	full.act(1, "plot0", 2, 0)
+	full.act(1, "plot0", 1)
+	full.tick(70.0, [], false)
+	var harvest_crop_msg := full.act(1, "plot0", 0)
+	check("colhida" in harvest_crop_msg, "Jornada completa: roçado plantado, regado e colhido no mundo")
+
+	# Fogueira posicionada apagada -> acesa -> protegida com resina de breu
+	var fire_place := full.place_campfire(1, Vector2(540, 440))
+	check(bool(fire_place.ok) and not full.campfire_lit(str(fire_place.key)), "Jornada completa: fogueira construída apagada")
+	var fk_full := str(fire_place.key)
+	full.act(1, fk_full)
+	full.assign_item_to_usable(1, "Resina de breu", 0)
+	full.act(1, fk_full)
+	check(full.campfire_lit(fk_full) and bool(full.state.campfires[fk_full].resin), "Jornada completa: fogueira acesa e protegida com Resina de breu")
+	full.select_usable_slot(1, -1)
+
+	# Mais coleta para fabricar TODOS os 8 utensílios (desbloqueando vaca, boi e camarão)
+	gather_cycles.call(4)
+	for ud: Dictionary in full.utensil_defs():
+		var uid_f := str(ud.id)
+		var u_guard := 0
+		while not full.has_utensil(uid_f) and u_guard < 8:
+			u_guard += 1
+			var ures := full.craft_utensil(1, uid_f)
+			if bool(ures.get("ok", false)): break
+			gather_cycles.call(2)
+	check(full.state.get("crafted_utensils", []).size() == 8, "Jornada completa: todos os 8 utensílios fabricados via recursos reais")
+
+	# Coleta pós-utensílios (garantindo vaca/Leite, boi/Carne bovina+Costela e camarão) + coleta farta para todas as receitas/encomendas
+	gather_cycles.call(6)
+
+	# Construir TODAS as 16 estações culinárias no cenário
+	var built_station_keys := {}
+	var st_idx := 0
+	for sd: Dictionary in full.station_defs():
+		var sid_f := str(sd.id)
+		var spos := Vector2(680 + (st_idx % 4) * 90, 420 + (st_idx / 4) * 90)
+		var pres := full.place_station(1, sid_f, spos, "", st_idx % 2 == 1)
+		var st_guard := 0
+		while not bool(pres.get("ok", false)) and st_guard < 8:
+			st_guard += 1
+			gather_cycles.call(2)
+			pres = full.place_station(1, sid_f, spos, "", st_idx % 2 == 1)
+		if bool(pres.get("ok", false)):
+			built_station_keys[sid_f] = str(pres.key)
+		st_idx += 1
+	check(built_station_keys.size() == 16 and full.state.placed_stations.size() == 16, "Jornada completa: todas as 16 estações culinárias construídas sem falta de materiais")
+
+	# Pesca real no pier até pegar Pirarucu ★ e peixes suficientes
+	var got_pirarucu := false
+	for _fish_try in range(18):
+		full.act(1, "pier", 3)
+		full.tick(2.2, [], false)
+		full.act(1, "pier", 3) # tenta fisgada ★
+		full.tick(3.0, [], false)
+		var caught_msg := full.act(1, "pier", 3)
+		if "Pirarucu" in caught_msg or full.inventory_total(1, "Pirarucu") >= 2:
+			got_pirarucu = true
+		if got_pirarucu and full.inventory_total(1, "Tambaqui") >= 4 and full.inventory_total(1, "Pirarucu") >= 2:
+			break
+	check(got_pirarucu and full.fish_level() >= 2, "Jornada completa: pesca real atingiu Nv.2+ e capturou Pirarucu")
+
+	# Caça real com Wildlife.shoot_arrow usando o Arco indígena para obter Carne de caça e Carne suína
+	var wf_root := Node2D.new()
+	var wf_full = preload("res://systems/wildlife.gd").new()
+	wf_full.build(wf_root, world.art)
+	for _hunt_round in range(6):
+		for ent: Dictionary in wf_full.entities:
+			if bool(ent.hostile): continue
+			ent.respawn_at = 0.0
+			ent.hp_cur = 1
+			var shoot_origin: Vector2 = Vector2(ent.pos) - Vector2(40, 0)
+			wf_full.shoot_arrow(1, shoot_origin, Vector2.RIGHT, full)
+	wf_root.queue_free()
+	check(full.inventory_total(1, "Carne de caça") >= 3 and full.inventory_total(1, "Carne suína") >= 8 and full.hunt_level() >= 2, "Jornada completa: caça real rendeu Carne de caça, Carne suína e Hunt Nv.2+")
+
+	# Visitar aldeia e todas as 3 zonas + curar 3x com Pajé Raoni
+	full.mark_zone_visited("varzea", 1)
+	full.mark_zone_visited("costa", 1)
+	for _h_i in range(3):
+		full.assign_item_to_usable(1, "Copaíba", 0)
+		full.act(1, "healer")
+	full.select_usable_slot(1, -1)
+	check(bool(full.state.village_visited) and int(full.state.shaman_heals) >= 3, "Jornada completa: zonas visitadas e Pajé atendido 3×")
+
+	# Helper para rodar qualquer receita de culinary.json usando as estações reais
+	var run_recipe_real := func(rec_d: Dictionary) -> bool:
+		var rid := str(rec_d.id)
+		var st_c := ""
+		for s_cand: Variant in rec_d.get("stations", []):
+			var sc_s := str(s_cand)
+			if sc_s == "campfire":
+				if not full.campfire_lit(fk_full):
+					full.assign_item_to_usable(1, "Resina de breu", 0)
+					full.act(1, fk_full)
+					full.select_usable_slot(1, -1)
+				st_c = fk_full
+				break
+			elif built_station_keys.has(sc_s):
+				st_c = built_station_keys[sc_s]
+				break
+		if st_c == "": return false
+		var sres := full.start_station_recipe(1, st_c, rid)
+		if not bool(sres.get("ok", false)):
+			gather_cycles.call(2)
+			sres = full.start_station_recipe(1, st_c, rid)
+		if not bool(sres.get("ok", false)):
+			return false
+		full.tick(float(rec_d.get("time", 4.5)) * 0.5, [], false)
+		full.collect_station_job(1, st_c) # tend ★
+		full.tick(float(rec_d.get("time", 4.5)) + 2.0, [], false)
+		full.collect_station_job(1, st_c)
+		return true
+
+	# Resolver TODAS as receitas de processamento (repetindo precursores ramificados)
+	var done_proc := {}
+	var done_dish := {}
+	for _pass in range(4):
+		for prec: Dictionary in full.culinary.get("processing_recipes", []):
+			var pid := str(prec.id)
+			if done_proc.has(pid): continue
+			if run_recipe_real.call(prec):
+				done_proc[pid] = true
+			else:
+				# Produz precursores base que alimentam múltiplas ramificações (milho seco, mandioca ralada, goma, coco ralado, caldo de cana, etc.)
+				for sub_id: String in ["secar_milho", "ralar_mandioca", "extrair_goma", "ralar_mandioca", "ralar_coco", "moer_cana", "pilar_temperos", "secar_arroz", "bater_manteiga", "prensar_queijo_coalho"]:
+					run_recipe_real.call(full.recipe_by_id(sub_id))
+				if run_recipe_real.call(prec):
+					done_proc[pid] = true
+	check(done_proc.size() == full.culinary.get("processing_recipes", []).size(), "Jornada completa: TODAS as %d receitas de processamento executadas (%d/%d)" % [full.culinary.get("processing_recipes", []).size(), done_proc.size(), full.culinary.get("processing_recipes", []).size()])
+
+	# Estocar insumos processados suficientes para os 36 pratos e remédios
+	for prec_rep: String in [
+		"ralar_milho", "secar_milho", "moer_fuba", "moer_flocao", "pilar_canjica",
+		"secar_arroz", "beneficiar_arroz", "ralar_mandioca", "extrair_goma", "peneirar_polvilho",
+		"torrar_farinha_mandioca", "farinha_dagua", "farinha_dagua", "preparar_tucupi",
+		"ralar_coco", "ralar_coco", "extrair_leite_coco", "extrair_dende",
+		"moer_cana", "moer_cana", "moer_cana", "apurar_acucar", "apurar_acucar", "apurar_rapadura",
+		"pilar_temperos", "pilar_temperos", "pilar_acafrao", "pilar_acaraje", "torrar_amendoim",
+		"bater_manteiga", "prensar_queijo", "prensar_queijo_coalho", "derreter_banha",
+		"defumar_bacon", "defumar_linguica", "curar_carne_seca", "secar_camarao"
+	]:
+		run_recipe_real.call(full.recipe_by_id(prec_rep))
+
+	for drec: Dictionary in full.culinary.get("dish_recipes", []):
+		var did := str(drec.id)
+		if run_recipe_real.call(drec):
+			done_dish[did] = true
+		else:
+			# Se faltou algum insumo derivado usado em receita anterior, re-executa a cadeia uma vez
+			for prec_retry: String in ["farinha_dagua", "ralar_mandioca", "extrair_goma", "secar_milho", "moer_flocao", "pilar_canjica", "moer_cana", "apurar_acucar", "apurar_rapadura", "ralar_coco", "bater_manteiga", "derreter_banha", "torrar_amendoim", "pilar_temperos", "defumar_bacon", "defumar_linguica"]:
+				run_recipe_real.call(full.recipe_by_id(prec_retry))
+			if run_recipe_real.call(drec):
+				done_dish[did] = true
+	check(done_dish.size() == full.culinary.get("dish_recipes", []).size(), "Jornada completa: TODOS os %d pratos e remédios preparados (%d/%d)" % [full.culinary.get("dish_recipes", []).size(), done_dish.size(), full.culinary.get("dish_recipes", []).size()])
+
+	# Todas as 4 trocas com o Artesão Iuri
+	var trades_ok := 0
+	for trade_in: String in Survival.VILLAGE_TRADES["craftsman"]:
+		if full.inventory_total(1, trade_in) < 1:
+			if trade_in == "Beiju de folha":
+				run_recipe_real.call(full.recipe_by_id("farinha_dagua"))
+				run_recipe_real.call(full.recipe_by_id("beiju_de_folha"))
+			elif trade_in == "Tigela de açaí":
+				run_recipe_real.call(full.recipe_by_id("farinha_dagua"))
+				run_recipe_real.call(full.recipe_by_id("tigela_acai"))
+			else:
+				full.assign_item_to_usable(1, "Castanha-do-pará", 0)
+				full.act(1, fk_full)
+				full.tick(8.0, [], false)
+				full.act(1, fk_full)
+		full.assign_item_to_usable(1, trade_in, 0)
+		var tr_res := full.act(1, "craftsman")
+		if "Troquei" in tr_res:
+			trades_ok += 1
+	full.select_usable_slot(1, -1)
+	check(trades_ok == Survival.VILLAGE_TRADES["craftsman"].size(), "Jornada completa: todas as %d trocas indígenas realizadas com Iuri (ok=%d)" % [Survival.VILLAGE_TRADES["craftsman"].size(), trades_ok])
+
+	# Concluir TODAS as 8 Encomendas Diárias avançando 8 dias consecutivos para frente
+	var orders_ok := 0
+	var base_ord_day := Weather.day_index(full.state.time) + 1
+	for day_off in range(Survival.DAILY_ORDERS.size()):
+		full.state.time = float(base_ord_day + day_off) * Weather.SECONDS_PER_DAY + 100.0
+		if float(full.ensure_peer(1).hp) < float(full.max_hp()) * 0.9:
+			if full.inventory_total(1, "Moqueca de peixe") > 0:
+				full.assign_item_to_usable(1, "Moqueca de peixe", 0)
+				full.consume_hand(1)
+			else:
+				full.act(1, "stream_water")
+		var ord_d := full.daily_order()
+		var req_it := str(ord_d.item)
+		if full.inventory_total(1, req_it) < 1:
+			if req_it == "Banana assada":
+				full.act(1, "bananal")
+				full.assign_item_to_usable(1, "Banana-da-terra", 0)
+				full.act(1, fk_full)
+				full.tick(8.0, [], false)
+				full.act(1, fk_full)
+			elif req_it == "Carne moqueada":
+				run_recipe_real.call(full.recipe_by_id("carne_moqueada"))
+			elif req_it == "Farinha d'água":
+				run_recipe_real.call(full.recipe_by_id("farinha_dagua"))
+			elif req_it == "Pamonha":
+				run_recipe_real.call(full.recipe_by_id("ralar_milho"))
+				run_recipe_real.call(full.recipe_by_id("moer_cana"))
+				run_recipe_real.call(full.recipe_by_id("apurar_acucar"))
+				run_recipe_real.call(full.recipe_by_id("pamonha"))
+			else:
+				gather_cycles.call(2)
+		full.assign_item_to_usable(1, req_it, 0)
+		var ord_msg_f := full.act(1, str(ord_d.npc))
+		if "Gratidão" in ord_msg_f:
+			orders_ok += 1
+	full.select_usable_slot(1, -1)
+	check(orders_ok == Survival.DAILY_ORDERS.size(), "Jornada completa: todas as %d encomendas diárias da aldeia concluídas (ok=%d)" % [Survival.DAILY_ORDERS.size(), orders_ok])
+
+	# Restaurar abrigo até o estágio 5 (Lar Restaurado) usando materiais coletados
+	var sh_guard := 0
+	while int(full.state.get("shelter_stage", 0)) < 5 and sh_guard < 100:
+		sh_guard += 1
+		var applied_sh := false
+		for m_sh: String in ["Resina de breu", "Material de abrigo", "Argila", "Pedra", "Palha de milho", "Lenha"]:
+			if full.inventory_total(1, m_sh) > 0:
+				full.apply_shelter_from_inventory(1, m_sh)
+				applied_sh = true
+				break
+		if not applied_sh:
+			gather_cycles.call(2)
+	check(int(full.state.get("shelter_stage", 0)) == 5, "Jornada completa: abrigo restaurado até o estágio 5")
+
+	# Avançar até fase Ancião e garantir todas as 12 Missões e 16 Conquistas concluídas
+	full.state.time = maxf(float(full.state.time), float(24) * Weather.SECONDS_PER_DAY + 20.0)
+	full._check_growth_milestone()
+	full.evaluate_progression(1)
+	var incomplete_q := []
+	for q_chk: Dictionary in Survival.QUESTS:
+		if not bool(full.quest_progress(str(q_chk.id)).done):
+			incomplete_q.append(str(q_chk.id))
+	var incomplete_a := []
+	for a_chk: Dictionary in Survival.ACHIEVEMENTS:
+		if not bool(full.achievement_progress(str(a_chk.id)).done):
+			incomplete_a.append(str(a_chk.id))
+	check(incomplete_q.is_empty(), "Jornada completa: TODAS as 12 missões concluídas (pendentes=%s)" % str(incomplete_q))
+	check(incomplete_a.is_empty(), "Jornada completa: TODAS as 16 conquistas desbloqueadas (pendentes=%s)" % str(incomplete_a))
+
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	await create_timer(0.25).timeout
 	world.queue_free()

@@ -540,7 +540,9 @@ func _build_varzea_zone() -> void:
 		["crop_horta", "cassava", vo + Vector2(1690, 520), 68, 12, true],
 		["crop_temperos_1", "herb_cidreira", vo + Vector2(1745, 745), 56, 10, false],
 		["crop_temperos_2", "herb_alecrim", vo + Vector2(1820, 965), 58, 10, true],
-		["crop_especiarias", "herb_alecrim", vo + Vector2(1615, 625), 64, 10, false]
+		["crop_especiarias", "herb_alecrim", vo + Vector2(1615, 625), 64, 10, false],
+		["crop_mandioca", "cassava", vo + Vector2(1465, 555), 72, 12, false],
+		["crop_pimenta", "coffee_bush", vo + Vector2(1625, 845), 62, 10, true]
 	]
 	for fs: Array in flora_spots:
 		_add_gather_site(fs[0], fs[1], fs[2], fs[3], fs[4])
