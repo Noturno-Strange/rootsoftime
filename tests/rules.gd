@@ -75,6 +75,23 @@ func run() -> void:
 	check(world.hud.slot_order[7] == 3 and world.hud.hotbar_nums[3].text == "8", "Mover vara reorganiza o atalho numérico")
 	world.hud.swap_bar_positions(3, 7)
 
+	var harvest := Survival.new()
+	harvest.unlock_tool(2)
+	check(harvest.act(1, "plot0", 2, 0).is_empty() and harvest.state.plots[0].stage == 0, "Mandioca não pode ser plantada nos canteiros")
+	check(not harvest.act(1, "mandioca_clareira").is_empty() and harvest.inventory_count(1, "Mandioca") == 2, "Mandioca é colhida diretamente na clareira")
+	check(harvest.act(1, "mandioca_clareira").is_empty(), "Mandioca colhida respeita o período de rebrota")
+	var old_plot: Dictionary = harvest.state.plots[0]
+	old_plot.crop = 0
+	old_plot.stage = 4
+	check(not harvest.act(1, "plot0", 0).is_empty(), "Canteiro de mandioca antigo permite colher a muda já plantada")
+	check(not harvest.act(1, "plot0", 2).is_empty() and old_plot.crop != 0, "Canteiro antigo volta a aceitar as demais mudas")
+	world.hud.open_seeds(harvest, "plot0")
+	var seed_labels := []
+	for button: Button in world.hud.seed_grid.get_children():
+		seed_labels.append(button.text)
+	check(seed_labels.size() == 3 and not "Mandioca" in " ".join(seed_labels), "Seletor de mudas exibe apenas os cultivos plantáveis")
+	world.hud.close_seeds()
+
 	# 3. Clima Amazônico (Dia 1 seco, 1 pancada à tarde com aviso 30s a partir do Dia 2)
 	check(Weather.season_name(0.0) == "Cheia", "Estação inicial é a Cheia Amazônica")
 	check(not Weather.raining(Weather.time_at(0, 860)), "Dia 1 é seco para aprender a fogueira sem surpresa")
@@ -350,6 +367,7 @@ func run() -> void:
 			boars += 1
 			check(world.land.zone_for_point(animal.home) == "varzea" and animal.meat == "Carne suína", "Javali da várzea fornece o ingrediente das receitas")
 	check(boars == 3 and not world.land.anchors.has("curral_porcos"), "Barreiro com três javalis substitui a coleta no tanque")
+	check_boar_loop(world)
 	var observation := Survival.new()
 	observation.state.book_found = true
 	var observer = world.actors[1]
@@ -419,14 +437,16 @@ func run() -> void:
 
 	# 9. Pesca no Igarapé (exige Vara construída) e Coleta de Biodiversidade
 	var angler := Survival.new()
-	check(angler.act(1, "pier", 3).is_empty(), "Impede pescar antes de construir a Vara de pesca")
+	check(angler.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT).is_empty(), "Impede pescar antes de construir a Vara de pesca")
 	angler.unlock_tool(3)
-	check(angler.act(1, "pier", 0).is_empty() and not angler.act(1, "pier", 3).is_empty(), "Pesca no igarapé exige Vara de pesca equipada")
+	check(angler.fish(1, "", Vector2.ZERO, Vector2.RIGHT).is_empty() and not angler.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT).is_empty(), "Pesca no igarapé exige Vara de pesca equipada")
 	angler.tick(5.0)
-	check(not angler.act(1, "pier", 3).is_empty() and angler.inventory_count(1) >= 1, "Peixe amazônico capturado no igarapé e guardado na mochila")
+	check(not angler.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT).is_empty() and angler.inventory_count(1) >= 1, "Peixe amazônico capturado no igarapé e guardado na mochila")
 	for grove_k in ["acaizal", "castanhal", "cupuacuzal", "guaranazal"]:
 		angler.hands[1] = ""
 		check(not angler.act(1, grove_k).is_empty(), "Coleta nativa em " + grove_k)
+
+	check_fishing_and_cooking_in_world(world)
 
 	# 10. Acessibilidade em todas as 3 zonas (Mata, Várzea, Costa), Transições de Borda, Pontos Fixos, Ícones e Salvamento Atômico v15
 	for removed_portal: String in ["portal_to_varzea", "portal_from_varzea", "portal_to_costa", "portal_from_costa"]:
@@ -454,12 +474,39 @@ func run() -> void:
 		var route: PackedVector2Array = world.paths.route(origin, ap)
 		check(not route.is_empty() and route[-1].distance_to(ap) < 68.0, "Rota acessível até " + k)
 
-	for item_name: String in Survival.ICON:
-		var icon_k: String = Survival.ICON[item_name]
-		check(world.art.textures.has(icon_k) and world.art.textures[icon_k].get_width() > 0, "Ícone válido para " + item_name)
-	for c_item: String in s.culinary.get("item_icons", {}):
-		var c_ik: String = str(s.culinary.item_icons[c_item])
-		check(world.art.textures.has(c_ik) and world.art.textures[c_ik].get_width() > 0, "Ícone culinário válido para " + c_item)
+	var item_frames := {}
+	var equivalent_names := {"Macaxeira assada": "Mandioca assada", "Tacacá da floresta": "Tacacá"}
+	for item_name: String in Survival.item_icons:
+		var icon_key := Survival.item_icon(item_name)
+		var texture: Texture2D = world.art.textures.get(icon_key)
+		check(texture != null and texture.get_width() > 0, "Ícone válido para " + item_name)
+		if texture == null: continue
+		var frame := icon_key
+		if texture is AtlasTexture:
+			frame = texture.atlas.resource_path + str(texture.region)
+		if equivalent_names.has(item_name):
+			check(icon_key == Survival.item_icon(equivalent_names[item_name]), "Nome legado mantém o ícone do alimento equivalente: " + item_name)
+			continue
+		check(not item_frames.has(frame), "%s e %s têm ilustrações próprias" % [item_name, item_frames.get(frame, "os outros itens")])
+		item_frames[frame] = item_name
+	for group: String in ["dish_recipes", "processing_recipes"]:
+		for recipe: Dictionary in s.culinary[group]:
+			for item: String in [recipe.out] + recipe.ingredients.keys():
+				check(Survival.item_icons.has(item), "Alimento no catálogo tem imagem própria: " + item)
+
+	var playable_items := {}
+	for source: Dictionary in Survival.GATHER_SPOTS.values():
+		for drop: Array in source.get("drops", []):
+			playable_items[drop[0]] = true
+	for source: Dictionary in [Survival.RAW_FOODS, Survival.MEAL_VALUES, Survival.REMEDIES]:
+		for item: String in source:
+			playable_items[item] = true
+	for entries: Dictionary in s.recipes.values():
+		for item: String in entries:
+			playable_items[item] = true
+			playable_items[entries[item][0]] = true
+	for item: String in playable_items:
+		check(Survival.item_icons.has(item), "Coleta, consumo ou preparo tem ícone cadastrado: " + item)
 
 	s.hands[1] = "Tacacá"
 	s.state.special_hands[1] = true
@@ -762,14 +809,14 @@ func run() -> void:
 	var eco := Survival.new()
 	eco.unlock_tool(3)
 	eco.state.time = 10.0 # Cheia
-	eco.act(1, "pier", 3)
-	var cheia_fish_dur := float(eco.state.jobs["pier"].duration)
+	eco.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT)
+	var cheia_fish_dur := float(eco.state.jobs["shore_1"].duration)
 	eco.act(1, "herb_copaiba_1")
 	var cheia_herb_cd := float(eco.state.herbs["herb_copaiba_1"]) - float(eco.state.time)
 	eco.state.time = float(Weather.DAYS_PER_SEASON) * Weather.SECONDS_PER_DAY + 20.0 # Vazante
-	eco.state.jobs.erase("pier")
-	eco.act(1, "pier", 3)
-	var vazante_fish_dur := float(eco.state.jobs["pier"].duration)
+	eco.state.jobs.erase("shore_1")
+	eco.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT)
+	var vazante_fish_dur := float(eco.state.jobs["shore_1"].duration)
 	eco.act(1, "castanhal")
 	var vazante_grove_cd := float(eco.state.groves["castanhal"]) - float(eco.state.time)
 	check(cheia_fish_dur < vazante_fish_dur and cheia_herb_cd < Survival.HERB_INTERVAL, "Ecologia da Cheia acelera pesca e rebrota de ervas")
@@ -952,28 +999,20 @@ func run() -> void:
 	check(missing_map_spots.is_empty(), "Todos os 60 pontos de coleta do jogo existem no cenário (%s)" % str(missing_map_spots))
 
 	var missing_tex := []
-	for ik_name: String in world.farm.culinary.get("item_icons", {}):
-		var tkey := str(world.farm.culinary["item_icons"][ik_name])
-		if not world.art.textures.has(tkey):
-			missing_tex.append("culinary:" + ik_name + "->" + tkey)
-	for ik2: String in Survival.ICON:
-		var tkey2 := str(Survival.ICON[ik2])
-		if not world.art.textures.has(tkey2):
-			missing_tex.append("ICON:" + ik2 + "->" + tkey2)
 	for qdef: Dictionary in Survival.QUESTS:
 		if not world.art.textures.has(str(qdef.icon)):
 			missing_tex.append("QUEST:" + str(qdef.id) + "->" + str(qdef.icon))
 		for r_it: String in qdef.get("reward_items", {}):
-			if not world.art.textures.has(world.farm.item_icon(r_it)):
+			if not world.art.textures.has(Survival.item_icon(r_it)):
 				missing_tex.append("Q_REWARD:" + r_it)
 	for adef: Dictionary in Survival.ACHIEVEMENTS:
 		if not world.art.textures.has(str(adef.icon)):
 			missing_tex.append("ACH:" + str(adef.id) + "->" + str(adef.icon))
 	for dord: Dictionary in Survival.DAILY_ORDERS:
-		if not world.art.textures.has(world.farm.item_icon(str(dord.item))):
+		if not world.art.textures.has(Survival.item_icon(str(dord.item))):
 			missing_tex.append("ORD_ITEM:" + str(dord.item))
 		for ro_it: String in dord.get("reward", {}):
-			if not world.art.textures.has(world.farm.item_icon(ro_it)):
+			if not world.art.textures.has(Survival.item_icon(ro_it)):
 				missing_tex.append("ORD_REW:" + ro_it)
 	check(missing_tex.is_empty(), "Todos os ícones de itens, missões, conquistas e encomendas existem no atlas (%s)" % str(missing_tex))
 
@@ -1010,7 +1049,7 @@ func run() -> void:
 
 	# Cultivo real no roçado (plot0) com Mudas [2], Cuia [1] e colheita
 	full.act(1, "stream_water", 1)
-	full.act(1, "plot0", 2, 0)
+	full.act(1, "plot0", 2, 1)
 	full.act(1, "plot0", 1)
 	full.tick(70.0, [], false)
 	var harvest_crop_msg := full.act(1, "plot0", 0)
@@ -1061,11 +1100,11 @@ func run() -> void:
 	# Pesca real no pier até pegar Pirarucu ★ e peixes suficientes
 	var got_pirarucu := false
 	for _fish_try in range(18):
-		full.act(1, "pier", 3)
+		full.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT)
 		full.tick(2.2, [], false)
-		full.act(1, "pier", 3) # tenta fisgada ★
+		full.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT) # tenta fisgada ★
 		full.tick(3.0, [], false)
-		var caught_msg := full.act(1, "pier", 3)
+		var caught_msg := full.fish(1, "rod", Vector2.ZERO, Vector2.RIGHT)
 		if "Pirarucu" in caught_msg or full.inventory_total(1, "Pirarucu") >= 2:
 			got_pirarucu = true
 		if got_pirarucu and full.inventory_total(1, "Tambaqui") >= 4 and full.inventory_total(1, "Pirarucu") >= 2:
@@ -1241,3 +1280,103 @@ func prepare_chain(farm: RefCounted, recipe: Dictionary, producers: Dictionary, 
 			if not prepare_chain(farm, producers[item], producers, batch, ancestors + [recipe.id]): return false
 			if farm.inventory_total(1, item) <= before: return false
 	return batch.call(recipe)
+
+func check_fishing_and_cooking_in_world(world: Node) -> void:
+	var original_farm: RefCounted = world.farm
+	var original_pos: Vector2 = world.actors[1].position
+	var farm := Survival.new()
+	world.farm = farm
+	farm.unlock_tool(3)
+	var dry := Vector2(8028, 850)
+	var wading := Vector2(8080, 850)
+	world.actors[1].position = wading
+	check(not world.fish_from_shore(1, 3), "Vara exige os pés fora da água")
+	farm.state.crafted_utensils.append("fishing_net")
+	world.actors[1].position = dry
+	check(not world.fish_from_shore(1, 0), "Rede exige entrar na água rasa")
+	farm.ensure_peer(1).stamina = 1.0
+	check(not world.fish_from_shore(1, 3) and farm.state.jobs.is_empty(), "Sem vigor para lançar, a pesca não inicia")
+	farm.ensure_peer(1).stamina = 40.0
+	var cost := farm.stamina_cost(1, farm.fishing_cost("rod"))
+	check(world.fish_from_shore(1, 3), "Vara pode ser lançada na margem da várzea")
+	var job: Dictionary = farm.state.jobs.shore_1
+	check(world.land.in_water(Vector2(job.cast_x, job.cast_y)) and is_equal_approx(float(farm.ensure_peer(1).stamina), 40.0 - cost), "A boia alcança água e o vigor é cobrado ao lançar")
+	farm.state.time = float(job.ready) - float(job.duration) * 0.4
+	check(world.fish_from_shore(1, 3) and job.tended, "A fisgada no momento certo marca a captura especial")
+	farm.state.time = job.ready
+	check(world.fish_from_shore(1, 3) and farm.state.special_crafted and int(farm.state.fish_xp) == 3, "Recolher captura especial conta para maestria e XP")
+	check(world.fish_from_shore(1, 3), "Novo lançamento após recolher a captura")
+	world.actors[1].position = wading
+	world.update_fishing_pose(1, world.actors[1])
+	check(not farm.state.jobs.has("shore_1"), "Entrar na água abandona a linha da vara")
+	var previous_catch := farm.inventory_count(1)
+	check(world.fish_from_shore(1, 0), "Rede pode ser lançada dentro da água rasa")
+	farm.state.time = farm.state.jobs.shore_1.ready
+	check(world.fish_from_shore(1, 0) and farm.inventory_count(1) == previous_catch + 2, "Rede recolhe dois peixes por lance")
+	world.actors[1].position = world.land.anchors.pier
+	check(world.perform(1, "pier", 3) and farm.state.jobs.has("shore_1"), "Trapiche usa o mesmo lançamento individual que a margem")
+	check(Save.write(farm, 2) and Save.recover(Survival.new().state, 2).jobs.is_empty() and farm.state.jobs.has("shore_1"), "Salvar preserva o lançamento em sessão e descarta a linha ao recarregar")
+	Save.erase_save(2)
+	farm.add_item(1, "Lenha", false, false, 2)
+	var fire := farm.place_campfire(1, Vector2(650, 440))
+	farm.act(1, fire.key)
+	farm.add_item(1, "Banana-da-terra")
+	world.land.refresh(farm)
+	check(not world.perform_station_recipe(1, fire.key, "banana_assada") and farm.inventory_count(1, "Banana-da-terra") == 1, "Cozinhar de longe preserva os ingredientes")
+	world.actors[1].position = world.land.anchors[fire.key] + Vector2(0, 20)
+	check(world.perform_station_recipe(1, fire.key, "banana_assada"), "Junto à fogueira o preparo físico começa")
+	world.farm = original_farm
+	world.actors[1].position = original_pos
+	world.land.refresh(world.farm)
+
+func check_boar_loop(world: Node) -> void:
+	var wildlife_script := preload("res://systems/wildlife.gd")
+	var trial := wildlife_script.new()
+	var display := Node2D.new()
+	trial.build(display, world.art)
+	var farm := Survival.new()
+	var indoor := Callable(world.land, "inside_building")
+	var herd := trial.entities.filter(func(ent: Dictionary) -> bool: return ent.anim == "javali")
+	trial.entities.assign(herd)
+	var boar: Dictionary = trial.entities[0]
+	var home: Vector2 = boar.home
+	var exits := 0
+	var returns := 0
+	var outside := false
+	var fastest_step := 0.0
+	for frame in range(900):
+		var before: Vector2 = boar.pos
+		trial.tick(0.04, farm, {}, {}, indoor)
+		fastest_step = maxf(fastest_step, before.distance_to(boar.pos))
+		var radius := home.distance_to(boar.pos)
+		if radius > 115.0 and not outside:
+			outside = true
+			exits += 1
+		elif radius < 16.0 and outside:
+			outside = false
+			returns += 1
+	check(exits >= 2 and returns >= 2 and fastest_step < 2.0, "Javali percorre circuitos completos e retorna à lama sem saltos")
+	var observer := Node2D.new()
+	observer.position = boar.pos
+	trial.tick(0.04, farm, {1: observer}, {}, indoor)
+	var escape: Vector2 = boar.flee_to
+	observer.position = escape
+	for frame in range(90):
+		trial.tick(0.04, farm, {1: observer}, {}, indoor)
+	check(boar.get("flee_to") == escape and Vector2(boar.pos).distance_to(escape) < 10.0 and Vector2(boar.vel).length() < 6.0, "Javali mantém o destino de fuga e espera parado com o jogador por perto")
+	var returned := false
+	for frame in range(700):
+		trial.tick(0.04, farm, {}, {}, indoor)
+		returned = returned or (not boar.has("flee_to") and float(boar.mud_wait) > 0.0 and home.distance_to(boar.pos) < 16.0)
+	check(returned, "Após a fuga, javali retoma o trajeto e volta ao barreiro")
+	var row := [boar.pos, Vector2.RIGHT * 37.0, 0.0, false, 100.0]
+	trial.apply_net([row], farm.state.time)
+	var before: Vector2 = boar.pos
+	var phase: float = boar.anim_phase
+	row[0] = before + Vector2(24, 0)
+	row[4] = 10.0
+	trial.apply_net([row], farm.state.time)
+	trial.advance_remote(0.04)
+	check(before.distance_to(boar.pos) < 24.0 and float(boar.anim_phase) >= phase, "Snapshot remoto suaviza o deslocamento e preserva a fase da animação")
+	observer.free()
+	display.free()

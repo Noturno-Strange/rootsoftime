@@ -27,11 +27,14 @@ const TOOL_CRAFT_STEPS := [
 
 const BUILD_COSTS := {}
 
+# O índice 0 continua reservado para a última colheita de canteiros de saves antigos.
+const FIRST_PLANTABLE_CROP := 1
 const CROPS := ["Mandioca", "Jambu", "Pimenta-de-cheiro", "Cará"]
 const GROW := [64, 48, 52, 58]
 const CROP_SEASONS := [[0, 1], [0, 1], [1], [0, 1]]
 const PLOTS_TOTAL := 8
 
+const FISHING_REACH := 60.0
 const FISH_SPECIES := ["Piranha", "Tucunaré", "Tambaqui", "Pirarucu"]
 
 const GROVES := {
@@ -176,7 +179,8 @@ const GATHER_SPOTS := {
 	"crop_temperos_1": {"drops": [["Alho", 2], ["Cebola", 2], ["Coentro", 1]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Canteiro de temperos"},
 	"crop_temperos_2": {"drops": [["Açafrão-da-terra", 2], ["Alho", 1], ["Cebola", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Açafrão e raízes"},
 	"crop_especiarias": {"drops": [["Canela", 2], ["Cravo", 2]], "bonus_utensil": "", "cd": 22.0, "label": "Canela e cravo"},
-	"crop_mandioca": {"drops": [["Mandioca", 2]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Roçado de mandioca"},
+	"crop_mandioca": {"drops": [["Mandioca", 2]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Mandioca da várzea"},
+	"mandioca_clareira": {"drops": [["Mandioca", 2]], "cd": 22.0, "label": "Mandioca da clareira"},
 	"crop_pimenta": {"drops": [["Pimenta-de-cheiro", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Pimenteira-de-cheiro"},
 	"pedra_clareira": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Afloramento de pedra"},
 	"pedra_abrigo": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Pedras junto ao abrigo"},
@@ -234,71 +238,6 @@ const NPC_NAMES := {
 	"elder": "Anciã Yara",
 	"hunter_npc": "Caçador Cauã",
 	"craftsman": "Artesão Iuri"
-}
-
-const ICON := {
-	"Mandioca": "food_01",
-	"Mandioca lavada": "food_08",
-	"Massa de mandioca": "food_09",
-	"Massa prensada": "food_10",
-	"Goma peneirada": "food_11",
-	"Farinha d'água": "food_12",
-	"Beiju de folha": "beiju",
-	"Macaxeira assada": "food_19",
-	"Jambu": "jambu_icon",
-	"Pimenta-de-cheiro": "pimenta_cheiro_icon",
-	"Cará": "roots",
-	"Copaíba": "copaiba_icon",
-	"Andiroba": "andiroba_icon",
-	"Capim-santo": "capim_santo_icon",
-	"Pariri": "pariri_icon",
-	"Açaí": "acai_bunch",
-	"Polpa de açaí": "acai_bowl",
-	"Tigela de açaí": "acai_bowl",
-	"Cupuaçu": "cupuacu_fruit",
-	"Polpa de cupuaçu": "food_16",
-	"Creme de cupuaçu": "food_29",
-	"Castanha-do-pará": "castanha_pod",
-	"Castanha torrada": "food_03",
-	"Guaraná": "guarana_fruit",
-	"Pó de guaraná": "food_07",
-	"Elixir de guaraná": "terra_dish_6",
-	"Tucupi fervido": "lime_drink",
-	"Base de tacacá": "pequi_rice",
-	"Tacacá": "tacaca_bowl",
-	"Peixe temperado": "fish_stew",
-	"Caldeirada de tambaqui": "caldeirada_bowl",
-	"Piranha": "lambari",
-	"Tucunaré": "tilapia",
-	"Tambaqui": "traira",
-	"Pirarucu": "pintado",
-	"Peixe moqueado": "moquem_fish",
-	"Pirarucu na brasa": "roasted_fish",
-	"Carne de caça": "food_14",
-	"Caça moqueada": "food_28",
-	"Carne moqueada": "moquem_fish",
-	"Mandioca assada": "food_19",
-	"Mel": "food_16",
-	"Lenha": "firewood",
-	"Resina de breu": "breu_resin",
-	"Argila": "clay_lump",
-	"Pedra": "mossy_boulder_1",
-	"Cipó": "vine_icon",
-	"Palha de milho": "corn_husk_icon",
-	"Barbante vegetal": "vine_icon",
-	"Leite": "milk",
-	"Ovos": "eggs",
-	"Sal": "salt_rock",
-	"Banana-da-terra": "banana_bunch",
-	"Banana assada": "banana_roasted",
-	"Material de abrigo": "shelter_bundle",
-	"Adubo": "soil",
-	"Mistura desandada": "ruined_dish",
-	"Ervas de cura": "herb_camomila_icon",
-	"Chá antiveneno": "tonic",
-	"Bálsamo de copaíba": "antidote_pot",
-	"Infusão calmante": "tonic",
-	"Antídoto da floresta": "antidote_pot"
 }
 
 const COMPENDIUM := {
@@ -488,7 +427,9 @@ const ACHIEVEMENTS := [
 
 const COMPOST_TIME := 8.0
 var recipes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/recipes.json"))
-var culinary: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/culinary.json"))
+static var culinary_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/culinary.json"))
+static var item_icons: Dictionary = culinary_data["item_icons"]
+var culinary: Dictionary = culinary_data
 var state: Dictionary
 var hands: Dictionary = {}
 var participants := 1
@@ -584,7 +525,7 @@ func _init() -> void:
 	for i in range(PLOTS_TOTAL):
 		state.plots.append({
 			"stage": 0,
-			"crop": i % CROPS.size(),
+			"crop": FIRST_PLANTABLE_CROP + i % (CROPS.size() - FIRST_PLANTABLE_CROP),
 			"ready": 0.0
 		})
 
@@ -600,11 +541,8 @@ func ensure_peer(id: int) -> Dictionary:
 		vitals_map[id]["thirst"] = 85.0
 	return vitals_map[id]
 
-func item_icon(item_name: String) -> String:
-	var cicons: Dictionary = culinary.get("item_icons", {})
-	if cicons.has(item_name):
-		return str(cicons[item_name])
-	return str(ICON.get(item_name, "roots"))
+static func item_icon(item_name: String, fallback: String = "roots") -> String:
+	return str(item_icons.get(item_name, fallback))
 
 func ensure_inventory(id: int) -> Array:
 	var invs: Dictionary = state.get("inventories", {})
@@ -1653,12 +1591,18 @@ func drink_from_gourd(id: int) -> String:
 	v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 42.0)
 	return "Você bebeu água fresca da cuia · vigor renovado! (%d/%d)" % [int(state.water), water_capacity()]
 
-func spend_stamina(id: int, cost: float) -> void:
-	var v := ensure_peer(id)
+func stamina_cost(id: int, cost: float) -> float:
 	var mult := 0.70 if str(active_buff(id).get("kind", "")) == "vigor" else 1.0
 	if daily_event_id() == "serene_breeze":
 		mult *= 0.80
-	v.stamina = maxf(0.0, float(v.stamina) - cost * mult)
+	return cost * mult
+
+func spend_stamina(id: int, cost: float) -> void:
+	var v := ensure_peer(id)
+	v.stamina = maxf(0.0, float(v.stamina) - stamina_cost(id, cost))
+
+static func is_plantable_crop(crop_idx: int) -> bool:
+	return crop_idx >= FIRST_PLANTABLE_CROP and crop_idx < CROPS.size()
 
 func crop_season_ok(crop_idx: int, at_time: float = -1.0) -> bool:
 	var t: float = state.time if at_time < 0.0 else at_time
@@ -1787,6 +1731,7 @@ func _pop_special_storage(item_name: String) -> bool:
 	return true
 
 func release(id: int) -> void:
+	state.jobs.erase(fishing_job_key(id))
 	var inv := ensure_inventory(id)
 	var dumped := false
 	for sl: Dictionary in inv:
@@ -1840,6 +1785,58 @@ func _pick_fish(special: bool) -> String:
 	if roll >= 3:
 		return "Tucunaré"
 	return "Piranha"
+
+func fishing_job_key(id: int) -> String:
+	return "shore_%d" % id
+
+func fishing_cost(method: String) -> float:
+	return 10.0 if method == "net" else 6.0
+
+func can_cast(id: int, method: String) -> bool:
+	return float(ensure_peer(id).stamina) >= stamina_cost(id, fishing_cost(method))
+
+func can_use_fishing_gear(id: int, method: String) -> bool:
+	if method == "rod": return has_tool(3)
+	return method == "net" and has_utensil("fishing_net") and hands.get(id, "") == ""
+
+func fishing_prompt(id: int, method: String) -> String:
+	var key := fishing_job_key(id)
+	var job: Dictionary = state.jobs.get(key, {})
+	if job.get("method") == method:
+		if state.time >= job.ready: return "Recolher a pesca"
+		if method == "rod" and can_tend(key): return "Fisgar! ★"
+		return "Aguardando o peixe…"
+	if not can_cast(id, method): return "Recupere vigor para pescar"
+	return "Lançar a rede" if method == "net" else "Lançar a linha"
+
+func fish(id: int, method: String, origin: Vector2, cast: Vector2) -> String:
+	if not can_use_fishing_gear(id, method): return ""
+	var key := fishing_job_key(id)
+	var job: Dictionary = state.jobs.get(key, {})
+	if job.get("method") != method or origin.distance_to(Vector2(job.x, job.y)) > FISHING_REACH:
+		if not can_cast(id, method): return ""
+		var cheia := 0.80 if Weather.season_index(state.time) == 0 else 1.0
+		var school := 0.75 if daily_event_id() == "fish_school" else 1.0
+		var duration := maxf(1.5, ((5.0 if method == "net" else 4.0) - 0.55 * (fish_level() - 1)) * cheia * school)
+		spend_stamina(id, fishing_cost(method))
+		state.jobs[key] = {"method": method, "x": origin.x, "y": origin.y, "cast_x": cast.x, "cast_y": cast.y, "ready": state.time + duration, "duration": duration, "product": _pick_fish(false), "tended": false}
+		return "Rede lançada na água rasa." if method == "net" else "Linha lançada da margem."
+	if state.time < float(job.ready):
+		if method != "rod" or not can_tend(key): return ""
+		job.tended = true
+		job.ready = maxf(state.time + 0.4, float(job.ready) - 1.2)
+		job.product = _pick_fish(true)
+		return "Fisgada firme! Prepare-se para recolher ★"
+	var caught := str(job.product)
+	var special := bool(job.tended) or caught == "Pirarucu"
+	var quantity := 2 if method == "net" else 1
+	if special: state.special_crafted = true
+	add_item(id, caught, special, false, quantity)
+	discover(caught)
+	state.jobs.erase(key)
+	state.fish_xp += (3 if special else 1) + (1 if is_rested() else 0)
+	evaluate_progression(id)
+	return "Pescou %d× %s%s." % [quantity, caught, " ★" if special else ""]
 
 func blend_key(first: String, second: String) -> String:
 	var ingredients := [first, second]
@@ -2371,41 +2368,12 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		spend_stamina(id, 4.0)
 		return "%s: colheu %s." % [str(gspec.get("label", target)), ", ".join(gained)]
 
-	# Lake / Pier: pegar ou beber água com Cuia [2], ou pescar com Vara [4]
 	if target == "pier":
-		if tool == 1 and has_tool(1):
-			if int(state.water) < water_capacity():
-				state.water = water_capacity()
-				return "Cuia abastecida nas águas limpas do lago."
-			return drink_stream_water(id, false)
-		if not has_tool(3) or tool != 3: return ""
-		if state.jobs.has("pier"):
-			var job: Dictionary = state.jobs["pier"]
-			if state.time < float(job.ready):
-				if can_tend("pier"):
-					job.tended = true
-					job.ready = maxf(state.time + 0.4, float(job.ready) - 1.2)
-					job.product = _pick_fish(true)
-					return "Fisgada forte no igarapé! Puxe agora ★"
-				return ""
-			var caught := str(job.product)
-			var is_sp := bool(job.get("tended", false)) or caught == "Pirarucu"
-			if not has_space_for(id, caught, is_sp): return ""
-			if is_sp:
-				state["special_crafted"] = true
-			add_item(id, caught, is_sp, true)
-			discover(caught)
-			state.jobs.erase("pier")
-			state.fish_xp = int(state.get("fish_xp", 0)) + (3 if is_sp else 1) + (1 if is_rested() else 0)
-			spend_stamina(id, 6.0)
-			evaluate_progression(id)
-			return ("Captura amazônica ★: %s!" if is_sp else "Pescou %s no igarapé!") % caught
-		if not has_space_for(id, "Piranha"): return ""
-		var cheia_fast := 0.80 if Weather.season_index(state.time) == 0 else 1.0
-		var ev_fast := 0.75 if daily_event_id() == "fish_school" else 1.0
-		var dur := maxf(1.5, (4.0 - 0.55 * float(fish_level() - 1)) * cheia_fast * ev_fast)
-		state.jobs["pier"] = {"product": _pick_fish(false), "ready": state.time + dur, "duration": dur, "tended": false}
-		return "Linha lançada no igarapé..."
+		if tool != 1 or not has_tool(1): return ""
+		if int(state.water) < water_capacity():
+			state.water = water_capacity()
+			return "Cuia abastecida nas águas limpas do lago."
+		return drink_stream_water(id, false)
 
 	# Biodiversity groves (Açaí, Castanha, Cupuaçu, Guaraná)
 	var grove_root := target.get_slice("/", 0)
@@ -2466,7 +2434,9 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		match int(p.stage):
 			0, 1:
 				if not has_tool(2) or tool != 2: return ""
-				var chosen := seed_type if seed_type >= 0 and seed_type < CROPS.size() else int(p.crop)
+				if seed_type >= 0 and not is_plantable_crop(seed_type):
+					return ""
+				var chosen := seed_type if seed_type >= 0 else maxi(FIRST_PLANTABLE_CROP, int(p.crop))
 				if not crop_season_ok(chosen):
 					p.stage = 0
 					p.erase("fertilized")
@@ -2565,7 +2535,6 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 	return ""
 
 func required_tool(target: String) -> int:
-	if target == "pier": return 3
 	if not target.begins_with("plot"): return -1
 	var index := target.trim_prefix("plot").to_int()
 	if index < 0 or index >= state.plots.size(): return -1
@@ -2635,13 +2604,7 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		var rem_h: float = float(state.herbs.get(target, 0.0)) - state.time
 		if rem_h > 0.0: return "Erva brotando na mata · %d s" % ceili(rem_h)
 	if target == "pier":
-		if _tool == 1 and has_tool(1):
-			return ""
-		if not has_tool(3): return "Construa primeiro a Vara de pesca no tronco junto à casa"
-		if state.jobs.has("pier"):
-			var pjob: Dictionary = state.jobs["pier"]
-			if state.time < float(pjob.ready) and not can_tend("pier"): return "Aguardando peixe no igarapé..."
-			return ""
+		if _tool != 1 or not has_tool(1): return "Equipe a cuia para beber ou a vara para pescar"
 	if target == "table":
 		var feast: Dictionary = state.get("table_feast", {})
 		if int(feast.get("servings", 0)) > 0:
@@ -2742,10 +2705,7 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 			if int(state.water) < water_capacity():
 				return "Encher cuia no lago · %d/%d" % [int(state.water), water_capacity()]
 			return "Beber água fresca do lago"
-		if state.jobs.has("pier"):
-			if can_tend("pier"): return "Puxar fisgada agora! ★"
-			return "Recolher peixe pescado"
-		return "Pescar no igarapé · Nv. %d" % fish_level()
+		return "Trapiche do igarapé"
 	var grove_root := target.get_slice("/", 0)
 	if GROVES.has(grove_root):
 		return "Colher %s" % GROVES[grove_root]
@@ -2757,7 +2717,11 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		var idx := target.trim_prefix("plot").to_int()
 		var p: Dictionary = state.plots[idx]
 		if hand == "Adubo" and (p.stage == 2 or p.stage == 3): return "Aplicar adubo orgânico"
-		var chosen_crop: String = CROPS[seed_type] if (int(p.stage) <= 1 and seed_type >= 0 and seed_type < CROPS.size()) else CROPS[int(p.crop)]
+		var crop_index := int(p.crop)
+		if int(p.stage) <= 1:
+			if seed_type == 0: return "Colha a mandioca na clareira ou na várzea"
+			crop_index = seed_type if is_plantable_crop(seed_type) else maxi(FIRST_PLANTABLE_CROP, crop_index)
+		var chosen_crop: String = CROPS[crop_index]
 		return ["Plantar muda (%s)" % chosen_crop, "Plantar muda (%s)" % chosen_crop, "Regar muda", "Crescendo", "Colher " + chosen_crop.to_lower()][int(p.stage)]
 	match target:
 		"table":

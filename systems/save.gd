@@ -104,6 +104,7 @@ static func recover(defaults: Dictionary, slot: int = -1) -> Dictionary:
 							var dv: Variant = defaults[dk]
 							data[dk] = dv.duplicate(true) if (dv is Dictionary or dv is Array) else dv
 					data["version"] = 16
+					clear_fishing_jobs(data.jobs)
 					var pm: Dictionary = data.get("placed_stations", {})
 					for lk: String in pm.keys():
 						if lk.begins_with("engenho_"):
@@ -142,11 +143,17 @@ static func slot_summary(slot: int, defaults: Dictionary) -> Dictionary:
 					}
 	return {"exists": false, "slot": slot}
 
+static func clear_fishing_jobs(jobs: Dictionary) -> void:
+	jobs.erase("pier")
+	for key: String in jobs.keys():
+		if key.begins_with("shore_"): jobs.erase(key)
+
 static func write(survival: RefCounted, slot: int = -1) -> bool:
 	var s := active_slot if slot < 0 else clampi(slot, 0, SLOT_COUNT - 1)
 	var path := slot_path(s)
 	var base := "floresta_slot%d.save" % (s + 1)
 	var saved: Dictionary = survival.state.duplicate(true)
+	clear_fishing_jobs(saved.jobs)
 	for peer: Variant in saved.vitals.keys():
 		if int(peer) != 1:
 			saved.vitals.erase(peer)

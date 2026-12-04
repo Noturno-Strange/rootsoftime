@@ -183,7 +183,7 @@ var inv_btn_drop: Button
 var inv_focused_slot := 0
 var inv_moving_from := -1
 var tool_id := 0
-var seed_id := 0
+var seed_id := Survival.FIRST_PLANTABLE_CROP
 var avatar := 0
 
 var dialogue: PanelContainer
@@ -1491,7 +1491,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var is_sp := bool(s.get("special_hands", {}).get(me, false))
 	var stack_cnt: int = int(survival.active_stack_count(me))
 	if item != "" and tool_id == 0:
-		carry_icon.texture = art.textures.get(survival.item_icon(item))
+		carry_icon.texture = art.textures.get(Survival.item_icon(item))
 		carry_icon.modulate = Color.WHITE
 		var cnt_txt := (" ×%d" % stack_cnt) if stack_cnt > 1 else ""
 		var eat_tag := "  [R comer]" if (Survival.MEAL_VALUES.has(item) or Survival.RAW_FOODS.has(item) or Survival.REMEDIES.has(item)) else ""
@@ -1537,7 +1537,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			var nm := str(ue.get("item", ""))
 			var cnt := int(survival.inventory_count(me, nm)) if nm != "" else 0
 			if cnt > 0 and nm != "":
-				hico.texture = art.textures.get(survival.item_icon(nm))
+				hico.texture = art.textures.get(Survival.item_icon(nm))
 				hico.modulate = Color.WHITE
 				hico.visible = true
 				hcnt.text = str(cnt)
@@ -1851,7 +1851,8 @@ func equip_tool(index: int) -> void:
 	tool_id = posmod(index, TOOL_NAMES.size())
 
 func cycle_seed(direction: int) -> void:
-	seed_id = posmod(seed_id + direction, Survival.CROPS.size())
+	var first := Survival.FIRST_PLANTABLE_CROP
+	seed_id = first + posmod(seed_id - first + direction, Survival.CROPS.size() - first)
 
 func build_wheel_feedback() -> void:
 	base.add_child(wheel_panel)
@@ -2000,7 +2001,7 @@ func build_seed_page(binding: StyleBoxTexture) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	book_leaf(spread).add_child(left)
 	label(left, "Roçado Amazônico", 32, Color("#54311c"), true)
-	label(left, "Escolha qual muda nativa plantar no roçado ao lado do abrigo. Regue com a cuia d'água do igarapé ou aguarde a chuva da Cheia.", 16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label(left, "Escolha uma muda para o roçado. Regue com a cuia ou aguarde a chuva da Cheia. A mandioca é colhida onde já cresce na clareira e na várzea.", 16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button(left, "Voltar à floresta   [Esc]", close_seeds)
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 10)
@@ -2020,7 +2021,7 @@ func open_seeds(survival: RefCounted, plot_key: String) -> void:
 	for child in seed_grid.get_children():
 		seed_grid.remove_child(child)
 		child.queue_free()
-	for i in range(Survival.CROPS.size()):
+	for i in range(Survival.FIRST_PLANTABLE_CROP, Survival.CROPS.size()):
 		var crop_name: String = Survival.CROPS[i]
 		var season_ok: bool = survival.crop_season_ok(i)
 		var tag := "%s  ·  %d s%s" % [crop_name, int(Survival.GROW[i]), "" if season_ok else " (apenas na Vazante)"]
@@ -2033,7 +2034,7 @@ func open_seeds(survival: RefCounted, plot_key: String) -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.expand_icon = true
-		card.icon = art.textures.get(Survival.ICON.get(crop_name, "roots"))
+		card.icon = art.textures.get(Survival.item_icon(crop_name, "roots"))
 		card.add_theme_constant_override("icon_max_width", 28)
 	style_notebook_node(seed_grid)
 	seed_page.show()
@@ -2108,7 +2109,7 @@ func refresh_storage(survival: RefCounted, me: int) -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.expand_icon = true
-		card.icon = art.textures.get(Survival.ICON.get(entry, "tacaca_bowl"))
+		card.icon = art.textures.get(Survival.item_icon(entry, "tacaca_bowl"))
 		card.add_theme_constant_override("icon_max_width", 26)
 		card.disabled = not survival.has_space_for(me, entry)
 	style_notebook_node(storage_grid)
@@ -2122,13 +2123,13 @@ func show_recipe(index: int) -> void:
 		dishes[i].visible = n < recipe_index.size()
 		if dishes[i].visible:
 			dishes[i].text = recipe_index[n]
-			dishes[i].icon = art.textures.get(Survival.ICON.get(recipe_index[n], "tacaca_bowl"))
+			dishes[i].icon = art.textures.get(Survival.item_icon(recipe_index[n], "tacaca_bowl"))
 			dishes[i].add_theme_color_override("font_color", Color("#8a391b") if n == current_recipe else INK)
 	page_text.text = "%d / %d" % [leaf + 1, ceili(recipe_index.size() / float(RECIPES_PER_PAGE))]
 	back_page.disabled = leaf == 0
 	next_page.disabled = (leaf + 1) * RECIPES_PER_PAGE >= recipe_index.size()
 	var product := recipe_index[current_recipe]
-	spread_art.texture = art.textures.get(Survival.ICON.get(product, "tacaca_bowl"))
+	spread_art.texture = art.textures.get(Survival.item_icon(product, "tacaca_bowl"))
 	spread_caption.text = product
 	recipe_note.text = "\n".join(recipe_steps(product))
 
@@ -2650,7 +2651,7 @@ func _ensure_inv_slot_widgets(count: int) -> void:
 					return {
 						"kind": "inv",
 						"slot": idx_copy,
-						"preview_tex": art.textures.get(_last_inv_survival.item_icon(nm))
+						"preview_tex": art.textures.get(Survival.item_icon(nm))
 					}
 			return null
 		slot_btn.drop_checker = func(data: Variant) -> bool:
@@ -2756,7 +2757,7 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 		var clbl := inv_slot_counts[i]
 		var slbl := inv_slot_stars[i]
 		if occupied:
-			ico.texture = art.textures.get(survival.item_icon(nm))
+			ico.texture = art.textures.get(Survival.item_icon(nm))
 			ico.visible = true
 			clbl.text = "×%d" % cnt
 			slbl.text = ("★%d" % Survival.star_count(sl) if Survival.star_count(sl) < cnt else "★") if sp else ""
@@ -2844,7 +2845,7 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 	var fsp := bool(fsl.get("special", false))
 	var dstats: Dictionary = survival.culinary_dish_stats(fnm) if occupied_name(fnm, fcnt) else {}
 	if fcnt > 0 and fnm != "":
-		inv_detail_art.texture = art.textures.get(survival.item_icon(fnm))
+		inv_detail_art.texture = art.textures.get(Survival.item_icon(fnm))
 		inv_detail_name.text = fnm + (" ★" if fsp else "") + "  (×%d)" % fcnt
 		inv_detail_cat.text = _item_category(fnm)
 		var desc := "Recurso ou preparo tradicional brasileiro."
@@ -3006,7 +3007,7 @@ func _refresh_station_panel() -> void:
 			_st_rec_id = str(r.id)
 			_staged_ings.clear()
 			_refresh_station_panel())
-		row.icon = art.textures.get(_st_surv.item_icon(str(r.out)))
+		row.icon = art.textures.get(Survival.item_icon(str(r.out)))
 		row.expand_icon = true
 		row.add_theme_constant_override("icon_max_width", 26)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -3022,7 +3023,7 @@ func _refresh_station_panel() -> void:
 	top_h.add_theme_constant_override("separation", 12)
 	_st_detail_box.add_child(top_h)
 	var rico := TextureRect.new()
-	rico.texture = art.textures.get(_st_surv.item_icon(str(selected_rec.out)))
+	rico.texture = art.textures.get(Survival.item_icon(str(selected_rec.out)))
 	rico.custom_minimum_size = Vector2(56, 56)
 	rico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -3096,7 +3097,7 @@ func _refresh_station_panel() -> void:
 		rline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(rline)
 		var i_tex := TextureRect.new()
-		i_tex.texture = art.textures.get(_st_surv.item_icon(ing_name))
+		i_tex.texture = art.textures.get(Survival.item_icon(ing_name))
 		i_tex.custom_minimum_size = Vector2(30, 30)
 		i_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		i_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

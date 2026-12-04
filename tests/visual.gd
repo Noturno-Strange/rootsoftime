@@ -67,6 +67,13 @@ func run() -> void:
 	await create_timer(0.35).timeout
 	await snap("vila")
 
+	survivor.position = world.land.anchors.mandioca_clareira + Vector2(-34, 18)
+	world.camera.reset_smoothing()
+	await create_timer(0.4).timeout
+	await snap("mandioca_clareira")
+	if not world.perform(1, "mandioca_clareira") or world.farm.inventory_count(1, "Mandioca") != 2:
+		fail("colher mandioca da clareira")
+
 	# 3. Interior da casa abandonada (apenas mesa antiga, Livro da Floresta e cama rústica)
 	survivor.position = world.land.anchors["forest_book"] + Vector2(0, 18)
 	world.camera.reset_smoothing()
@@ -195,7 +202,7 @@ func run() -> void:
 
 	# 8. Mochila da Floresta + Barra de Itens Usáveis visível + Utensílios + Carrossel
 	world.farm.state.inventories[1] = world.farm._empty_inventory()
-	for demo_item in ["Copaíba", "Pariri", "Andiroba", "Jambu", "Capim-santo", "Tigela de açaí", "Coco", "Dendê", "Camarão fresco", "Cipó", "Palha de milho", "Pedra"]:
+	for demo_item in ["Carne bovina", "Carne suína", "Carne de galinha", "Costela bovina", "Peixe moqueado", "Tigela de açaí", "Feijão", "Feijão-preto", "Feijão-verde", "Feijão-fradinho", "Camarão fresco", "Camarão seco"]:
 		world.farm.add_item(1, demo_item, false, false)
 	world.farm.assign_usable_slot(1, 0, 0)
 	world.farm.assign_usable_slot(1, 1, 5)
@@ -239,6 +246,16 @@ func run() -> void:
 	world.camera.reset_smoothing()
 	await create_timer(0.4).timeout
 	await snap("panela_interior")
+
+	survivor.position = world.land.anchors.guaranazal + Vector2(218, -35)
+	world.camera.reset_smoothing()
+	await create_timer(0.5).timeout
+	await snap("guaranazal_cupuacuzal")
+
+	survivor.position = world.land.anchors.crop_horta + Vector2(-95, 35)
+	world.camera.reset_smoothing()
+	await create_timer(0.5).timeout
+	await snap("cultivos_varzea")
 
 	print("Percurso gráfico amazônico: ", "FALHOU" if failed else "OK")
 	world.queue_free()

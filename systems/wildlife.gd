@@ -29,6 +29,13 @@ const SPAWNS := [
 	{"id": "javali_3", "species": "Javali", "anim": "javali", "height": 37.0, "home": Vector2(7020, 1428), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"}
 ]
 
+# Trechos pelo pasto e borda da mata, terminando no ponto de lama de cada animal.
+const BOAR_ROUTE := [
+	Vector2(12, -75), Vector2(84, -106), Vector2(156, -65),
+	Vector2(151, 29), Vector2(80, 85), Vector2(14, 63), Vector2.ZERO
+]
+const BOAR_QUIET_TIME := 1.4
+
 const OBSERVATION_SECONDS := 2.0
 const OBSERVATION_DISTANCE := 210.0
 const FLEE_DISTANCE := 135.0
@@ -85,6 +92,9 @@ func build(display: Node2D, art: RefCounted) -> void:
 		ent["alert"] = false
 		ent["anim_phase"] = 0.0
 		ent["frame_key"] = ""
+		if ent.anim == "javali":
+			ent["route_step"] = 0
+			ent["mud_wait"] = float(str(ent.id).get_slice("_", 1).to_int()) * 1.4
 		entities.append(ent)
 
 		var holder := Node2D.new()
@@ -174,6 +184,11 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 		if int(ent.hp_cur) <= 0:
 			ent.hp_cur = int(ent.hp)
 			ent.pos = ent.home
+			ent.vel = Vector2.ZERO
+			if ent.anim == "javali":
+				ent.route_step = 0
+				ent.mud_wait = 3.0
+				ent.erase("flee_to")
 		ent.cooldown = maxf(0.0, float(ent.cooldown) - dt)
 		ent["hit_flash"] = maxf(0.0, float(ent.get("hit_flash", 0.0)) - dt)
 
@@ -253,6 +268,8 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 				var patrol := home + Vector2(cos(phase), sin(phase * 0.8)) * (float(ent.radius) * 0.45)
 				if pos.distance_to(patrol) > 8.0:
 					target_vel = (patrol - pos).normalized() * float(ent.speed) * 0.42
+		elif ent.anim == "javali":
+			target_vel = boar_velocity(ent, nearest_pos, nearest_dist, FLEE_DISTANCE * detect_mult, dt)
 		else:
 			var spook_range := FLEE_DISTANCE * detect_mult
 			if nearest_peer != -1 and nearest_dist < spook_range:
@@ -265,8 +282,7 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 			else:
 				var pphase := now * 0.55 + float(id_str.hash() % 13)
 				var wander := home + Vector2(sin(pphase), cos(pphase * 0.9)) * (float(ent.radius) * 0.4)
-				var rooting: bool = ent.anim == "javali" and sin(pphase) > 0.55
-				if not rooting and pos.distance_to(wander) > 6.0:
+				if pos.distance_to(wander) > 6.0:
 					target_vel = (wander - pos).normalized() * float(ent.speed) * 0.35
 
 		ent.vel = target_vel
@@ -280,6 +296,40 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 	tick_ambient(dt, now)
 	sync_visuals(now)
 	return events
+
+func boar_velocity(ent: Dictionary, observer: Vector2, distance: float, spook_range: float, dt: float) -> Vector2:
+	var pos: Vector2 = ent.pos
+	var home: Vector2 = ent.home
+	var velocity: Vector2 = ent.vel
+	if distance < spook_range and not ent.has("flee_to"):
+		var away := observer.direction_to(pos)
+		if away == Vector2.ZERO: away = Vector2.RIGHT
+		var escape := pos + away * 116.0
+		ent.flee_to = clamp_to_zone(home + (escape - home).limit_length(200.0), home)
+		ent.quiet_for = 0.0
+	if ent.has("flee_to"):
+		ent.quiet_for = float(ent.quiet_for) + dt if distance > spook_range + 25.0 else 0.0
+		if float(ent.quiet_for) < BOAR_QUIET_TIME:
+			return steer_boar(pos, velocity, ent.flee_to, float(ent.speed), dt)
+		ent.erase("flee_to")
+		ent.mud_wait = 0.0
+	if float(ent.mud_wait) > 0.0:
+		ent.mud_wait = maxf(0.0, float(ent.mud_wait) - dt)
+		return steer_boar(pos, velocity, home, 34.0, dt)
+	var step_idx := int(ent.route_step)
+	var waypoint := home + Vector2(BOAR_ROUTE[step_idx])
+	if pos.distance_to(waypoint) <= 10.0:
+		ent.route_step = (step_idx + 1) % BOAR_ROUTE.size()
+		if int(ent.route_step) == 0:
+			ent.mud_wait = 2.5 + float(str(ent.id).get_slice("_", 1).to_int()) * 0.6
+			return steer_boar(pos, velocity, home, 34.0, dt)
+		waypoint = home + Vector2(BOAR_ROUTE[int(ent.route_step)])
+	return steer_boar(pos, velocity, waypoint, 37.0, dt)
+
+func steer_boar(pos: Vector2, velocity: Vector2, goal: Vector2, speed: float, dt: float) -> Vector2:
+	var distance := pos.distance_to(goal)
+	var desired := pos.direction_to(goal) * minf(speed, maxf(0.0, distance - 4.0) * 4.0)
+	return velocity.move_toward(desired, 160.0 * dt)
 
 func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: RefCounted) -> Dictionary:
 	if not survival.has_tool(4):
@@ -357,13 +407,37 @@ func serialize_net() -> Array:
 func apply_net(snapshot: Array, now: float) -> void:
 	for i in range(mini(entities.size(), snapshot.size())):
 		var row: Array = snapshot[i]
-		entities[i].pos = row[0]
-		entities[i].vel = row[1]
-		entities[i].respawn_at = row[2]
-		entities[i].alert = row[3]
-		if row.size() > 4:
-			entities[i].anim_phase = row[4]
-	sync_visuals(now)
+		var ent := entities[i]
+		var position: Vector2 = row[0]
+		var respawned := float(ent.respawn_at) > 0.0 and float(row[2]) <= now and float(ent.respawn_at) != float(row[2])
+		if ent.anim == "javali":
+			if not ent.has("net_pos") or Vector2(ent.pos).distance_to(position) > 150.0 or respawned:
+				ent.pos = position
+				ent.vel = row[1]
+				if row.size() > 4: ent.anim_phase = row[4]
+			ent.net_pos = position
+			ent.net_vel = row[1]
+			ent.net_prediction = 0.0
+		else:
+			ent.pos = position
+			ent.vel = row[1]
+			if row.size() > 4: ent.anim_phase = row[4]
+		ent.respawn_at = row[2]
+		ent.alert = row[3]
+
+func advance_remote(dt: float) -> void:
+	for ent: Dictionary in entities:
+		var vel: Vector2 = ent.vel
+		if ent.anim == "javali" and ent.has("net_pos"):
+			ent.net_prediction = minf(float(ent.net_prediction) + dt, 0.12)
+			var target: Vector2 = ent.net_pos + Vector2(ent.net_vel) * float(ent.net_prediction)
+			ent.pos = Vector2(ent.pos).lerp(target, 1.0 - exp(-16.0 * dt))
+			vel = vel.lerp(ent.net_vel, 1.0 - exp(-14.0 * dt))
+			ent.vel = vel
+		else:
+			ent.pos = clamp_to_zone(Vector2(ent.pos) + vel * dt, ent.home)
+		if vel.length() > 5.0:
+			ent.anim_phase = float(ent.anim_phase) + vel.length() * dt * 0.115
 
 func sync_visuals(now: float) -> void:
 	for ent: Dictionary in entities:
@@ -375,16 +449,25 @@ func sync_visuals(now: float) -> void:
 		holder.position = ent.pos
 		var spr := holder.get_node("Sprite") as Sprite2D
 		var vel: Vector2 = ent.vel
-		if absf(vel.x) > 3.0:
+		var boar: bool = ent.anim == "javali"
+		if absf(vel.x) > (9.0 if boar else 3.0):
 			spr.flip_h = vel.x < 0.0
 		var moving := vel.length() > 5.0
+		if boar:
+			moving = vel.length() > (6.0 if ent.get("walking", false) else 13.0)
+			ent.walking = moving
 		var seq: Array = ANIM_FRAMES[ent.anim]
 		var frame_idx := int(ent.anim_phase) % seq.size() if moving else 0
 		var desired_key: String = "javali_3" if ent.anim == "javali" and not moving else seq[frame_idx]
 		if ent.get("frame_key", "") != desired_key and art_ref != null:
-			art_ref.paint(spr, desired_key, float(ent.height))
+			var height := float(ent.height)
+			if boar:
+				var reference: Texture2D = art_ref.textures["javali_0"]
+				var frame: Texture2D = art_ref.textures[desired_key]
+				height *= float(frame.get_height()) / float(reference.get_height())
+			art_ref.paint(spr, desired_key, height)
 			ent["frame_key"] = desired_key
-		spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 1.2 if moving else 0.0
+		spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 1.2 if moving and not boar else 0.0
 		var base_tint := Color("#9e724d") if str(ent.species) == "Paca" else Color.WHITE
 		if float(ent.get("hit_flash", 0.0)) > 0.0:
 			spr.modulate = Color(1.5, 1.4, 1.15)

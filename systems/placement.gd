@@ -111,10 +111,6 @@ var beds: Array[Sprite2D] = []
 var plot_bases: Array[Node2D] = []
 var plot_obstacles: Array[CollisionShape2D] = []
 var worked_ground: Sprite2D
-var pier_line: Line2D
-var pier_bobber: Polygon2D
-var pier_ripple: Line2D
-var pier_bite_label: Label
 var table_feast_sprite: Sprite2D
 var table_feast_label: Label
 var book_glint: Polygon2D
@@ -166,7 +162,7 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	display.add_child(node)
 	var tex: Texture2D = art.textures[key]
 	var sprite_width := height * tex.get_width() / tex.get_height()
-	var is_tree := key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree", "coconut_palm", "dende_palm"]
+	var is_tree := key in ["acai_tree", "castanha_tree", "pequi_tree", "cupuacu_maduro", "banana", "mango", "acerola_tree", "coconut_palm", "dende_palm"]
 	var is_bush := key in ["tropical_bush_1", "tropical_bush_2", "heliconia_clump", "fallen_mossy_log", "mossy_boulder_1", "mossy_boulder_2", "sea_salt_rock"]
 	var is_fire := key in ["campfire_lit", "campfire_unlit"]
 	if is_tree:
@@ -187,7 +183,7 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	illustration.name = "Illustration"
 	if is_tree or is_bush:
 		illustration.modulate = Color(0.95, 0.98, 0.93)
-	if key in ["acai_tree", "castanha_tree", "pequi_tree", "banana", "mango", "acerola_tree", "tropical_bush_1", "tropical_bush_2", "heliconia_clump", "coconut_palm", "dende_palm"]:
+	if key in ["acai_tree", "castanha_tree", "pequi_tree", "cupuacu_maduro", "banana", "mango", "acerola_tree", "tropical_bush_1", "tropical_bush_2", "heliconia_clump", "coconut_palm", "dende_palm"]:
 		var wmat := ShaderMaterial.new()
 		wmat.shader = WIND_SHADER
 		wmat.set_shader_parameter("amplitude", 2.2 if is_tree else 1.3)
@@ -541,22 +537,22 @@ func _build_varzea_zone() -> void:
 	var vo := ZONE_RECTS["varzea"].position  # (6000, 0)
 	# Cultivos nativos e temperos distribuídos em clareiras orgânicas ao longo da trilha curva norte e margens do riacho
 	var flora_spots := [
-		["crop_milho_verde_1", "corn", vo + Vector2(520, 520), 96, 12, false],
-		["crop_milho_verde_2", "corn", vo + Vector2(615, 425), 104, 12, true],
-		["crop_milho_branco", "corn", vo + Vector2(820, 345), 92, 12, false],
+		["crop_milho_verde_1", "milho_verde_roca", vo + Vector2(520, 520), 96, 12, false],
+		["crop_milho_verde_2", "milho_verde_roca", vo + Vector2(615, 425), 104, 12, false],
+		["crop_milho_branco", "milho_branco_roca", vo + Vector2(820, 345), 92, 12, false],
 		["crop_cana_1", "sugarcane_real", vo + Vector2(1060, 330), 122, 12, false],
 		["crop_cana_2", "sugarcane_real", vo + Vector2(1185, 365), 128, 12, true],
 		["crop_arroz_1", "rice", vo + Vector2(1890, 610), 64, 10, false],
 		["crop_arroz_2", "rice", vo + Vector2(1915, 760), 68, 10, true],
 		["crop_feijao", "bean", vo + Vector2(735, 575), 62, 10, false],
-		["crop_feijao_variedades", "bean", vo + Vector2(965, 515), 66, 10, true],
-		["crop_abobora", "bean", vo + Vector2(1340, 385), 68, 12, false],
-		["crop_amendoim", "herb_camomila", vo + Vector2(1515, 435), 54, 10, false],
-		["crop_horta", "cassava", vo + Vector2(1690, 520), 68, 12, true],
-		["crop_temperos_1", "herb_cidreira", vo + Vector2(1745, 745), 56, 10, false],
-		["crop_temperos_2", "herb_alecrim", vo + Vector2(1820, 965), 58, 10, true],
-		["crop_especiarias", "herb_alecrim", vo + Vector2(1615, 625), 64, 10, false],
-		["crop_mandioca", "cassava", vo + Vector2(1465, 555), 72, 12, false],
+		["crop_feijao_variedades", "feijao_verde_roca", vo + Vector2(965, 515), 66, 10, false],
+		["crop_abobora", "abobora_roca", vo + Vector2(1340, 385), 68, 12, false],
+		["crop_amendoim", "amendoim_roca", vo + Vector2(1515, 435), 54, 10, false],
+		["crop_horta", "couve_tomate_roca", vo + Vector2(1690, 520), 68, 12, false],
+		["crop_temperos_1", "alho_cebola_coentro_roca", vo + Vector2(1745, 745), 56, 10, false],
+		["crop_temperos_2", "acafrao_roca", vo + Vector2(1820, 965), 58, 10, false],
+		["crop_especiarias", "especiarias_colhidas", vo + Vector2(1615, 625), 64, 10, false],
+		["crop_mandioca", "mandioca_roca", vo + Vector2(1465, 555), 72, 12, false],
 		["crop_pimenta", "coffee_bush", vo + Vector2(1625, 845), 62, 10, true]
 	]
 	for fs: Array in flora_spots:
@@ -746,6 +742,27 @@ func water_direction(pos: Vector2, wading: bool) -> Vector2:
 func fishing_bank(pos: Vector2, wading: bool) -> bool:
 	return water_direction(pos, wading) != Vector2.ZERO
 
+func fishing_cast(pos: Vector2, wading: bool) -> Vector2:
+	if wading:
+		var direction := water_direction(pos, true)
+		if direction == Vector2.ZERO: return Vector2.ZERO
+		for distance: float in [36.0, 24.0, 12.0]:
+			var spot := pos + direction * distance
+			if in_water(spot): return spot
+		return Vector2.ZERO
+
+	# Do trapiche, a linha precisa passar da ponta do deque.
+	var pier: Vector2 = anchors.get("pier", Vector2.INF)
+	if pos.distance_to(pier) <= 68.0 and not in_water(pos):
+		var pool := Vector2(2320, 1255)
+		if in_water(pool): return pool
+	if inside_building("home", pos) or in_water(pos): return Vector2.ZERO
+	for distance: float in [64.0, 48.0, 32.0, 16.0]:
+		for i in range(12):
+			var spot := pos + Vector2.RIGHT.rotated(i * TAU / 12.0) * distance
+			if in_water(spot): return spot
+	return Vector2.ZERO
+
 func in_water(pos: Vector2) -> bool:
 	if inside_building("home", pos) or PIER_DECK_RECT.has_point(pos):
 		return false
@@ -913,40 +930,13 @@ func _build_igarape() -> void:
 	place("tropical_bush_2", Vector2(2550, 1895), 112, 0)
 	scenery_reservations.append(Rect2(1875, 1080, 295, 165))
 
-	pier_line = Line2D.new()
-	pier_line.width = 1.6
-	pier_line.default_color = Color("#f2ede0", 0.90)
-	pier_line.visible = false
-	pier_node.add_child(pier_line)
-	pier_ripple = Line2D.new()
-	pier_ripple.width = 1.8
-	pier_ripple.default_color = Color("#e8f8ff", 0.75)
-	pier_ripple.visible = false
-	for r_i in range(25):
-		var a := TAU * r_i / 24.0
-		pier_ripple.add_point(Vector2(cos(a) * 14.0, sin(a) * 5.5))
-	pier_node.add_child(pier_ripple)
-	pier_bobber = Polygon2D.new()
-	pier_bobber.polygon = PackedVector2Array([Vector2(-4, -4), Vector2(4, -4), Vector2(4, 4), Vector2(-4, 4)])
-	pier_bobber.color = Color("#d8432e")
-	pier_bobber.visible = false
-	pier_node.add_child(pier_bobber)
-	pier_bite_label = Label.new()
-	pier_bite_label.text = "★ PUXE [E]!"
-	pier_bite_label.add_theme_font_size_override("font_size", 13)
-	pier_bite_label.add_theme_color_override("font_color", Color("#ffe270"))
-	pier_bite_label.add_theme_color_override("font_outline_color", Color("#1b130a"))
-	pier_bite_label.add_theme_constant_override("outline_size", 4)
-	pier_bite_label.visible = false
-	pier_node.add_child(pier_bite_label)
-
 func _build_biodiversity() -> void:
 	var bananal_spots := [Vector2(152, 940), Vector2(262, 955), Vector2(174, 1075), Vector2(288, 1110)]
 	for grove_cfg: Array in [
 		["acaizal", "acai_tree", Vector2(280, 1760), 188, 18],
 		["castanhal", "castanha_tree", Vector2(760, 1860), 220, 24],
-		["cupuacuzal", "pequi_tree", Vector2(2260, 1860), 178, 20],
-		["guaranazal", "coffee_bush", Vector2(1820, 1980), 92, 16],
+		["cupuacuzal", "cupuacu_maduro", Vector2(2260, 1860), 178, 20],
+		["guaranazal", "guarana_em_fruto", Vector2(1820, 1980), 92, 16],
 		["bananal", "banana", Vector2(152, 940), 148, 16]
 	]:
 		var g_name: String = grove_cfg[0]
@@ -957,7 +947,7 @@ func _build_biodiversity() -> void:
 			var h_val := float(grove_cfg[3]) * (0.95 + 0.07 * (i % 3))
 			var node := place(spr_k, foot, h_val, float(grove_cfg[4]))
 			var ill := node.get_node("Illustration") as Sprite2D
-			if ill and i % 2 == 1: ill.flip_h = true
+			if ill and i % 2 == 1 and g_name not in ["cupuacuzal", "guaranazal"]: ill.flip_h = true
 			var tex: Texture2D = art.textures[spr_k]
 			var sz := tex.get_size() * h_val / tex.get_height()
 			scenery_reservations.append(Rect2(foot - Vector2(sz.x * 0.42, sz.y * 0.90), Vector2(sz.x * 0.84, sz.y * 0.95)).grow(8))
@@ -1019,6 +1009,7 @@ func _build_biodiversity() -> void:
 	_add_gather_site("pedra_trilha", "mossy_boulder_1", Vector2(1265, 435), 56, 16)
 	_add_gather_site("pedra_igarape_1", "mossy_boulder_2", Vector2(2195, 1055), 56, 16)
 	_add_gather_site("pedra_igarape_2", "mossy_boulder_1", Vector2(1965, 1415), 52, 16)
+	_add_gather_site("mandioca_clareira", "mandioca_roca", Vector2(862, 560), 60, 12)
 	_add_gather_site("cipo_clareira", "castanha_tree", Vector2(980, 445), 232, 20)
 	_add_gather_site("cipo_igarape", "pequi_tree", Vector2(1825, 1215), 210, 18)
 
@@ -1171,43 +1162,14 @@ func nearest(pos: Vector2, cursor: bool = false) -> String:
 			target = key
 	return target
 
-func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.ZERO) -> void:
+func update_environment(survival: RefCounted) -> void:
 	var now: float = float(survival.state.time)
-	if pier_line and pier_bobber:
-		var fishing: bool = survival.state.jobs.has("pier")
-		pier_line.visible = fishing
-		pier_bobber.visible = fishing
-		if pier_ripple: pier_ripple.visible = false
-		if pier_bite_label: pier_bite_label.visible = false
-		if fishing:
-			var biting: bool = survival.can_tend("pier")
-			var bob_y := (sin(now * 24.0) * 4.5 + 3.0) if biting else (sin(now * 3.2) * 2.0)
-			var bob_pos := Vector2(104, -22 + bob_y)
-			pier_bobber.position = bob_pos
-			pier_bobber.color = Color("#ffde59") if biting else Color("#d8432e")
-			var line_start := Vector2(40, -90)
-			if rod_tip_world != Vector2.ZERO and visuals.has("pier"):
-				line_start = (visuals["pier"] as Node2D).to_local(rod_tip_world)
-			var mid_pt := line_start.lerp(bob_pos, 0.5) + Vector2(0, 12.0 + bob_y * 0.25)
-			pier_line.points = PackedVector2Array([line_start, mid_pt, bob_pos])
-			if pier_ripple:
-				pier_ripple.visible = biting
-				if biting:
-					var pulse := fmod(now * 2.4, 1.0)
-					pier_ripple.position = bob_pos + Vector2(0, 2)
-					pier_ripple.scale = Vector2.ONE * (0.55 + pulse * 1.15)
-					pier_ripple.modulate.a = 1.0 - pulse
-			if pier_bite_label:
-				pier_bite_label.visible = biting
-				if biting:
-					pier_bite_label.position = bob_pos + Vector2(-34, -28 + sin(now * 10.0) * 2.5)
-
 	if table_feast_sprite and table_feast_label:
 		var feast: Dictionary = survival.state.get("table_feast", {})
 		var f_cnt := int(feast.get("servings", 0))
 		if f_cnt > 0:
 			var f_item := str(feast.get("item", ""))
-			art.paint(table_feast_sprite, Survival.ICON.get(f_item, "tacaca_bowl"), 28.0)
+			art.paint(table_feast_sprite, Survival.item_icon(f_item, "tacaca_bowl"), 28.0)
 			table_feast_sprite.visible = true
 			table_feast_label.text = ("×%d ★" if bool(feast.get("special", false)) else "×%d") % f_cnt
 			table_feast_label.visible = true

@@ -3083,5 +3083,901 @@
   "javali_0": ["javalis", 4, 3, 248, 154],
   "javali_1": ["javalis", 260, 3, 248, 153],
   "javali_2": ["javalis", 516, 3, 248, 150],
-  "javali_3": ["javalis", 772, 3, 248, 160]
+  "javali_3": ["javalis", 772, 3, 248, 160],
+  "item_arroz_em_casca": [
+    "atlas_itens_amazonia",
+    8,
+    13,
+    128,
+    118
+  ],
+  "item_arroz_seco_em_casca": [
+    "atlas_itens_amazonia",
+    152,
+    20,
+    128,
+    104
+  ],
+  "item_arroz_beneficiado": [
+    "atlas_itens_amazonia",
+    296,
+    26,
+    128,
+    92
+  ],
+  "item_canjica_debulhada": [
+    "atlas_itens_amazonia",
+    440,
+    16,
+    128,
+    112
+  ],
+  "item_feijao": [
+    "atlas_itens_amazonia",
+    584,
+    22,
+    128,
+    100
+  ],
+  "item_feijao_preto": [
+    "atlas_itens_amazonia",
+    728,
+    23,
+    128,
+    97
+  ],
+  "item_feijao_verde": [
+    "atlas_itens_amazonia",
+    872,
+    19,
+    128,
+    105
+  ],
+  "item_feijao_fradinho": [
+    "atlas_itens_amazonia",
+    1016,
+    25,
+    128,
+    93
+  ],
+  "item_fuba": [
+    "atlas_itens_amazonia",
+    1160,
+    18,
+    128,
+    107
+  ],
+  "item_flocao_de_milho": [
+    "atlas_itens_amazonia",
+    1304,
+    10,
+    128,
+    124
+  ],
+  "item_polvilho": [
+    "atlas_itens_amazonia",
+    1448,
+    23,
+    128,
+    98
+  ],
+  "item_goma_de_mandioca": [
+    "atlas_itens_amazonia",
+    1592,
+    19,
+    128,
+    106
+  ],
+  "item_farinha_de_mandioca": [
+    "atlas_itens_amazonia",
+    8,
+    159,
+    128,
+    113
+  ],
+  "item_farinha_d_agua": [
+    "atlas_itens_amazonia",
+    152,
+    159,
+    128,
+    114
+  ],
+  "item_amendoim": [
+    "atlas_itens_amazonia",
+    296,
+    159,
+    128,
+    113
+  ],
+  "item_amendoim_torrado": [
+    "atlas_itens_amazonia",
+    440,
+    160,
+    128,
+    111
+  ],
+  "item_carne_de_galinha": [
+    "atlas_itens_amazonia",
+    584,
+    161,
+    128,
+    109
+  ],
+  "item_carne_suina": [
+    "atlas_itens_amazonia",
+    728,
+    163,
+    128,
+    105
+  ],
+  "item_carne_bovina": [
+    "atlas_itens_amazonia",
+    872,
+    164,
+    128,
+    103
+  ],
+  "item_costela_bovina": [
+    "atlas_itens_amazonia",
+    1016,
+    162,
+    128,
+    107
+  ],
+  "item_bacon_artesanal": [
+    "atlas_itens_amazonia",
+    1160,
+    165,
+    128,
+    101
+  ],
+  "item_linguica_artesanal": [
+    "atlas_itens_amazonia",
+    1304,
+    160,
+    128,
+    112
+  ],
+  "item_carne_seca": [
+    "atlas_itens_amazonia",
+    1448,
+    163,
+    128,
+    106
+  ],
+  "item_camarao_seco": [
+    "atlas_itens_amazonia",
+    1592,
+    162,
+    128,
+    108
+  ],
+  "item_piranha": [
+    "atlas_itens_amazonia",
+    8,
+    310,
+    128,
+    99
+  ],
+  "item_tucunare": [
+    "atlas_itens_amazonia",
+    152,
+    320,
+    128,
+    79
+  ],
+  "item_tambaqui": [
+    "atlas_itens_amazonia",
+    296,
+    312,
+    128,
+    96
+  ],
+  "item_pirarucu": [
+    "atlas_itens_amazonia",
+    440,
+    322,
+    128,
+    76
+  ],
+  "item_peixe_moqueado": [
+    "atlas_itens_amazonia",
+    584,
+    304,
+    128,
+    111
+  ],
+  "item_carne_moqueada": [
+    "atlas_itens_amazonia",
+    728,
+    307,
+    128,
+    106
+  ],
+  "item_caca_moqueada": [
+    "atlas_itens_amazonia",
+    873,
+    296,
+    126,
+    128
+  ],
+  "item_peixe_fresco": [
+    "atlas_itens_amazonia",
+    1016,
+    317,
+    128,
+    85
+  ],
+  "item_feijao_tropeiro": [
+    "atlas_itens_amazonia",
+    1160,
+    302,
+    128,
+    116
+  ],
+  "item_arroz_carreteiro": [
+    "atlas_itens_amazonia",
+    1304,
+    304,
+    128,
+    111
+  ],
+  "item_tutu_de_feijao": [
+    "atlas_itens_amazonia",
+    1448,
+    303,
+    128,
+    113
+  ],
+  "item_cuscuz_nordestino": [
+    "atlas_itens_amazonia",
+    1595,
+    296,
+    122,
+    128
+  ],
+  "item_doce_de_abobora": [
+    "atlas_itens_amazonia",
+    10,
+    440,
+    124,
+    128
+  ],
+  "item_creme_de_cupuacu": [
+    "atlas_itens_amazonia",
+    152,
+    443,
+    128,
+    121
+  ],
+  "item_curau_de_milho": [
+    "atlas_itens_amazonia",
+    296,
+    447,
+    128,
+    114
+  ],
+  "item_mandioca_assada": [
+    "atlas_itens_amazonia",
+    440,
+    442,
+    128,
+    123
+  ],
+  "item_pamonha": [
+    "atlas_itens_amazonia",
+    584,
+    441,
+    128,
+    125
+  ],
+  "item_milho_ralado": [
+    "atlas_itens_amazonia",
+    728,
+    453,
+    128,
+    102
+  ],
+  "item_pirarucu_na_brasa": [
+    "atlas_itens_amazonia",
+    872,
+    453,
+    128,
+    102
+  ],
+  "item_polpa_de_acai": [
+    "atlas_itens_amazonia",
+    1016,
+    446,
+    128,
+    115
+  ],
+  "item_polpa_de_cupuacu": [
+    "atlas_itens_amazonia",
+    1160,
+    449,
+    128,
+    109
+  ],
+  "item_coalhada": [
+    "atlas_itens_amazonia",
+    1304,
+    444,
+    128,
+    119
+  ],
+  "item_coalho_animal": [
+    "atlas_itens_amazonia",
+    1448,
+    440,
+    127,
+    128
+  ],
+  "item_nata": [
+    "atlas_itens_amazonia",
+    1592,
+    451,
+    128,
+    106
+  ],
+  "item_manteiga": [
+    "atlas_itens_amazonia",
+    8,
+    594,
+    128,
+    108
+  ],
+  "item_banha": [
+    "atlas_itens_amazonia",
+    156,
+    584,
+    120,
+    128
+  ],
+  "item_leite_de_coco": [
+    "atlas_itens_amazonia",
+    301,
+    584,
+    118,
+    128
+  ],
+  "item_acucar_mascavo": [
+    "atlas_itens_amazonia",
+    440,
+    585,
+    128,
+    126
+  ],
+  "item_rapadura": [
+    "atlas_itens_amazonia",
+    584,
+    585,
+    128,
+    125
+  ],
+  "item_coco_ralado": [
+    "atlas_itens_amazonia",
+    728,
+    593,
+    128,
+    110
+  ],
+  "item_mandioca_ralada": [
+    "atlas_itens_amazonia",
+    874,
+    584,
+    124,
+    128
+  ],
+  "item_massa_de_mandioca_prensada": [
+    "atlas_itens_amazonia",
+    1016,
+    588,
+    128,
+    119
+  ],
+  "item_puba_prensada": [
+    "atlas_itens_amazonia",
+    1160,
+    587,
+    128,
+    121
+  ],
+  "item_mandioca_pubada": [
+    "atlas_itens_amazonia",
+    1304,
+    586,
+    128,
+    123
+  ],
+  "item_massa_de_acaraje": [
+    "atlas_itens_amazonia",
+    1456,
+    584,
+    111,
+    128
+  ],
+  "item_fermento_natural": [
+    "atlas_itens_amazonia",
+    1594,
+    584,
+    123,
+    128
+  ],
+  "item_po_de_guarana": [
+    "atlas_itens_amazonia",
+    8,
+    734,
+    128,
+    115
+  ],
+  "item_abobora": [
+    "atlas_itens_amazonia",
+    154,
+    728,
+    124,
+    128
+  ],
+  "item_acafrao_da_terra": [
+    "atlas_itens_amazonia",
+    296,
+    734,
+    128,
+    115
+  ],
+  "item_acafrao_em_po": [
+    "atlas_itens_amazonia",
+    440,
+    744,
+    128,
+    96
+  ],
+  "item_canela": [
+    "atlas_itens_amazonia",
+    584,
+    737,
+    128,
+    109
+  ],
+  "item_cravo": [
+    "atlas_itens_amazonia",
+    728,
+    736,
+    128,
+    112
+  ],
+  "item_milho_branco": [
+    "atlas_itens_amazonia",
+    872,
+    728,
+    127,
+    128
+  ],
+  "item_milho_seco": [
+    "atlas_itens_amazonia",
+    1019,
+    728,
+    122,
+    128
+  ],
+  "item_barbante_vegetal": [
+    "atlas_itens_amazonia",
+    1160,
+    730,
+    128,
+    123
+  ],
+  "item_carne_de_caca": [
+    "atlas_itens_amazonia",
+    1304,
+    732,
+    128,
+    119
+  ],
+  "item_mandioca_lavada": [
+    "atlas_itens_amazonia",
+    1448,
+    737,
+    128,
+    109
+  ],
+  "item_temperos_pilados": [
+    "atlas_itens_amazonia",
+    1595,
+    728,
+    121,
+    128
+  ],
+  "item_queijo_coalho": [
+    "atlas_itens_amazonia",
+    9,
+    872,
+    126,
+    128
+  ],
+  "item_cocada": [
+    "atlas_itens_amazonia",
+    152,
+    876,
+    128,
+    119
+  ],
+  "item_pe_de_moleque": [
+    "atlas_itens_amazonia",
+    296,
+    875,
+    128,
+    122
+  ],
+  "item_acaraje": [
+    "atlas_itens_amazonia",
+    440,
+    876,
+    128,
+    119
+  ],
+  "item_galinhada": [
+    "atlas_itens_amazonia",
+    584,
+    879,
+    128,
+    114
+  ],
+  "item_caldo_de_cana": [
+    "atlas_itens_amazonia",
+    741,
+    872,
+    102,
+    128
+  ],
+  "item_azeite_de_dende": [
+    "atlas_itens_amazonia",
+    874,
+    872,
+    123,
+    128
+  ],
+  "item_mel": [
+    "atlas_itens_amazonia",
+    1025,
+    872,
+    109,
+    128
+  ],
+  "item_sumo_de_mandioca_decantado": [
+    "atlas_itens_amazonia",
+    1169,
+    872,
+    109,
+    128
+  ],
+  "item_tucupi_fervido": [
+    "atlas_itens_amazonia",
+    1304,
+    881,
+    128,
+    109
+  ],
+  "item_elixir_de_guarana": [
+    "atlas_itens_amazonia",
+    1448,
+    879,
+    128,
+    114
+  ],
+  "item_tacaca": [
+    "atlas_itens_amazonia",
+    1592,
+    883,
+    128,
+    106
+  ],
+  "item_caldeirada_de_tambaqui": [
+    "atlas_itens_amazonia",
+    8,
+    1030,
+    128,
+    100
+  ],
+  "item_peixe_temperado": [
+    "atlas_itens_amazonia",
+    152,
+    1022,
+    128,
+    115
+  ],
+  "item_infusao_calmante": [
+    "atlas_itens_amazonia",
+    296,
+    1028,
+    128,
+    104
+  ],
+  "item_balsamo_de_copaiba": [
+    "atlas_itens_amazonia",
+    440,
+    1025,
+    128,
+    110
+  ],
+  "item_ervas_de_cura": [
+    "atlas_itens_amazonia",
+    584,
+    1022,
+    128,
+    115
+  ],
+  "item_leite": [
+    "atlas_itens_amazonia",
+    728,
+    1018,
+    128,
+    123
+  ],
+  "item_goma_peneirada": [
+    "atlas_itens_amazonia",
+    872,
+    1023,
+    128,
+    114
+  ],
+  "item_massa_de_mandioca": [
+    "atlas_itens_amazonia",
+    1016,
+    1026,
+    128,
+    107
+  ],
+  "item_tapioca": [
+    "atlas_itens_amazonia",
+    1160,
+    1026,
+    128,
+    108
+  ],
+  "item_beiju_de_folha": [
+    "atlas_itens_amazonia",
+    1304,
+    1016,
+    128,
+    127
+  ],
+  "item_tigela_de_acai": [
+    "atlas_itens_amazonia",
+    1448,
+    1027,
+    128,
+    106
+  ],
+  "item_feijoada": [
+    "atlas_itens_amazonia",
+    1592,
+    1022,
+    128,
+    115
+  ],
+  "item_escondidinho_de_carne_seca": [
+    "atlas_itens_amazonia",
+    8,
+    1169,
+    128,
+    109
+  ],
+  "item_vaca_atolada": [
+    "atlas_itens_amazonia",
+    152,
+    1167,
+    128,
+    114
+  ],
+  "item_baiao_de_dois": [
+    "atlas_itens_amazonia",
+    296,
+    1166,
+    128,
+    115
+  ],
+  "item_moqueca_de_peixe": [
+    "atlas_itens_amazonia",
+    440,
+    1167,
+    128,
+    114
+  ],
+  "item_pao_de_queijo": [
+    "atlas_itens_amazonia",
+    584,
+    1164,
+    128,
+    119
+  ],
+  "item_bolo_de_fuba": [
+    "atlas_itens_amazonia",
+    733,
+    1160,
+    117,
+    128
+  ],
+  "item_castanha_torrada": [
+    "atlas_itens_amazonia",
+    872,
+    1167,
+    128,
+    113
+  ],
+  "item_castanha_do_para": [
+    "atlas_itens_amazonia",
+    1016,
+    1164,
+    128,
+    119
+  ],
+  "item_jambu": [
+    "atlas_itens_amazonia",
+    1160,
+    1164,
+    128,
+    120
+  ],
+  "item_canjica": [
+    "atlas_itens_amazonia",
+    1304,
+    1162,
+    128,
+    123
+  ],
+  "item_pimenta_de_cheiro": [
+    "atlas_itens_amazonia",
+    1448,
+    1161,
+    128,
+    125
+  ],
+  "item_mandioca": [
+    "atlas_itens_amazonia",
+    1592,
+    1166,
+    128,
+    115
+  ],
+  "item_camarao_fresco": [
+    "atlas_itens_amazonia",
+    8,
+    1304,
+    128,
+    128
+  ],
+  "item_base_de_tacaca": [
+    "atlas_itens_amazonia",
+    152,
+    1314,
+    128,
+    107
+  ],
+  "item_queijo": [
+    "atlas_itens_amazonia",
+    296,
+    1312,
+    128,
+    111
+  ],
+  "item_cana_de_acucar": [
+    "atlas_itens_amazonia",
+    440,
+    1314,
+    128,
+    108
+  ],
+  "item_sal": [
+    "atlas_itens_amazonia",
+    584,
+    1327,
+    128,
+    82
+  ],
+  "item_cha_antiveneno": [
+    "atlas_itens_amazonia",
+    748,
+    1304,
+    88,
+    128
+  ],
+  "item_milho_verde": [
+    "atlas_itens_amazonia",
+    872,
+    1314,
+    128,
+    108
+  ],
+  "cupuacu_maduro": [
+    "atlas_cultivos_amazonia",
+    14,
+    8,
+    276,
+    288
+  ],
+  "guarana_em_fruto": [
+    "atlas_cultivos_amazonia",
+    325,
+    8,
+    261,
+    288
+  ],
+  "milho_branco_roca": [
+    "atlas_cultivos_amazonia",
+    619,
+    8,
+    282,
+    288
+  ],
+  "couve_tomate_roca": [
+    "atlas_cultivos_amazonia",
+    920,
+    32,
+    288,
+    239
+  ],
+  "alho_cebola_coentro_roca": [
+    "atlas_cultivos_amazonia",
+    1224,
+    31,
+    288,
+    242
+  ],
+  "acafrao_roca": [
+    "atlas_cultivos_amazonia",
+    8,
+    336,
+    288,
+    239
+  ],
+  "especiarias_colhidas": [
+    "atlas_cultivos_amazonia",
+    312,
+    316,
+    288,
+    279
+  ],
+  "feijao_verde_roca": [
+    "atlas_cultivos_amazonia",
+    620,
+    312,
+    279,
+    288
+  ],
+  "amendoim_roca": [
+    "atlas_cultivos_amazonia",
+    920,
+    369,
+    288,
+    174
+  ],
+  "abobora_roca": [
+    "atlas_cultivos_amazonia",
+    1224,
+    347,
+    288,
+    217
+  ],
+  "pimenta_cheiro_roca": [
+    "atlas_cultivos_amazonia",
+    8,
+    647,
+    288,
+    226
+  ],
+  "milho_verde_roca": [
+    "atlas_cultivos_amazonia",
+    320,
+    616,
+    272,
+    288
+  ],
+  "mandioca_roca": [
+    "atlas_cultivos_amazonia",
+    616,
+    659,
+    288,
+    201
+  ]
 }

@@ -10,9 +10,6 @@ const Wildlife = preload("res://systems/wildlife.gd")
 
 const PORT := 31842
 const MAX_PLAYERS := 4
-const DISPLAY_HEIGHT := {
-	"pier": 0.55
-}
 
 var farm := Survival.new()
 var land := Layout.new()
@@ -79,7 +76,7 @@ var cam_noise := FastNoiseLite.new()
 var cam_noise_t := 0.0
 var breu_torch_halo: Sprite2D
 var _client_synced := false
-var _pier_biting_prev := false
+var _fishing_bite_prev := false
 var _announced_event_day := -1
 
 func _ready() -> void:
@@ -98,15 +95,6 @@ func _ready() -> void:
 	paths.build(land)
 
 	add_child(tint)
-
-	var station_keys: Array = ["pier"]
-	for k: String in station_keys:
-		if not land.visuals.has(k): continue
-		var s: Sprite2D = art.sprite("fishing_rod" if k == "pier" else "tacaca_bowl", 22)
-		var base_h: float = float(Layout.SITES[k][2]) if Layout.SITES.has(k) else 64.0
-		s.position = Vector2(10, -base_h * float(DISPLAY_HEIGHT.get(k, 0.5)))
-		land.visuals[k].add_child(s)
-		indicators[k] = s
 
 	placement_rig = Node2D.new()
 	placement_rig.visible = false
@@ -433,13 +421,7 @@ func _ready() -> void:
 	_refresh_title_slots()
 
 func _update_env() -> void:
-	var rod_tip := Vector2.ZERO
-	for peer_f: int in actors:
-		var av_f: Actor = actors[peer_f]
-		if av_f.fishing_active and av_f.shore_float == Vector2.ZERO:
-			rod_tip = av_f.get_rod_tip_world()
-			break
-	land.update_environment(farm, rod_tip)
+	land.update_environment(farm)
 
 func apply_display() -> void:
 	var full: bool = hud.fullscreen.button_pressed
@@ -1145,6 +1127,14 @@ func request_station_recipe(station_key: String, recipe_id: String) -> void:
 	perform_station_recipe(multiplayer.get_remote_sender_id(), station_key, recipe_id)
 
 func perform_station_recipe(id: int, station_key: String, recipe_id: String) -> bool:
+	if not actors.has(id) or not land.anchors.has(station_key): return false
+	var pos: Vector2 = actors[id].position
+	var station: Vector2 = land.anchors[station_key]
+	if pos.distance_to(station) > 68.0 or land.zone_for_point(pos) != land.zone_for_point(station):
+		var reason := "Aproxime-se da estação para iniciar o preparo."
+		if id == multiplayer.get_unique_id(): report_blocked(reason)
+		elif online: report_blocked.rpc_id(id, reason)
+		return false
 	var res := farm.start_station_recipe(id, station_key, recipe_id)
 	if not bool(res.get("ok", false)):
 		if id == multiplayer.get_unique_id(): report_blocked(str(res.msg))
@@ -1262,66 +1252,59 @@ func play_zone_transition(exit_key: String) -> void:
 	sleeping_busy = false
 
 func update_fishing_pose(peer: int, avatar: Actor) -> void:
-	var key := "shore_%d" % peer
+	var key := farm.fishing_job_key(peer)
 	var job: Dictionary = farm.state.jobs.get(key, {})
+	avatar.swimming = land.in_water(avatar.position)
+	avatar.wading = avatar.swimming and land.fishing_bank(avatar.position, true)
+	if not connected and not job.is_empty():
+		var departed := avatar.position.distance_to(Vector2(job.x, job.y)) > Survival.FISHING_REACH
+		var wrong_terrain := not avatar.wading if job.method == "net" else avatar.swimming
+		if departed or wrong_terrain:
+			farm.state.jobs.erase(key)
+			job = {}
+			dirty = true
 	avatar.shore_float = Vector2.ZERO
-	if job.get("method") == "rod" and avatar.position.distance_to(Vector2(job.x, job.y)) < 60:
-		avatar.fishing_active = true
-		avatar.fishing_biting = farm.can_tend(key) or farm.state.time >= job.ready
-		avatar.shore_float = Vector2(job.get("cast_x", job.x), job.get("cast_y", job.y))
+	avatar.fishing_active = job.get("method") == "rod"
+	avatar.fishing_biting = avatar.fishing_active and (farm.can_tend(key) or farm.state.time >= job.ready)
+	if avatar.fishing_active:
+		avatar.shore_float = Vector2(job.cast_x, job.cast_y)
 		avatar.last_dir = avatar.position.direction_to(avatar.shore_float)
-	else:
-		avatar.fishing_active = farm.state.jobs.has("pier") and avatar.position.distance_to(land.anchors["pier"]) < 72.0
-		avatar.fishing_biting = avatar.fishing_active and farm.can_tend("pier")
-	avatar.wading = land.fishing_bank(avatar.position, true)
-	avatar.swimming = avatar.wading or land.in_water(avatar.position)
 
 func shore_method(id: int, tool: int) -> String:
 	if not actors.has(id): return ""
+	var method := "rod" if tool == 3 else ("net" if tool == 0 else "")
+	if not farm.can_use_fishing_gear(id, method): return ""
 	var pos: Vector2 = actors[id].position
-	if tool == 3 and farm.has_tool(3) and land.fishing_bank(pos, false): return "rod"
-	if tool == 0 and farm.has_utensil("fishing_net") and farm.hands.get(id, "") == "" and land.fishing_bank(pos, true): return "net"
-	return ""
+	return method if land.fishing_cast(pos, method == "net") != Vector2.ZERO else ""
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_shore_fishing(tool: int) -> void:
 	if multiplayer.is_server(): fish_from_shore(multiplayer.get_remote_sender_id(), tool)
 
-func fish_from_shore(id: int, tool: int) -> void:
+func fish_from_shore(id: int, tool: int) -> bool:
 	var method := shore_method(id, tool)
-	if method.is_empty(): return
-	var key := "shore_%d" % id
+	if method.is_empty(): return false
 	var pos: Vector2 = actors[id].position
-	var job: Dictionary = farm.state.jobs.get(key, {})
-	var msg := ""
-	if job.is_empty() or job.get("method") != method or pos.distance_to(Vector2(job.x, job.y)) > 60:
-		var direction := land.water_direction(pos, method == "net")
-		farm.state.jobs[key] = {"cast_x": pos.x + 68 * direction.x, "cast_y": pos.y + 68 * direction.y, "method": method, "x": pos.x, "y": pos.y, "ready": farm.state.time + 3.0, "product": farm._pick_fish(false), "duration": 3.0}
-		msg = "Rede lançada na água rasa." if method == "net" else "Linha lançada da margem."
-	else:
-		if farm.state.time < job.ready:
-			if method == "rod" and farm.can_tend(key):
-				job.tended = true
-				job.product = farm._pick_fish(true)
-				job.ready = farm.state.time + 0.4
-				dirty = true
-			return
-		var caught := str(job.product)
-		farm.add_item(id, caught, bool(job.get("tended", false)) or caught == "Pirarucu", false, 2 if method == "net" else 1)
-		farm.discover(caught)
-		farm.state.fish_xp += 1
-		farm.spend_stamina(id, 6.0)
-		farm.state.jobs.erase(key)
-		farm.evaluate_progression(id)
-		msg = "Pescou %s!" % caught
+	var cast := land.fishing_cast(pos, method == "net")
+	var job: Dictionary = farm.state.jobs.get(farm.fishing_job_key(id), {})
+	var aim := cast if job.get("method") != method else Vector2(job.cast_x, job.cast_y)
+	var msg := farm.fish(id, method, pos, cast)
+	if msg.is_empty(): return false
 	dirty = true
-	feedback(id, method, msg, "fish")
-	if online: feedback.rpc(id, method, msg, "fish")
+	feedback(id, method, msg, "fish", aim)
+	if online: feedback.rpc(id, method, msg, "fish", aim)
+	return true
+
+func fishing_has_priority(id: int, method: String) -> bool:
+	if method.is_empty(): return false
+	if target.is_empty() or target in ["pier", "stream_water", "water_varzea"]: return true
+	var job: Dictionary = farm.state.jobs.get(farm.fishing_job_key(id), {})
+	return job.get("method") == method or (method == "rod" and target != "costa_peixe")
 
 func use_target() -> void:
 	if joining: return
 	var me := multiplayer.get_unique_id()
-	if (target.is_empty() or target in ["pier", "stream_water", "water_varzea"]) and not shore_method(me, hud.tool_id).is_empty():
+	if fishing_has_priority(me, shore_method(me, hud.tool_id)):
 		if connected: request_shore_fishing.rpc_id(1, hud.tool_id)
 		else: fish_from_shore(me, hud.tool_id)
 		return
@@ -1419,7 +1402,8 @@ func request_action(key: String, expected_action: String, tool: int, seed_type: 
 
 func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 	if not actors.has(id) or not land.anchors.has(key): return false
-	if key == "pier" and tool == 3 and land.in_water(actors[id].position): return false
+	if key == "pier" and tool == 3:
+		return actors[id].position.distance_to(land.anchors[key]) <= 68.0 and fish_from_shore(id, tool)
 	if key in Layout.HOME_INDOOR and not land.inside_building("home", actors[id].position): return false
 	var is_building_station := Survival.BUILD_COSTS.has(key) and not farm.station_built(key)
 	var using_gourd_on_lake: bool = key == "pier" and tool == 1 and farm.has_tool(1)
@@ -1458,10 +1442,6 @@ func perform(id: int, key: String, tool: int = 0, seed_type: int = -1) -> bool:
 		kind = "discover"
 	elif key in ["stream_water", "water_varzea"] or "regado" in text or "água fresca" in text or "abastecida" in text:
 		kind = "water"
-	elif key == "pier":
-		kind = "discover" if ("★" in text or "Pirarucu" in text) else "fish"
-		if kind == "discover":
-			add_trauma(0.12)
 	elif key in ["healer", "elder", "hunter_npc", "craftsman"]:
 		if "Pajé" in text and ("cura" in text or "Tratei" in text or "Antídoto" in text):
 			kind = "heal"
@@ -1523,7 +1503,7 @@ func add_trauma(amount: float) -> void:
 	cam_trauma = clampf(cam_trauma + amount, 0.0, 1.0)
 
 @rpc("authority", "call_remote", "reliable")
-func feedback(id: int, key: String, message: String, kind: String) -> void:
+func feedback(id: int, key: String, message: String, kind: String, cast: Vector2 = Vector2.ZERO) -> void:
 	if key in ["healer", "elder", "hunter_npc", "craftsman"]:
 		if actors.has(id): land.face_speaker(key, actors[id].position)
 		if multiplayer.get_unique_id() == id:
@@ -1540,11 +1520,9 @@ func feedback(id: int, key: String, message: String, kind: String) -> void:
 	if actors.has(id):
 		var worker: Actor = actors[id]
 		var act_kind := "pick"
-		if key == "net":
-			act_kind = "net"
-		elif key in ["pier", "rod"]:
-			act_kind = "fish"
-			worker.last_dir = Vector2.RIGHT
+		if key in ["net", "rod"]:
+			act_kind = "net" if key == "net" else "fish"
+			worker.last_dir = worker.position.direction_to(cast)
 		elif kind == "water": act_kind = "pour" if farm.has_tool(1) else "pick"
 		elif kind in ["chop", "fire", "unlock"]: act_kind = "build"
 		elif kind == "seed": act_kind = "seed"
@@ -1721,11 +1699,7 @@ func _physics_process(dt: float) -> void:
 			avatar.position = avatar.position.lerp(destinations[peer], 1.0 - exp(-19.0 * dt))
 			update_fishing_pose(peer, avatar)
 			avatar.pose((avatar.position - old) / maxf(dt, 0.001), dt, farm.hands.get(peer, ""))
-		for ent: Dictionary in wildlife.entities:
-			var vel: Vector2 = ent.vel
-			if vel.length() > 5.0:
-				ent.anim_phase = float(ent.anim_phase) + vel.length() * dt * 0.115
-				ent.pos = wildlife.clamp_to_zone(Vector2(ent.pos) + vel * dt, Vector2(ent.home))
+		wildlife.advance_remote(dt)
 		wildlife.tick_ambient(dt, farm.state.time)
 		wildlife.sync_visuals(farm.state.time)
 	else:
@@ -1920,11 +1894,10 @@ func _physics_process(dt: float) -> void:
 		camera.offset = Vector2.ZERO
 
 	_update_env()
-	var biting_now := bool(farm.state.jobs.has("pier")) and bool(farm.can_tend("pier"))
-	if biting_now and not _pier_biting_prev and land.anchors.has("pier") and viewer.distance_to(land.anchors["pier"]) < 240.0:
-		sound.play(self, land.anchors["pier"], "water", -8.0)
-		add_trauma(0.08)
-	_pier_biting_prev = biting_now
+	var fishing_now := bool((actors[id] as Actor).fishing_biting)
+	if fishing_now and not _fishing_bite_prev:
+		sound.play(self, viewer, "water", -8.0)
+	_fishing_bite_prev = fishing_now
 	land.reveal_rooms(viewer, dt)
 
 	if placement_rig:
@@ -1968,9 +1941,12 @@ func _physics_process(dt: float) -> void:
 
 	update_goal(id)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))
-	if (target.is_empty() or target in ["pier", "stream_water", "water_varzea"]) and not shore_method(id, hud.tool_id).is_empty():
-		var shore_job: Dictionary = farm.state.jobs.get("shore_%d" % id, {})
-		hud.hint.text = "[%s] %s" % [OS.get_keycode_string(interact_key), ("Recolher a pesca" if farm.state.time >= shore_job.get("ready", INF) else ("Fisgar!" if shore_job.get("method") == "rod" and farm.can_tend("shore_%d" % id) else "Aguardando o peixe…")) if not shore_job.is_empty() else ("Lançar a rede" if hud.tool_id == 0 else "Lançar a linha")]
+	var method := shore_method(id, hud.tool_id)
+	if fishing_has_priority(id, method):
+		hud.hint.text = "[%s] %s" % [OS.get_keycode_string(interact_key), farm.fishing_prompt(id, method)]
+		hud.hint.visible = not hud.dialogue.visible
+	elif (target.is_empty() or target == "pier") and hud.tool_id == 3 and farm.has_tool(3):
+		hud.hint.text = "Chegue à margem para lançar a vara"
 		hud.hint.visible = not hud.dialogue.visible
 
 	for jkey: String in farm.state.jobs:
@@ -1980,20 +1956,17 @@ func _physics_process(dt: float) -> void:
 			indicators[jkey] = js
 	for key: String in indicators:
 		var s: Sprite2D = indicators[key]
-		if key == "pier":
-			s.visible = farm.state.jobs.has("pier") and farm.state.time >= float(farm.state.jobs["pier"].ready)
-		else:
-			s.visible = farm.state.jobs.has(key)
+		s.visible = farm.state.jobs.has(key)
 		if s.visible:
 			var job: Dictionary = farm.state.jobs[key]
-			art.paint(s, farm.item_icon(str(job.product)), 22)
+			art.paint(s, Survival.item_icon(str(job.product)), 22)
 			var tending_ready := farm.can_tend(key)
 			var is_tended := bool(job.get("tended", false))
 			s.modulate = Color("#ffe066") if tending_ready else (Color("#fff2b2") if is_tended else Color.WHITE)
 			var speed := 12.0 if tending_ready else 7.0
 			var amp := 2.8 if tending_ready else 1.7
 			var base_h: float = float(Layout.SITES[key][2]) if Layout.SITES.has(key) else float(farm.station_def(farm.station_type_of(key)).get("height", 64.0))
-			s.position.y = -base_h * float(DISPLAY_HEIGHT.get(key, 0.55)) + (sin(farm.state.time * speed) * amp if farm.state.time < float(job.ready) else 0.0)
+			s.position.y = -base_h * 0.55 + (sin(farm.state.time * speed) * amp if farm.state.time < float(job.ready) else 0.0)
 
 	var cur_min := Weather.minute_of_day(farm.state.time)
 	var hour := float(cur_min) / 1440.0

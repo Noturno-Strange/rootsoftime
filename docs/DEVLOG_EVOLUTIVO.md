@@ -179,3 +179,29 @@ Passaram as 787 verificações de regras, o cooperativo local com dois e quatro 
 A produção de arroz, queijo, manteiga, tucupi e farinhas de mandioca passou a exigir os preparos intermediários no cenário. O cipó fornece fibras para torcer barbante no tronco de criação e o fermento é preparado com fubá e água da cuia.
 
 Com as melhorias de terreno e pesca da versão 1.0.23, a revisão passou em 878 verificações de regras, no cooperativo local de dois e quatro jogadores, na reconexão e no percurso gráfico. O teste encerra depois de o mixer liberar os recursos de áudio.
+
+## Versão 1.0.25
+
+### Revisão visual de ingredientes e cultivos
+
+A auditoria cruzou as imagens de 147 nomes do catálogo com as coletas, os ingredientes, os preparos e os usos do Livro. Entre os erros estavam cortes de carne exibidos como peixe, feijões com o mesmo desenho e pimenta-de-cheiro colhida em um cafeeiro. O inventário, os atalhos, o item carregado, a mesa, o armazenamento e o Livro consultam o mesmo catálogo de imagens. Mandioca assada e macaxeira assada, bem como Tacacá e Tacacá da floresta, são nomes equivalentes e compartilham a respectiva ilustração.
+
+As pranchas foram geradas com ImageGen. Os prompts pediram ilustrações isoladas em fundo transparente, pintura artesanal em três quartos, luz superior esquerda e leitura no tamanho dos espaços da mochila. As descrições individuais indicaram a forma das espécies, os cortes e o estado dos ingredientes. Nos cultivos, as bases continuam ancoradas ao solo e seguem a ordenação de profundidade do mundo.
+
+- Grãos e derivados da mandioca. [Feijões cultivados no Brasil, Embrapa](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1134359/1/lv-2021.pdf#page=165) · [Farinha, puba e derivados, Embrapa](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/656464/1/CartilhaMaranhaoCultivoprocessamentoeusosdamandiocaparaoEstadodoMaranhao.pdf#page=39)
+- Vegetação amazônica. [Frutos do cupuaçuzeiro, Embrapa](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1160023/1/ComTec167.pdf#page=1) · [Fotografias de cupuaçu e guaraná, Embrapa](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1141423/1/27299.pdf#page=5)
+- Peixes e pratos regionais. [Banco de peixes nativos, Embrapa](https://www.gov.br/agricultura/pt-br/assuntos/camaras-setoriais-tematicas/documentos/camaras-setoriais/pescados/2021/14a-ro-30-11-2021/embrapa-gestao-e-programacao-de-p-d.pdf#page=21) · [Ofício das Baianas de Acarajé, IPHAN](https://bcr.iphan.gov.br/bens-culturais/oficio-das-baianas-de-acaraje/) · [Receitas brasileiras, Panelinha](https://panelinha.com.br/home/brasileiras)
+
+O tacacá agora usa camarão seco, ingrediente que já fazia parte da cadeia de pesca e secagem do jogo. [Tacacá tradicional, Ministério da Pesca e Aquicultura](https://www.gov.br/mpa/pt-br/assuntos/noticias/aprenda-como-fazer-o-tradicional-tacaca/)
+
+O teste de catálogo verifica se cada prato, ingrediente e recurso auditado tem um ícone cadastrado. Também compara o arquivo e o recorte de cada ícone para detectar reutilizações acidentais.
+
+### Pesca, coleta e comportamento da fauna
+
+Cada sobrevivente tem uma linha de pesca independente, inclusive no trapiche. Vara e rede usam vigor ao lançar e seguem o ritmo da estação e da habilidade. O preparo culinário exige que o jogador esteja ao alcance da estação.
+
+A mandioca pré-existente cresce em pontos de coleta na clareira e na várzea. Saves antigos permitem concluir a última colheita dos canteiros que já tinham mandioca plantada.
+
+Na várzea, os javalis fazem pausas no barreiro entre voltas pelo pasto. Depois de fugir, retomam o circuito quando o jogador se afasta. A animação preserva a escala entre os quadros, e o cliente suaviza as posições recebidas pela rede.
+
+Validação local com 1.329 verificações de regras, sessões de dois e quatro jogadores, reconexão e percurso gráfico.

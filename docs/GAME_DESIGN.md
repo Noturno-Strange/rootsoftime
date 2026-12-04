@@ -31,7 +31,7 @@ O mapa representa um recorte rico e coeso da Amazônia brasileira, interligado p
 
 1. **Clareira da Casa Abandonada (Abrigo Central):**
    - Antiga casa de madeira/taipa parcialmente arruinada no início da jornada.
-   - Espaço para fogueira de chão, tronco de criação, forno de barro de argila e pequenos canteiros agroflorestais (roçado de mandioca, pimenta, ervas).
+   - Espaço para fogueira de chão, tronco de criação, forno de barro de argila e pequenos canteiros agroflorestais (roçado de cará, pimenta e ervas).
    - Mesa do **Livro da Floresta** no interior protegido da chuva.
 2. **Mata de Terra Firme (Exploração e Coleta):**
    - Floresta densa com castanheiras, açaizeiros, cupuaçuzeiros, pupunheiras, guaranazeiros, buritizeiros e ervas de sub-bosque.
@@ -62,7 +62,7 @@ Cada jogador possui quatro estados vitais claros:
 ### 4.2. Exploração, Biodiversidade e Coleta
 Recursos naturais da Amazônia com regeneração ecológica (evitando devastação):
 - **Frutos e Sementes:** Açaí, Cupuaçu, Castanha-do-pará (ouriços caídos), Pupunha, Tucumã, Buriti, Guaraná, Camu-camu, Cacau nativo.
-- **Raízes e Cultivos de Roçado:** Mandioca/Macaxeira, Cará, Pimenta-de-cheiro, Jambu, Urucum.
+- **Raízes e Cultivos de Roçado:** Mandioca e macaxeira são colhidas em touceiras na clareira e na várzea. Cará, pimenta-de-cheiro e jambu podem ser plantados no abrigo.
 - **Ervas Medicinais (Saberes do Pajé):** Copaíba, Andiroba, Unha-de-gato, Jambu, Capim-santo, Boldo-da-mata, Pariri.
 - **Materiais de Abrigo e Fogueira:** Gravetos, Lenha seca, Cipó, Palha de babaçu/buriti, Barro do igarapé, Pedra lascada, Resina de breu-branco (para manter fogo aceso na chuva).
 
@@ -89,7 +89,7 @@ A fauna reage de forma orgânica à presença, barulho e fogo:
 - **Predadores Territoriais:**
   - *Onça-pintada* ou *Queixada agressivo*: patrulham trilhas profundas ou aproximam-se à noite. Na fase **Criança**, o jogador **não tem força para enfrentá-los de frente** e deve **fugir**, usar arbustos para despistar, atravessar pontes estreitas ou alcançar a luz de uma **fogueira** / abrigo.
 - **Progressão de Caça e Pesca:**
-  - A vara é lançada de terra firme perto da água. Com a rede fabricada e as mãos livres, o jogador entra no raso para pescar. Na foz, pode construir um cercado vazio para guardar peixes e retirá-los depois.
+  - A vara é lançada de terra firme perto da água. Com a rede fabricada e as mãos livres, o jogador entra no raso para pescar. Cada sobrevivente tem um lançamento próprio, inclusive no trapiche. Lançar a vara custa 6 de vigor e dá um peixe. A rede custa 10, leva mais tempo e recolhe dois. A Cheia, o cardume do dia e o nível de pesca aceleram ambos os métodos. A boia amarela sinaliza a fisgada com a vara. Mudar de terreno ou afastar-se do lançamento abandona a tentativa. Na foz, o jogador pode construir um cercado vazio para guardar peixes e retirá-los depois.
   - Evolui com o crescimento do personagem e aprendizado: **Lança de madeira → Arco indígena → Zarabatana silenciosa / Vara de pesca reforçada**.
   - A habilidade de **Caça** melhora furtividade (menor raio de detecção pelas presas), precisão, velocidade de disparo e aproveitamento de carne/couro/penas sem desperdício.
 
@@ -160,6 +160,8 @@ Ao propor uma mecânica, o Game Designer descreve qual decisão ela oferece ao j
 | Perto, antes de encontrar o Livro | A descrição chama atenção para os dois sulcos e a umidade do barro. | A pista pode ser revisitada depois. |
 | Perto, com o Livro e espécie desconhecida | O personagem identifica o javali e confirma o registro. | O grupo recebe uma entrada no Livro e dois pontos de saber. |
 | Perto, com o Livro e espécie conhecida | A releitura indica para onde seguem as pegadas. | O registro e a pontuação se mantêm, inclusive se outro sobrevivente examinar ou se a espécie já tiver sido descoberta pela caça. |
+
+Os javalis saem do barreiro, circulam pela borda do pasto e retornam para fuçar na lama. A aproximação de um jogador interrompe o percurso. O bando volta a circular depois que o perigo se afasta.
 
 Com o Livro em mãos, observar o mesmo javali vivo durante dois segundos também registra a espécie. O observador precisa permanecer parado, além da distância de fuga e perto o bastante para distinguir o animal (mais de 135 e até 210 px). Caminhar ou perder o animal interrompe a observação. Observar, examinar pegadas e caçar compartilham a mesma entrada.
 

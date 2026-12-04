@@ -24,13 +24,9 @@ func run() -> void:
 			if not await fifth_is_refused(): return fail("limite P2P de quatro")
 			print("Quinta conexão P2P recusada com quatro sobreviventes ativos.")
 		for peer: int in game.actors:
-			game.actors[peer].position = game.land.anchors["plot0"]
-		game.farm.unlock_tool(2)
-		game.farm.state.plots[2].stage = 4
-		game.farm.state.plots[2].crop = 0
+			game.actors[peer].position = game.land.anchors["mandioca_clareira"]
+		game.farm.state.gather_cd["mandioca_clareira"] = 0.0
 		game.dirty = true
-		for peer: int in game.actors:
-			game.actors[peer].position = game.land.anchors["plot2"]
 		while elapsed() < 24 and not _any_peer_has_item("Mandioca"):
 			await process_frame
 		if not _any_peer_has_item("Mandioca"): return fail("coleta cooperativa remota")
@@ -56,7 +52,22 @@ func run() -> void:
 		await create_timer(0.35).timeout
 		for peer: int in game.actors:
 			if peer != 1 and game.actors[peer].appearance != 3: return fail("aparência remota")
-		if _total_item_across_peers("Mandioca") > 1: return fail("coleta duplicada")
+		if count == 2:
+			var guest: int = game.actors.keys().filter(func(peer: int) -> bool: return peer != 1)[0]
+			game.actors[1].position = game.land.anchors.pier
+			game.actors[guest].position = Vector2(8028, 850)
+			game.farm.unlock_tool(3)
+			if not game.perform(1, "pier", 3): return fail("lançamento do anfitrião no trapiche")
+			game.dirty = true
+			while elapsed() < 24 and not game.farm.state.jobs.has(game.farm.fishing_job_key(guest)):
+				await process_frame
+			if not (game.farm.state.jobs.has("shore_1") and game.farm.state.jobs.has(game.farm.fishing_job_key(guest))):
+				return fail("lançamentos independentes no cooperativo")
+			while elapsed() < 24 and _peer_fish_count(guest) != 1:
+				await process_frame
+			if _peer_fish_count(guest) != 1 or _peer_fish_count(1) != 0 or not game.farm.state.jobs.has("shore_1"):
+				return fail("captura pertence apenas a quem recolheu a linha")
+		if _total_item_across_peers("Mandioca") != 2: return fail("coleta duplicada")
 		while game.actors.size() != 1 and elapsed() < 25:
 			await process_frame
 		if not game.farm.state.storage.has("Mandioca"): return fail("preservação no baú ao desconectar")
@@ -64,11 +75,11 @@ func run() -> void:
 		game.hud.show_avatar(3)
 		game.apply_settings()
 		game.join_game("127.0.0.1")
-		while elapsed() < 22 and (not game.connected or int(game.farm.state.plots[2].stage) != 4):
+		while elapsed() < 22 and (not game.connected or not game.farm.state.gather_cd.has("mandioca_clareira")):
 			await process_frame
-		if not game.connected or int(game.farm.state.plots[2].stage) != 4: return fail("snapshot P2P")
+		if not game.connected or not game.farm.state.gather_cd.has("mandioca_clareira"): return fail("snapshot P2P")
 		var me: int = game.multiplayer.get_unique_id()
-		game.request_action.rpc_id(1, "plot2", game.farm.prompt(me, "plot2", 0), 0)
+		game.request_action.rpc_id(1, "mandioca_clareira", game.farm.prompt(me, "mandioca_clareira", 0), 0)
 		if count == 4:
 			while game.farm.inventory_total(me, "Mandioca") == 0 and game.farm.inventory_total(me, "Material de abrigo") == 0 and elapsed() < 22:
 				await process_frame
@@ -84,6 +95,17 @@ func run() -> void:
 		while not "Javali" in game.farm.state.book and elapsed() < 24:
 			await process_frame
 		if game.farm.state.book.count("Javali") != 1: return fail("descoberta compartilhada no Livro")
+		if count == 2:
+			while elapsed() < 24 and (not game.farm.has_tool(3) or not game.actors.has(me) or game.actors[me].position.distance_to(Vector2(8028, 850)) > 10.0):
+				await process_frame
+			game.request_shore_fishing.rpc_id(1, 3)
+			var key: String = game.farm.fishing_job_key(me)
+			while elapsed() < 24 and (not game.farm.state.jobs.has(key) or game.farm.state.time < float(game.farm.state.jobs[key].ready)):
+				await process_frame
+			game.request_shore_fishing.rpc_id(1, 3)
+			while elapsed() < 24 and _peer_fish_count(me) != 1:
+				await process_frame
+			if _peer_fish_count(me) != 1: return fail("captura recebida pelo cliente")
 		await create_timer(1.5).timeout
 		game.leave_game()
 	print("OK P2P ", role, " / ", count)
@@ -91,6 +113,9 @@ func run() -> void:
 	await process_frame
 	await create_timer(0.25).timeout
 	quit()
+
+func _peer_fish_count(peer: int) -> int:
+	return game.farm.inventory_total(peer, "Peixe fresco")
 
 func _any_peer_has_item(item_name: String) -> bool:
 	for peer: int in game.actors:

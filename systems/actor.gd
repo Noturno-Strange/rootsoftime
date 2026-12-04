@@ -10,7 +10,6 @@ var _swim_mat: ShaderMaterial
 var cargo: Sprite2D
 var tool_prop: Sprite2D
 var shadow_sprite: Sprite2D
-var _culinary_icons: Dictionary = {}
 var step := 0.0
 var last_dir := Vector2.DOWN
 var appearance := 0
@@ -62,9 +61,6 @@ func setup(atlas: RefCounted) -> void:
 	tool_prop = atlas.sprite("firewood", 24)
 	tool_prop.visible = false
 	add_child(tool_prop)
-	var cdata: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/culinary.json"))
-	if cdata is Dictionary:
-		_culinary_icons = cdata.get("item_icons", {})
 
 func pose(motion: Vector2, delta: float, item: String) -> void:
 	var st_idx := clampi(life_stage, 0, Survival.LIFE_SCALES.size() - 1)
@@ -252,22 +248,14 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		tool_prop.visible = false
 
 	# Item carregado junto às mãos do sobrevivente
+	var icon_key := Survival.item_icon(item, "")
 	if held != item:
 		held = item
-		if held != "":
-			var icon_k := ""
-			if _culinary_icons.has(item):
-				icon_k = str(_culinary_icons[item])
-			elif Survival.ICON.has(item):
-				icon_k = str(Survival.ICON[item])
-			if icon_k != "" and art.textures.has(icon_k):
-				art.paint(cargo, icon_k, 16.0 * maxf(0.82, ratio))
-				cargo.centered = true
-				cargo.offset = Vector2.ZERO
-			else:
-				cargo.visible = false
-	var has_cargo_icon := held != "" and (_culinary_icons.has(item) or Survival.ICON.has(item))
-	cargo.visible = has_cargo_icon and not acting and not fishing_active and not swimming
+		if art.textures.has(icon_key):
+			art.paint(cargo, icon_key, 16.0 * maxf(0.82, ratio))
+			cargo.centered = true
+			cargo.offset = Vector2.ZERO
+	cargo.visible = art.textures.has(icon_key) and not acting and not fishing_active and not swimming
 	if cargo.visible:
 		cargo.position = Vector2(13.0 * ratio * dir_sign, -35.0 * ratio + figure.position.y)
 
@@ -278,7 +266,12 @@ func _draw() -> void:
 	var tip := to_local(get_rod_tip_world())
 	var bob := to_local(shore_float) + Vector2.DOWN * sin(idle_time * (12 if fishing_biting else 3)) * 1.6
 	draw_polyline(PackedVector2Array([tip, tip.lerp(bob, 0.5) + Vector2.DOWN * 5, bob]), Color("#ddd3ae"), 1.2, true)
-	draw_circle(bob, 2.8, Color("#bd6840"), true, -1, true)
+	draw_circle(bob, 2.8, Color("#ffe079") if fishing_biting else Color("#bd6840"), true, -1, true)
+	if fishing_biting:
+		var pulse := fposmod(idle_time * 2.0, 1.0)
+		draw_set_transform(bob, 0.0, Vector2(1.0, 0.4))
+		draw_arc(Vector2.ZERO, 3.0 + 10.0 * pulse, 0.0, TAU, 24, Color(0.88, 0.93, 0.81, 1.0 - pulse), 1.3, true)
+		draw_set_transform(Vector2.ZERO)
 
 func get_rod_tip_world() -> Vector2:
 	if figure and figure.texture:
