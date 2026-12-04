@@ -13,6 +13,7 @@ signal continue_game_requested
 signal title_screen_requested
 signal seed_picked(plot_key: String, crop_idx: int)
 signal display_changed
+signal bar_reordered
 signal inventory_open_requested
 signal inventory_select_requested(slot_idx: int)
 signal inventory_swap_requested(slot_a: int, slot_b: int)
@@ -124,6 +125,7 @@ var destination: Label
 var task_detail: Label
 
 var hotbar_panel: PanelContainer
+var slot_order := [0, 1, 2, 3, 4, 5, 6, 7, 8]
 var hotbar_slots: Array[Button] = []
 var hotbar_icons: Array[TextureRect] = []
 var hotbar_counts: Array[Label] = []
@@ -173,7 +175,6 @@ var on_enter_placement: Callable
 var on_toggle_workshop: Callable
 var on_build_station_at_spot: Callable
 var on_shelter_apply: Callable
-var on_craft_tool_step: Callable
 var inv_detail_desc: Label
 var inv_btn_equip: Button
 var inv_btn_consume: Button
@@ -380,7 +381,7 @@ func _ready() -> void:
 	theme.default_font = reading_face
 	theme.set_font("font", "TabContainer", serif)
 	theme.set_font("font", "Button", reading_face)
-	var button_colors := {"normal": "#5a3d28", "hover": "#754f34", "pressed": "#2f5630"}
+	var button_colors := {"normal": "#403226", "hover": "#675037", "pressed": "#284a36"}
 	for st: String in button_colors:
 		theme.set_stylebox(st, "Button", box(Color(button_colors[st]), Color("#b8955d"), 10))
 	var focus_frame := box(Color.TRANSPARENT, Color("#ffe39a"), 10)
@@ -486,7 +487,7 @@ func _ready() -> void:
 	tools.offset_right = -16
 	tools.offset_top = 12
 	var top_btns := HBoxContainer.new()
-	top_btns.add_theme_constant_override("separation", 12)
+	top_btns.add_theme_constant_override("separation", 4)
 	tools.add_child(top_btns)
 	avatar_btn = button(top_btns, "Aruã · C", toggle_avatar_picker)
 	avatar_btn.expand_icon = true
@@ -502,6 +503,11 @@ func _ready() -> void:
 	var book_btn := button(top_btns, "Livro · Esc", toggle)
 	book_btn.tooltip_text = "Abrir Livro da Floresta (Esc)"
 	style_notebook_node(tools)
+	for compact: Button in [avatar_btn, bag_btn, book_btn]:
+		compact.custom_minimum_size = Vector2(0, 28)
+		compact.add_theme_font_size_override("font_size", 14)
+	sep_dot.hide()
+	sep_dot0.hide()
 
 	# Hidden legacy bottom_left helpers preserved in tree to keep signal/property compatibility cleanly
 	var bottom_left := HBoxContainer.new()
@@ -571,31 +577,25 @@ func _ready() -> void:
 			sb_btn.gui_input.connect(func(ev: InputEvent) -> void:
 				if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 					usable_clear_requested.emit(u_idx))
-			sb_btn.drag_getter = func(_pos: Vector2) -> Variant:
-				if _last_survival_ref == null:
-					return null
-				var ubar: Array = _last_survival_ref.ensure_usable_bar(_last_inv_me)
-				if u_idx < ubar.size():
-					var unm := str(ubar[u_idx].get("item", ""))
-					if unm != "" and _last_survival_ref.inventory_count(_last_inv_me, unm) > 0:
-						return {
-							"kind": "usable",
-							"usable_idx": u_idx,
-							"preview_tex": art.textures.get(_last_survival_ref.item_icon(unm))
-						}
-				return null
-			sb_btn.drop_checker = func(data: Variant) -> bool:
-				return data is Dictionary and (str(data.get("kind", "")) in ["inv", "usable"])
-			sb_btn.drop_handler = func(data: Variant) -> void:
-				if not data is Dictionary:
+		sb_btn.drag_getter = func(_pos: Vector2) -> Variant:
+			return {"kind": "bar", "slot": slot_idx, "preview_tex": hotbar_icons[slot_idx].texture}
+		sb_btn.drop_checker = func(data: Variant) -> bool:
+			return data is Dictionary and data.get("kind") in ["inv", "bar"]
+		sb_btn.drop_handler = func(data: Variant) -> void:
+			var source := int(data.slot)
+			if data.kind == "inv":
+				if slot_idx >= 5:
+					usable_assign_requested.emit(slot_idx - 5, source)
 					return
-				var k := str(data.get("kind", ""))
-				if k == "inv":
-					usable_assign_requested.emit(u_idx, int(data.get("slot", -1)))
-				elif k == "usable":
-					var from_u := int(data.get("usable_idx", -1))
-					if from_u >= 0 and from_u != u_idx:
-						usable_swap_requested.emit(from_u, u_idx)
+				var available := 5
+				var bar: Array = _last_survival_ref.ensure_usable_bar(_last_inv_me)
+				for index in range(bar.size()):
+					if str(bar[index].item).is_empty():
+						available = index + 5
+						break
+				usable_assign_requested.emit(available - 5, source)
+				source = available
+			swap_bar_positions(source, slot_idx)
 		hb_row.add_child(sb_btn)
 
 		var inner := Control.new()
@@ -703,17 +703,17 @@ func _build_forest_book() -> void:
 	page = panel(base)
 	var binding := StyleBoxTexture.new()
 	binding.texture = preload("res://assets/book.webp")
-	for side in [SIDE_LEFT, SIDE_RIGHT]: binding.set_content_margin(side, 84)
+	for side in [SIDE_LEFT, SIDE_RIGHT]: binding.set_content_margin(side, 70)
 	binding.set_content_margin(SIDE_TOP, 62)
 	binding.set_content_margin(SIDE_BOTTOM, 58)
 	page.add_theme_stylebox_override("panel", binding)
-	page.custom_minimum_size = Vector2(1140, 560)
+	page.custom_minimum_size = Vector2(1040, 525)
 	page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	page.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	page.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 	var spread := HBoxContainer.new()
-	spread.add_theme_constant_override("separation", 72)
+	spread.add_theme_constant_override("separation", 52)
 	page.add_child(spread)
 
 	var layout := VBoxContainer.new()
@@ -806,7 +806,7 @@ func _build_forest_book() -> void:
 		recipe_filter.add_item(category)
 	var surv := Survival.new()
 	var station_names := {
-		"campfire": "Fogueira", "stove": "Fogão a lenha"
+		"campfire": "Fogueira"
 	}
 	catalog.assign(Survival.MEALS)
 	for rem_k: String in Survival.REMEDIES:
@@ -1002,12 +1002,12 @@ func _build_title_screen(theme: Theme) -> void:
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	title_menu = PanelContainer.new()
-	title_menu.add_theme_stylebox_override("panel", box(Color("#15261cf2"), Color("#a98750"), 28))
+	title_menu.add_theme_stylebox_override("panel", box(Color("#14281ff8"), Color("#a98750"), 20))
 	scene.add_child(title_menu)
 	title_menu.position = Vector2(50, 90)
-	title_menu.custom_minimum_size.x = 360
+	title_menu.custom_minimum_size.x = 320
 	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 12)
+	main.add_theme_constant_override("separation", 8)
 	title_menu.add_child(main)
 	label(main, "Roots of Time", 42, CREAM, true)
 	label(main, "Crônicas da Amazônia", 18, Color("#c6d7b3"))
@@ -1045,7 +1045,7 @@ func _build_title_screen(theme: Theme) -> void:
 	records_panel = PanelContainer.new()
 	records_panel.add_theme_stylebox_override("panel", box(Color("#15261cf2"), Color("#a98750"), 20))
 	records_panel.position = Vector2(44, 42)
-	records_panel.custom_minimum_size = Vector2(560, 540)
+	records_panel.custom_minimum_size = Vector2(530, 435)
 	scene.add_child(records_panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
@@ -1065,7 +1065,7 @@ func _build_title_screen(theme: Theme) -> void:
 	char_select_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	char_select_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	char_select_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	char_select_panel.custom_minimum_size = Vector2(780, 440)
+	char_select_panel.custom_minimum_size = Vector2(732, 335)
 	char_select_panel.visible = false
 	scene.add_child(char_select_panel)
 
@@ -1084,7 +1084,7 @@ func _build_title_screen(theme: Theme) -> void:
 	char_cards.clear()
 	for ci in range(NAMES.size()):
 		var cb := Button.new()
-		cb.custom_minimum_size = Vector2(166, 224)
+		cb.custom_minimum_size = Vector2(154, 170)
 		cb.focus_mode = Control.FOCUS_ALL
 		var ci_copy := ci
 		cb.pressed.connect(func() -> void: _select_char_card(ci_copy))
@@ -1098,14 +1098,14 @@ func _build_title_screen(theme: Theme) -> void:
 		var pic := TextureRect.new()
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.texture = art.textures[PORTRAITS[ci]]
-		pic.custom_minimum_size = Vector2(92, 118)
+		pic.custom_minimum_size = Vector2(82, 92)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		vb.add_child(pic)
 		var nm_l := label(vb, NAMES[ci], 19, Color("#f7e7be"), true)
 		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var bio_l := label(vb, BIOS[ci], 12, Color("#d4e0c8"))
+		var bio_l := label(vb, BIOS[ci], 14, Color("#d4e0c8"))
 		bio_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bio_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bio_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1190,7 +1190,7 @@ func refresh_save_slots(summaries: Array) -> void:
 		var slot_idx := int(s_info.get("slot", 0))
 		var exists := bool(s_info.get("exists", false))
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(510, 122)
+		card.custom_minimum_size = Vector2(490, 94)
 		card.add_theme_stylebox_override("panel", box(Color(0.14, 0.21, 0.14, 0.92) if exists else Color(0.11, 0.16, 0.12, 0.72), Color("#d4ad64") if exists else Color("#6e5c3f"), 12))
 		slot_list_box.add_child(card)
 		var row := HBoxContainer.new()
@@ -1199,7 +1199,7 @@ func refresh_save_slots(summaries: Array) -> void:
 
 		# Moldura de retrato estilo Memory Card
 		var pframe := PanelContainer.new()
-		pframe.custom_minimum_size = Vector2(74, 92)
+		pframe.custom_minimum_size = Vector2(58, 72)
 		pframe.add_theme_stylebox_override("panel", box(Color("#243322") if exists else Color("#192218"), Color("#b8955d") if exists else Color("#584a34"), 4))
 		row.add_child(pframe)
 		var pic := TextureRect.new()
@@ -1230,7 +1230,7 @@ func refresh_save_slots(summaries: Array) -> void:
 			label(info_col, "Abrigo: %s  ·  %d saberes" % [Survival.SHELTER_STAGES[sh], int(s_info.get("book_count", 0))], 13, Color("#c8bfa8"))
 		else:
 			label(info_col, "Jornada %d" % (slot_idx + 1), 17, Color("#c9bda4"), true)
-			label(info_col, "Espaço disponível", 13, Color("#9aa38e"))
+			label(info_col, "Espaço disponível", 13, Color("#c6ceb9"))
 
 		var btn_col := VBoxContainer.new()
 		btn_col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1436,9 +1436,9 @@ func status(message: String) -> void:
 	message_until = Time.get_ticks_msec() + 3400
 
 func _rebuild_compendium(discovered: Array) -> void:
-	if compendium_list.get_meta("count", -1) == discovered.size():
+	if compendium_list.get_meta("entries", []) == discovered and compendium_list.get_child_count() > 0:
 		return
-	compendium_list.set_meta("count", discovered.size())
+	compendium_list.set_meta("entries", discovered.duplicate())
 	for c in compendium_list.get_children():
 		compendium_list.remove_child(c)
 		c.queue_free()
@@ -1457,10 +1457,10 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var season := Weather.season_name(s.time)
 	var mname := Weather.month_name(s.time)
 	var sday := Weather.day_of_month(s.time)
-	date_label.text = "%s · %s · Dia %02d  ·  %02d:%02d" % [season, mname, sday, (minutes / 60) % 24, minutes % 60]
+	date_label.text = "%02d %s · %02d:%02d" % [sday, mname.left(3), (minutes / 60) % 24, minutes % 60]
 	var clim := Weather.climate_kind(s.time)
 	var dev: Dictionary = survival.daily_event()
-	objective.text = "%s · %s · Abrigo: %s" % [clim, survival.life_stage_name(), Survival.SHELTER_STAGES[int(s.shelter_stage)]]
+	objective.text = "%s · %s" % [season, clim]
 	objective.tooltip_text = "Evento do Dia: %s — %s" % [str(dev.name), str(dev.desc)]
 
 	var m_hp: int = survival.max_hp()
@@ -1500,7 +1500,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		carry_icon.texture = art.textures.get(TOOL_ICONS[clampi(tool_id, 0, TOOL_ICONS.size() - 1)])
 		carry_icon.modulate = Color.WHITE if tool_id > 0 else Color(0.86, 0.82, 0.74, 0.90)
 		match tool_id:
-			1: carry.text = ("Cabaça · %d/%d  [R beber]" % [int(s.water), survival.water_capacity()]) if int(s.water) > 0 else ("Cabaça · 0/%d (encha no igarapé)" % survival.water_capacity())
+			1: carry.text = ("Cuia · %d/%d  [R beber]" % [int(s.water), survival.water_capacity()]) if int(s.water) > 0 else ("Cuia · 0/%d (encha no igarapé)" % survival.water_capacity())
 			2: carry.text = "Mudas · %s [Q]" % Survival.CROPS[seed_id]
 			3: carry.text = "Vara de pesca · Nv.%d" % survival.fish_level()
 			4: carry.text = "Arco · Caça Nv.%d [Clique]" % survival.hunt_level()
@@ -1529,7 +1529,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			hico.texture = art.textures.get(TOOL_ICONS[hi])
 			hico.modulate = Color.WHITE if unlocked else Color(0.42, 0.40, 0.34, 0.42)
 			hcnt.text = str(int(s.water)) if (hi == 1 and unlocked and int(s.water) > 0) else ""
-			sb_btn.tooltip_text = "%s [%d]" % [TOOL_NAMES[hi], hi + 1]
+			sb_btn.tooltip_text = "%s [%d]" % [TOOL_NAMES[hi], slot_order.find(hi) + 1]
 			hico.visible = true
 		else:
 			var u_idx := hi - 5
@@ -1541,11 +1541,11 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 				hico.modulate = Color.WHITE
 				hico.visible = true
 				hcnt.text = str(cnt)
-				sb_btn.tooltip_text = "%s (×%d) [%d] · Clique p/ escolher ou usar · Botão dir. p/ remover" % [nm, cnt, hi + 1]
+				sb_btn.tooltip_text = "%s (×%d) [%d] · Clique p/ escolher ou usar · Botão dir. p/ remover" % [nm, cnt, slot_order.find(hi) + 1]
 			else:
 				hico.visible = false
 				hcnt.text = ""
-				sb_btn.tooltip_text = "Item usável [%d] · Arraste da Mochila [I] para cá" % (hi + 1)
+				sb_btn.tooltip_text = "Item usável [%d] · Arraste da Mochila [I] para cá" % (slot_order.find(hi) + 1)
 			sb_btn.disabled = false
 
 	hint.text = survival.prompt(me, target, tool_id, seed_id) if target != "" else ""
@@ -1557,7 +1557,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var applying_fertilizer := target.begins_with("plot") and item == "Adubo"
 	var needed: int = -1 if (is_building_station or using_gourd_on_lake) else survival.required_tool(target)
 	if not passive and not applying_fertilizer and needed >= 0 and needed != tool_id and survival.has_tool(needed):
-		hint.text = "[%d / Roda] Equipar %s · %s" % [needed + 1, TOOL_NAMES[needed], survival.prompt(me, target, tool_id, seed_id)]
+		hint.text = "[%d / Roda] Equipar %s · %s" % [slot_order.find(needed) + 1, TOOL_NAMES[needed], survival.prompt(me, target, tool_id, seed_id)]
 	hint.visible = not hint.text.is_empty() and not dialogue.visible
 
 	task_detail.text = ""
@@ -1595,7 +1595,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 
 	_rebuild_compendium(s.book)
 	var tc_stage := int(s.get("tool_craft_stage", 0))
-	var next_tool_txt := ("Próxima criação [B]: %s (%d/%d)" % [str(Survival.TOOL_CRAFT_STEPS[tc_stage].name), int(s.get("tool_craft_progress", 0)), int(Survival.TOOL_CRAFT_STEPS[tc_stage].cost)]) if tc_stage < Survival.TOOL_CRAFT_STEPS.size() else "Todas as ferramentas de sobrevivência construídas!"
+	var next_tool_txt := ("Tronco de criação: %s · %s" % [Survival.TOOL_CRAFT_STEPS[tc_stage].name, survival.tool_materials(tc_stage)]) if tc_stage < Survival.TOOL_CRAFT_STEPS.size() else "Todas as ferramentas de sobrevivência construídas!"
 	journey_summary.text = (
 		"Calendário: %s · %s · Dia %02d (Ano %d · %d dias vividos)\n" % [season, mname, sday, Weather.year_number(s.time), Weather.day_index(s.time) + 1] +
 		"Fase atual: %s (Escala %.0f px)\n%s\n" % [survival.life_stage_name(), survival.life_scale(), survival.next_life_milestone_note()] +
@@ -1834,6 +1834,19 @@ func net_status(message: String, in_session: bool) -> void:
 	address.visible = not in_session
 	leave_button.visible = in_session
 
+func swap_bar_positions(source: int, target_slot: int) -> void:
+	var first := slot_order.find(source)
+	var second := slot_order.find(target_slot)
+	if first < 0 or second < 0: return
+	slot_order[first] = target_slot
+	slot_order[second] = source
+	for i in range(slot_order.size()):
+		var logical := int(slot_order[i])
+		var btn := hotbar_slots[logical]
+		btn.get_parent().move_child(btn, i)
+		hotbar_nums[logical].text = str(i + 1)
+	bar_reordered.emit()
+
 func equip_tool(index: int) -> void:
 	tool_id = posmod(index, TOOL_NAMES.size())
 
@@ -1885,12 +1898,20 @@ func build_wheel_feedback() -> void:
 		wheel_counts.append(cnt)
 	wheel_panel.hide()
 
+func ordered_carousel(survival: RefCounted, peer_id: int) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = survival.carousel_entries(peer_id)
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var left := int(a.get("tool_id", 5 + int(a.get("usable_idx", 0))))
+		var right := int(b.get("tool_id", 5 + int(b.get("usable_idx", 0))))
+		return slot_order.find(left) < slot_order.find(right))
+	return entries
+
 func cycle_tool(direction: int, actor: Node2D, survival: RefCounted = null, peer_id: int = 1) -> void:
 	if survival == null:
 		equip_tool(posmod(tool_id + direction, TOOL_NAMES.size()))
 		show_tool_wheel(direction, actor, survival, peer_id)
 		return
-	var entries: Array[Dictionary] = survival.carousel_entries(peer_id)
+	var entries: Array[Dictionary] = ordered_carousel(survival, peer_id)
 	if entries.size() <= 1:
 		equip_tool(0)
 		inventory_select_requested.emit(-1)
@@ -1924,7 +1945,7 @@ func show_tool_wheel(direction: int, actor: Node2D, survival: RefCounted = null,
 	wheel_panel.modulate.a = 1.0
 	wheel_panel.show()
 	update_wheel_position()
-	var entries: Array[Dictionary] = survival.carousel_entries(peer_id) if survival != null else []
+	var entries: Array[Dictionary] = ordered_carousel(survival, peer_id) if survival != null else []
 	if entries.is_empty():
 		for ti in range(TOOL_NAMES.size()):
 			entries.append({"kind": "tool", "tool_id": ti, "icon": TOOL_ICONS[ti], "count": 0, "special": false})
@@ -1967,19 +1988,19 @@ func update_wheel_position() -> void:
 func build_seed_page(binding: StyleBoxTexture) -> void:
 	seed_page = panel(base)
 	seed_page.add_theme_stylebox_override("panel", binding)
-	seed_page.custom_minimum_size = Vector2(1140, 560)
+	seed_page.custom_minimum_size = Vector2(1040, 525)
 	seed_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	seed_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	seed_page.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var spread := HBoxContainer.new()
-	spread.add_theme_constant_override("separation", 72)
+	spread.add_theme_constant_override("separation", 52)
 	seed_page.add_child(spread)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 12)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	book_leaf(spread).add_child(left)
 	label(left, "Roçado Amazônico", 32, Color("#54311c"), true)
-	label(left, "Escolha qual muda nativa plantar no roçado ao lado do abrigo. Regue com a cabaça d'água do igarapé ou aguarde a chuva da Cheia.", 16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label(left, "Escolha qual muda nativa plantar no roçado ao lado do abrigo. Regue com a cuia d'água do igarapé ou aguarde a chuva da Cheia.", 16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button(left, "Voltar à floresta   [Esc]", close_seeds)
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 10)
@@ -2024,12 +2045,12 @@ func close_seeds() -> void:
 func build_storage(binding: StyleBoxTexture) -> void:
 	storage_page = panel(base)
 	storage_page.add_theme_stylebox_override("panel", binding)
-	storage_page.custom_minimum_size = Vector2(1140, 560)
+	storage_page.custom_minimum_size = Vector2(1040, 525)
 	storage_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	storage_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	storage_page.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var spread := HBoxContainer.new()
-	spread.add_theme_constant_override("separation", 72)
+	spread.add_theme_constant_override("separation", 52)
 	storage_page.add_child(spread)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 12)
@@ -2375,7 +2396,7 @@ func _inv_slot_style(bg: Color, border: Color, bw: int = 2) -> StyleBoxFlat:
 func build_inventory_page(binding: StyleBoxTexture) -> void:
 	inventory_page = panel(base)
 	inventory_page.add_theme_stylebox_override("panel", binding)
-	inventory_page.custom_minimum_size = Vector2(1120, 515)
+	inventory_page.custom_minimum_size = Vector2(1060, 500)
 	inventory_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	inventory_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	inventory_page.grow_vertical = Control.GROW_DIRECTION_END
@@ -2633,7 +2654,7 @@ func _ensure_inv_slot_widgets(count: int) -> void:
 					}
 			return null
 		slot_btn.drop_checker = func(data: Variant) -> bool:
-			return data is Dictionary and (str(data.get("kind", "")) in ["inv", "usable"])
+			return data is Dictionary and (data.get("kind") == "inv" or (data.get("kind") == "bar" and int(data.slot) >= 5))
 		slot_btn.drop_handler = func(data: Variant) -> void:
 			if not data is Dictionary:
 				return
@@ -2644,8 +2665,8 @@ func _ensure_inv_slot_widgets(count: int) -> void:
 					inv_moving_from = -1
 					inv_focused_slot = idx_copy
 					inventory_swap_requested.emit(src, idx_copy)
-			elif k == "usable":
-				var from_u := int(data.get("usable_idx", -1))
+			elif k == "bar":
+				var from_u := int(data.slot) - 5
 				if from_u >= 0:
 					usable_clear_requested.emit(from_u)
 		inv_grid.add_child(slot_btn)
@@ -2738,7 +2759,7 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 			ico.texture = art.textures.get(survival.item_icon(nm))
 			ico.visible = true
 			clbl.text = "×%d" % cnt
-			slbl.text = "★" if sp else ""
+			slbl.text = ("★%d" % Survival.star_count(sl) if Survival.star_count(sl) < cnt else "★") if sp else ""
 			btn.tooltip_text = "%s (×%d)" % [nm, cnt]
 		else:
 			ico.visible = false
@@ -2845,7 +2866,7 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 		inv_btn_equip.disabled = false
 		inv_btn_move.disabled = false
 		inv_btn_drop.disabled = false
-		inv_btn_consume.visible = false
+		inv_btn_consume.visible = not dstats.is_empty() or Survival.MEAL_VALUES.has(fnm) or Survival.RAW_FOODS.has(fnm) or Survival.REMEDIES.has(fnm)
 	else:
 		inv_detail_art.texture = art.textures["home_diary"]
 		inv_detail_name.text = "Espaço livre"
@@ -2876,7 +2897,7 @@ var _st_detail_box: VBoxContainer
 func _build_station_page() -> void:
 	station_page = panel(base, true)
 	station_page.add_theme_stylebox_override("panel", box(Color("#241b13", 0.96), Color("#d8b36a"), 16))
-	station_page.custom_minimum_size = Vector2(910, 570)
+	station_page.custom_minimum_size = Vector2(870, 490)
 	station_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	station_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	station_page.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -2908,7 +2929,7 @@ func _build_station_page() -> void:
 
 	var left_fr := PanelContainer.new()
 	left_fr.add_theme_stylebox_override("panel", box(Color("#1a140e", 0.90), Color("#7d623b"), 10))
-	left_fr.custom_minimum_size = Vector2(300, 410)
+	left_fr.custom_minimum_size = Vector2(262, 374)
 	body.add_child(left_fr)
 	var lscr := ScrollContainer.new()
 	lscr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -3121,7 +3142,7 @@ var _ws_spot_key := ""
 func _build_workshop_page() -> void:
 	workshop_page = panel(base, true)
 	workshop_page.add_theme_stylebox_override("panel", box(Color("#241b13", 0.96), Color("#d8b36a"), 16))
-	workshop_page.custom_minimum_size = Vector2(880, 520)
+	workshop_page.custom_minimum_size = Vector2(830, 458)
 	workshop_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	workshop_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	workshop_page.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -3133,20 +3154,20 @@ func _build_workshop_page() -> void:
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 10)
 	root_box.add_child(hdr)
-	label(hdr, "Criação & Construções [B]", 24, Color("#f6dfb0"), true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for t_pair: Array in [["stations", "Construções & Fogueira"], ["utensils", "Ferramentas & Utensílios"], ["shelter", "Reforma da Casa"]]:
+	label(hdr, "Oficina", 24, Color("#f6dfb0"), true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for t_pair: Array in [["stations", "Construções"], ["utensils", "Utensílios e ferramentas"], ["shelter", "Reforma da Casa"]]:
 		var tid: String = t_pair[0]
 		var tb := button(hdr, str(t_pair[1]), func() -> void:
 			_ws_tab = tid
 			if _ws_surv != null:
 				refresh_workshop(_ws_surv, _ws_me))
-		tb.custom_minimum_size = Vector2(182, 34)
+		tb.custom_minimum_size = Vector2(140, 34)
 		_ws_tab_btns[tid] = tb
 	var wclose := button(hdr, "Fechar  [Esc]", close_workshop)
 	wclose.custom_minimum_size = Vector2(118, 34)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(840, 420)
+	scroll.custom_minimum_size = Vector2(784, 355)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -3199,12 +3220,7 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
 			_ws_body.add_child(row)
-			label(row, "Ferramenta: %s (%d/%d recursos: Lenha, Abrigo ou Breu)" % [str(scfg.name), int(survival.state.get("tool_craft_progress", 0)), int(scfg.cost)], 14, Color("#ffd57a"), true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var afford_t: bool = (survival.inventory_total(me, "Material de abrigo") > 0 or survival.inventory_total(me, "Resina de breu") > 0 or survival.inventory_total(me, "Lenha") > 0)
-			var tbtn := button(row, "Construir Etapa", func() -> void:
-				if on_craft_tool_step.is_valid(): on_craft_tool_step.call())
-			tbtn.disabled = not afford_t
-			tbtn.custom_minimum_size = Vector2(150, 32)
+			label(row, "No tronco junto à casa: %s · %s" % [scfg.name, survival.tool_materials(tc_st)], 14, Color("#ffd57a"), true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 10)

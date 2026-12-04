@@ -89,7 +89,8 @@ func run() -> void:
 
 	# 5. Construir ferramentas (Vara + Arco Indígena) na Criação [B], testar pesca segurando vara e disparo com flecha
 	for _step in range(4):
-		world.farm.add_item(1, "Material de abrigo", false, false, 2)
+		var materials: Dictionary = world.farm.TOOL_CRAFT_STEPS[_step].materials
+		for item: String in materials: world.farm.add_item(1, item, false, false, materials[item])
 		world.farm.craft_tool_step(1)
 	world.hud.equip_tool(3)
 	survivor.position = world.land.anchors["pier"] + Vector2(-18, 0)
@@ -97,6 +98,21 @@ func run() -> void:
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
 	await snap("pesca")
+	survivor.position = Vector2(8028, 850)
+	world.fish_from_shore(1, 3)
+	world.camera.reset_smoothing()
+	await create_timer(0.32).timeout
+	await snap("vara_margem")
+	world.farm.add_item(1, "Cipó", false, false, 3)
+	world.farm.add_item(1, "Barbante vegetal", false, false, 2)
+	world.farm.craft_utensil(1, "fishing_net")
+	world.hud.equip_tool(0)
+	survivor.position = Vector2(8080, 850)
+	world.camera.reset_smoothing()
+	world.fish_from_shore(1, 0)
+	await create_timer(0.24).timeout
+	if survivor.activity != "net": fail("lançamento da rede")
+	await snap("rede_margem")
 	# 5A2. Nado na enseada do igarapé (submersão com shader de linha d'água e varal em terra firme ao fundo)
 	survivor.position = Vector2(2285, 1165)
 	survivor.swimming = world.land.in_water(survivor.position)
@@ -118,7 +134,7 @@ func run() -> void:
 	world.farm.add_item(1, "Lenha", false, false, 8)
 	world.farm.add_item(1, "Cipó", false, false, 4)
 	world.farm.add_item(1, "Barbante vegetal", false, false, 3)
-	world.perform_place_station(1, "fogao_lenha", Vector2(6820, 675), false)
+	world.perform_place_station(1, "panela_barro", Vector2(6820, 675), false)
 	world.perform_place_station(1, "tipiti", Vector2(6995, 760), false)
 	world.perform_place_station(1, "tacho_cobre", Vector2(7210, 790), true)
 	survivor.position = Vector2(6920, 740)
@@ -130,6 +146,20 @@ func run() -> void:
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
 	await snap("barreiro")
+	survivor.position = world.land.anchors["boar_tracks"] + Vector2(0, 30)
+	world.camera.reset_smoothing()
+	await create_timer(0.35).timeout
+	if world.target != "boar_tracks" or not world.perform(1, "boar_tracks"):
+		fail("examinar pegadas no barreiro")
+	await snap("rastros")
+	var tracks_time := float(world.farm.state.time)
+	for minute in [870, 1260]:
+		world.farm.state.time = preload("res://systems/weather.gd").time_at(1, minute)
+		await create_timer(1.0).timeout
+		while world.hud.toast_busy or Time.get_ticks_msec() < world.hud.message_until:
+			await create_timer(0.2).timeout
+		await snap("rastros_chuva" if minute == 870 else "rastros_noite")
+	world.farm.state.time = tracks_time
 
 	# 5D. Zona 3 — Foz dos Coqueirais & Margem costeira
 	survivor.position = Vector2(10690, 745)
@@ -158,7 +188,7 @@ func run() -> void:
 	world.farm.add_item(1, "Açúcar mascavo", false, false, 2)
 	world.farm.add_item(1, "Palha de milho", false, false, 2)
 	world.farm.add_item(1, "Barbante vegetal", false, false, 2)
-	world.hud.open_station_panel(world.farm, 1, "fogao_demo", "fogao_lenha")
+	world.hud.open_station_panel(world.farm, 1, "fogao_demo", "panela_barro")
 	await create_timer(0.25).timeout
 	await snap("caderno")
 	world.hud.close_station_panel()
@@ -191,6 +221,24 @@ func run() -> void:
 	await create_timer(0.2).timeout
 	await snap("missoes")
 	world.hud.toggle()
+
+	survivor.position = world.land.anchors.costa_peixe + Vector2(-28, 12)
+	world.farm.add_item(1, "Lenha", false, false, 4)
+	world.farm.add_item(1, "Cipó", false, false, 2)
+	if not world.perform(1, "costa_peixe", 0) or not world.farm.state.has("fish_pen"):
+		fail("construção do pesqueiro")
+	world.camera.reset_smoothing()
+	await create_timer(0.4).timeout
+	await snap("pesqueiro_foz")
+
+	survivor.position = Vector2(4455, 741)
+	world.farm.add_item(1, "Argila", false, false, 3)
+	world.farm.add_item(1, "Pedra", false, false, 2)
+	if not world.perform_place_station(1, "panela_barro", Vector2(4420, 730)):
+		fail("panela no interior")
+	world.camera.reset_smoothing()
+	await create_timer(0.4).timeout
+	await snap("panela_interior")
 
 	print("Percurso gráfico amazônico: ", "FALHOU" if failed else "OK")
 	world.queue_free()

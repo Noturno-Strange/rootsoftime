@@ -1049,13 +1049,6 @@
     212,
     230
   ],
-  "home_stove": [
-    "home_furniture",
-    37,
-    0,
-    309,
-    246
-  ],
   "home_pan": [
     "home_furniture",
     419,
@@ -2610,13 +2603,6 @@
     216,
     207
   ],
-  "fogao_lenha_ext": [
-    "fogao_lenha",
-    0,
-    0,
-    480,
-    316
-  ],
   "sugarcane_clump": [
     "brazilian_culinary",
     822,
@@ -2721,13 +2707,6 @@
     830,
     152,
     138
-  ],
-  "utensil_iron_pot": [
-    "brazilian_culinary",
-    1068,
-    835,
-    168,
-    124
   ],
   "utensil_cuscuzeira": [
     "brazilian_culinary",
@@ -2903,13 +2882,6 @@
     304,
     226,
     160
-  ],
-  "utensil_iron_pot_icon": [
-    "utensils_icons",
-    537,
-    271,
-    205,
-    226
   ],
   "utensil_cuscuzeira_icon": [
     "utensils_icons",

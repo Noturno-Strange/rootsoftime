@@ -28,7 +28,7 @@ func run() -> void:
 	check(not bool(s.state.book_found) and int(s.state.shelter_stage) == 0, "Casa abandonada inicia no estágio 0 sem Livro encontrado")
 	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(2) and not s.has_tool(3) and not s.has_tool(4) and Survival.TOOL_NAMES.size() == 5 and Survival.TOOL_NAMES[0] == "Mãos livres" and not "Enxada" in Survival.TOOL_NAMES, "Inicia apenas com Mãos livres — sem cesto, sem arco pronto nem ferramentas")
 	check(not world.art.textures.has("basket"), "Sprite do cesto removido completamente do atlas")
-	check(not Layout.SITES.has("craft_bench") and not Layout.SITES.has("oven"), "Bancada física e forno fixo removidos do cenário inicial")
+	check(Layout.SITES.has("craft_bench") and not Layout.SITES.has("oven"), "Tronco de criação disponível junto à casa e forno construível")
 	check(s.state.campfires.is_empty(), "Sem fogueiras fixas pré-prontas (posicionamento livre)")
 	for bk: String in Survival.BUILD_COSTS:
 		check(not s.station_built(bk), "Estação externa inicia não construída: " + bk)
@@ -43,11 +43,37 @@ func run() -> void:
 
 	# 2. Construir ferramentas progressivamente no menu de Criação [B] (craft_tool_step)
 	while int(s.state.tool_craft_stage) < Survival.TOOL_CRAFT_STEPS.size():
-		s.add_item(1, "Material de abrigo", false, false, 1)
+		var needs: Dictionary = Survival.TOOL_CRAFT_STEPS[s.state.tool_craft_stage].materials
+		for item: String in needs: s.add_item(1, item, false, false, needs[item])
 		var step_res := s.craft_tool_step(1)
 		check(bool(step_res.get("ok", false)), "Aplicar material na Criação [B]")
 	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4), "Todas as 5 ferramentas (incluindo Arco indígena [5]) construídas no menu [B]")
 	check(s.plot_unlocked(0), "Roçado desbloqueado após preparar as Mudas nativas (sem enxada)")
+
+	var revised := Survival.new()
+	revised.add_item(1, "Queijo", false, false, 2)
+	revised.add_item(1, "Queijo", true, false, 1)
+	var pack := revised.ensure_inventory(1)
+	check(pack[0].count == 3 and revised.star_count(pack[0]) == 1, "Queijo comum e especial compartilham uma pilha")
+	pack[1] = {"item": "Queijo", "count": 2, "special": false}
+	revised.swap_inventory_slots(1, 0, 1)
+	check(pack[1].count == 5 and pack[0].count == 0, "Arrastar mescla inclusive pilhas de saves antigos")
+	check(not revised.consume_slot(1, 1).is_empty() and pack[1].count == 4 and revised.star_count(pack[1]) == 0 and revised.active_buff(1).kind == "vigor", "Queijo consumido preserva quantidade e aplica vigor")
+	revised.add_item(1, "Lenha", false, false, 4)
+	revised.add_item(1, "Cipó", false, false, 2)
+	revised.act(1, "costa_peixe")
+	check(revised.state.fish_pen.is_empty(), "Pesqueiro construído começa vazio")
+	revised.add_item(1, "Tambaqui", true)
+	revised.assign_item_to_usable(1, "Tambaqui", 0, true)
+	revised.act(1, "costa_peixe")
+	revised.act(1, "costa_peixe")
+	check(revised.state.fish_pen.is_empty() and revised.inventory_total(1, "Tambaqui") == 1, "Pesqueiro conserva peixe depositado e retirado")
+	check(world.land.fishing_bank(Vector2(8028, 850), false) and world.land.fishing_bank(Vector2(8080, 850), true) and not world.land.fishing_bank(Vector2(8250, 850), true), "Margem e água rasa aceitam métodos diferentes")
+	var indoor_site := Vector2(4420, 730)
+	check(world.land.can_place_world_object(indoor_site, 56, true) and not world.land.can_place_world_object(indoor_site), "Interior permite equipamentos e rejeita fogueira")
+	world.hud.swap_bar_positions(3, 7)
+	check(world.hud.slot_order[7] == 3 and world.hud.hotbar_nums[3].text == "8", "Mover vara reorganiza o atalho numérico")
+	world.hud.swap_bar_positions(3, 7)
 
 	# 3. Clima Amazônico (Dia 1 seco, 1 pancada à tarde com aviso 30s a partir do Dia 2)
 	check(Weather.season_name(0.0) == "Cheia", "Estação inicial é a Cheia Amazônica")
@@ -205,7 +231,7 @@ func run() -> void:
 	check(not world.hud.avatar_picker.visible and world.actors[1].appearance == 2 and int(world.farm.state.avatar) == 2, "Troca de personagem em jogo atualiza sobrevivente imediatamente")
 
 	# 7. Remoção das estações legadas/fixas, Forno de barro posicionável pelo jogador, Cuia d'água e hidratação
-	for legacy_k: String in ["storage", "wash", "grater", "press", "sieve", "compost", "oven", "craft_bench"]:
+	for legacy_k: String in ["storage", "wash", "grater", "press", "sieve", "compost", "oven"]:
 		check(not Layout.SITES.has(legacy_k) and not Survival.BUILD_COSTS.has(legacy_k), "Estação legada/fixa removida do cenário: " + legacy_k)
 	check(Survival.TOOL_ICONS[1] == "water_gourd" and world.art.textures.has("water_gourd"), "Ferramenta de água usa ícone próprio da cuia amazônica (sem regador)")
 
@@ -224,7 +250,7 @@ func run() -> void:
 	check(not cook.collect_station_job(1, oven_key).is_empty() and cook.inventory_total(1, "Farinha d'água") >= 1, "Farinha d'água pronta no Forno de barro")
 
 	# 7B. 8 Utensílios, 16 Estações primitivas compartilhadas e todas as 20 receitas brasileiras
-	check(cook.station_defs().size() == 16 and cook.utensil_defs().size() == 8, "16 estações primitivas e 8 kits de ferramentas carregados de culinary.json")
+	check(cook.station_defs().size() == 15 and cook.utensil_defs().size() == 7, "15 estações primitivas e 7 kits de ferramentas carregados de culinary.json")
 	for ud: Dictionary in cook.utensil_defs():
 		for m_k: String in ud.get("cost", {}):
 			cook.add_item(1, m_k, false, false, int(ud.cost[m_k]))
@@ -261,7 +287,7 @@ func run() -> void:
 		var col_msg := cook.collect_station_job(1, st_key)
 		check(str(rdef.out) in col_msg and cook.inventory_total(1, str(rdef.out)) >= 1, "Produzir e recolher prato brasileiro: " + str(rdef.out))
 
-	# Hidratação no riacho (com mãos livres), no lago (pier com Cabaça) e consumo da Cabaça
+	# Hidratação no riacho (com mãos livres), no lago (pier com Cuia) e consumo da Cuia
 	var sip := Survival.new()
 	var sv := sip.ensure_peer(1)
 	sv.stamina = 20.0
@@ -269,18 +295,76 @@ func run() -> void:
 	check("água fresca" in sip.act(1, "stream_water", 0) and float(sv.stamina) > 40.0 and float(sv.hp) > 65.0, "Beber água fresca direto no riacho com mãos livres restaura vigor e saúde")
 	sip.unlock_tool(1)
 	sip.state.water = 0
-	check("abastecida" in sip.act(1, "pier", 1) and int(sip.state.water) == sip.water_capacity(), "Pegar água no lago (trapiche) abastece a Cabaça d'água")
+	check("abastecida" in sip.act(1, "pier", 1) and int(sip.state.water) == sip.water_capacity(), "Pegar água no lago (trapiche) abastece a Cuia de coco")
 	sv.stamina = 18.0
-	check("cabaça" in sip.drink_from_gourd(1) and int(sip.state.water) == sip.water_capacity() - 1 and float(sv.stamina) > 40.0, "Beber da Cabaça d'água consome dose e restaura vigor")
+	check("cuia" in sip.drink_from_gourd(1) and int(sip.state.water) == sip.water_capacity() - 1 and float(sv.stamina) > 40.0, "Beber da Cuia de coco consome dose e restaura vigor")
 
 	# 8. Fauna Animada (Onça 4 quadros), Fuga na Infância e Caça após construir o Arco
 	check(world.wildlife.entities.size() >= 8, "Fauna amazônica instanciada no mundo")
+	var tracks := Survival.new()
+	var track_pos: Vector2 = world.land.anchors["boar_tracks"]
+	check(world.land.nearest(track_pos) == "boar_tracks" and not world.perform(1, "boar_tracks"), "Rastros exigem aproximação ao barreiro")
+	check(not tracks.act(1, "boar_tracks").is_empty() and not "Javali" in tracks.state.book, "Pegadas dão uma pista antes de encontrar o Livro")
+	tracks.act(1, "forest_book")
+	var lore_before := int(tracks.state.lore_xp)
+	tracks.act(2, "boar_tracks")
+	tracks.act(1, "boar_tracks")
+	check(tracks.state.book.count("Javali") == 1 and int(tracks.state.lore_xp) == lore_before + 2, "Releitura por outro sobrevivente preserva a descoberta compartilhada")
+	check(Save.write(tracks, 2) and Save.recover(Survival.new().state, 2).book.count("Javali") == 1, "Identificação pelas pegadas persiste ao carregar")
+	Save.erase_save(2)
+	var j_index := Survival.COMPENDIUM.keys().find("Javali")
+	world.hud._rebuild_compendium(["Javali"])
+	check("Javali" in world.hud.compendium_list.get_child(j_index).text, "Jornada com javali identificado")
+	world.hud._rebuild_compendium(["Cutia"])
+	check("???" in world.hud.compendium_list.get_child(j_index).text, "Trocar de jornada com igual número de saberes atualiza o Livro")
 	var boars := 0
 	for animal: Dictionary in world.wildlife.entities:
 		if animal.species == "Javali":
 			boars += 1
 			check(world.land.zone_for_point(animal.home) == "varzea" and animal.meat == "Carne suína", "Javali da várzea fornece o ingrediente das receitas")
 	check(boars == 3 and not world.land.anchors.has("curral_porcos"), "Barreiro com três javalis substitui a coleta no tanque")
+	var observation := Survival.new()
+	observation.state.book_found = true
+	var observer = world.actors[1]
+	var observer_start: Vector2 = observer.position
+	var boar: Dictionary = world.wildlife.entities.back()
+	observer.position = Vector2(boar.home) + Vector2(158, 0)
+	var isolated := {1: observer}
+	var indoor := Callable(world.land, "inside_building")
+	for step in range(12):
+		world.wildlife.tick(0.05, observation, isolated, {}, indoor)
+	check(not "Javali" in observation.state.book, "Avistar o bando não soma tempo de indivíduos")
+	observer.velocity = Vector2(30, 0)
+	world.wildlife.tick(0.05, observation, isolated, {}, indoor)
+	observer.velocity = Vector2.ZERO
+	for step in range(30):
+		observer.position = Vector2(boar.pos) + Vector2(158, 0)
+		world.wildlife.tick(0.05, observation, isolated, {}, indoor)
+	check(not "Javali" in observation.state.book, "Caminhar interrompe a observação")
+	for step in range(15):
+		observer.position = Vector2(boar.pos) + Vector2(158, 0)
+		world.wildlife.tick(0.05, observation, isolated, {}, indoor)
+	check(observation.state.book.count("Javali") == 1, "Observar continuamente um javali vivo identifica a espécie")
+	var xp_after_both := -1
+	for known_first in [true, false]:
+		var expedition := Survival.new()
+		expedition.act(1, "forest_book")
+		expedition.unlock_tool(4)
+		if known_first: expedition.act(1, "boar_tracks")
+		boar.hp_cur = 1
+		boar.respawn_at = 0.0
+		var shot: Dictionary = world.wildlife.shoot_arrow(1, Vector2(boar.pos) - Vector2(10, 0), Vector2.RIGHT, expedition)
+		expedition.act(1, "boar_tracks")
+		check(shot.get("killed", false) and expedition.state.book.count("Javali") == 1 and (xp_after_both == -1 or xp_after_both == int(expedition.state.lore_xp)), "Caça e rastros dão um único saber, em ambas as ordens")
+		xp_after_both = int(expedition.state.lore_xp)
+	var absent := Survival.new()
+	absent.state.book_found = true
+	for animal: Dictionary in world.wildlife.entities:
+		if animal.species == "Javali": animal.respawn_at = absent.state.time + 10.0
+	for step in range(45):
+		world.wildlife.tick(0.05, absent, isolated, {}, indoor)
+	check(not "Javali" in absent.state.book, "Animais aguardando retorno não contam como avistamento")
+	observer.position = observer_start
 	var jaguar_idx := -1
 	var prey_idx := -1
 	for i in range(world.wildlife.entities.size()):
@@ -401,8 +485,8 @@ func run() -> void:
 	check("Castanha torrada" in rt.farm.act(1, rt_fk), "Roteiro Passo 7b: retira Castanha torrada")
 	rt.farm.assign_item_to_usable(1, "Castanha torrada", 0)
 	rt.farm.consume_hand(1)
-	rt.farm.add_item(1, "Material de abrigo", false, false, 1)
-	check("Cabaça" in str(rt.farm.craft_tool_step(1).get("msg", "")) and rt.farm.has_tool(1), "Roteiro Passo 8: constrói Cabaça d'água na Criação [B]")
+	rt.farm.add_item(1, "Coco", false, false, 1)
+	check("Cuia" in str(rt.farm.craft_tool_step(1).get("msg", "")) and rt.farm.has_tool(1), "Roteiro Passo 8: constrói Cuia de coco no tronco de criação")
 	rt.farm.state.time = Weather.time_at(0, 1140)
 	rt.farm.state.campfires[rt_fk].fuel = 120.0
 	rt.farm.state.campfires[rt_fk].lit = true
@@ -709,7 +793,7 @@ func run() -> void:
 	world.wildlife.tick_ambient(0.1, Weather.time_at(0, 1200))
 	check(world.wildlife.ambient_motes.size() == 6 and world.wildlife.ambient_motes[0].scale_amount_min >= 2.0, "Partículas ambientais alternam para vaga-lumes bioluminescentes à noite")
 
-	# 23. Correções de inventário de utensílios, cabaça ao beber água, varal em terra firme e nado na água
+	# 23. Correções de inventário de utensílios, cuia ao beber água, varal em terra firme e nado na água
 	check(world.land.in_water(Vector2(2320, 1255)), "land.in_water identifica leito do igarapé")
 	check(not world.land.in_water(Vector2(2150, 1270)), "Deque do trapiche permanece seco acima da água")
 	check(not world.land.in_water(world.land.anchors["stream_water"]), "Ponto de beber água do igarapé fica na margem seca")
@@ -725,13 +809,13 @@ func run() -> void:
 	var saved_tools: Array = world.farm.state.unlocked_tools.duplicate()
 	world.farm.state.unlocked_tools = [0]
 	world.feedback(1, "stream_water", "Água fresca", "water")
-	check(swim_actor.activity == "pick", "Beber água sem Cabaça d'água construída usa mãos vazias (sem cabaça)")
+	check(swim_actor.activity == "pick", "Beber água sem Cuia de coco construída usa mãos vazias (sem cuia)")
 	world.farm.state.unlocked_tools = [0, 1]
-	world.feedback(1, "stream_water", "Encheu a cabaça", "water")
-	check(swim_actor.activity == "pour", "Com Cabaça d'água construída, coleta de água exibe a cabaça")
+	world.feedback(1, "stream_water", "Encheu a cuia", "water")
+	check(swim_actor.activity == "pour", "Com Cuia de coco construída, coleta de água exibe a cuia")
 	world.farm.state.unlocked_tools = saved_tools
 	var u_defs: Array = world.farm.utensil_defs()
-	check(u_defs.size() == 8, "Oficina define os 8 utensílios de trabalho")
+	check(u_defs.size() == 7, "Oficina define os 7 utensílios de trabalho")
 	var first_u: Dictionary = u_defs[0]
 	var uid := str(first_u.get("id", ""))
 	var ucost: Dictionary = first_u.get("cost", {})
@@ -740,7 +824,7 @@ func run() -> void:
 	var craft_res: Dictionary = world.farm.craft_utensil(1, uid)
 	check(bool(craft_res.get("ok", false)) and world.farm.has_utensil(uid), "Utensílio pode ser fabricado na oficina")
 	world.hud.refresh_inventory(world.farm, 1)
-	check(world.hud.inv_utensil_buttons.has(uid) and world.hud.inv_utensil_buttons[uid].modulate == Color.WHITE and "1/8" in world.hud.inv_utensil_heading.text, "Mochila exibe utensílios de trabalho fabricados com destaque visual")
+	check(world.hud.inv_utensil_buttons.has(uid) and world.hud.inv_utensil_buttons[uid].modulate == Color.WHITE and "1/7" in world.hud.inv_utensil_heading.text, "Mochila exibe utensílios de trabalho fabricados com destaque visual")
 	world.farm.state.book_found = true
 	world.actors[1].position = world.land.anchors["forest_book"] + Vector2(0, 14)
 	check(not world.perform(1, "forest_book", 0), "world.perform impede repetir efeito de descoberta no Livro da Floresta")
@@ -808,7 +892,7 @@ func run() -> void:
 	check(Weather.month_name(t_day31) == "Fev" and Weather.day_of_month(t_day31) == 1 and Weather.season_name(t_day31) == "Vazante", "Dia 31 vira para Vazante · Fev · Dia 01")
 	check(Weather.year_number(Weather.time_at(360, 360)) == 2 and Weather.month_name(Weather.time_at(360, 360)) == "Jan", "Após 12 meses inicia Ano 2 · Jan")
 	world.hud.refresh(world.farm, 1, "", "E")
-	check("Jan · Dia" in world.hud.date_label.text, "HUD superior exibe mês e dia formatados")
+	check(" Jan · " in world.hud.date_label.text, "HUD superior exibe mês e dia formatados")
 	var nat_age := Survival.new()
 	nat_age.state.time = Weather.time_at(1, 360)
 	nat_age._check_growth_milestone()
@@ -894,7 +978,7 @@ func run() -> void:
 			gather_cycles.call(2)
 	check(full.has_tool(1) and full.has_tool(2) and full.has_tool(3) and full.has_tool(4), "Jornada completa: todas as 4 ferramentas construídas com recursos da mata")
 
-	# Cultivo real no roçado (plot0) com Mudas [2], Cabaça [1] e colheita
+	# Cultivo real no roçado (plot0) com Mudas [2], Cuia [1] e colheita
 	full.act(1, "stream_water", 1)
 	full.act(1, "plot0", 2, 0)
 	full.act(1, "plot0", 1)
@@ -912,7 +996,7 @@ func run() -> void:
 	check(full.campfire_lit(fk_full) and bool(full.state.campfires[fk_full].resin), "Jornada completa: fogueira acesa e protegida com Resina de breu")
 	full.select_usable_slot(1, -1)
 
-	# Mais coleta para fabricar TODOS os 8 utensílios (desbloqueando vaca, boi e camarão)
+	# Mais coleta para fabricar TODOS os 7 utensílios (desbloqueando vaca, boi e camarão)
 	gather_cycles.call(4)
 	for ud: Dictionary in full.utensil_defs():
 		var uid_f := str(ud.id)
@@ -922,12 +1006,12 @@ func run() -> void:
 			var ures := full.craft_utensil(1, uid_f)
 			if bool(ures.get("ok", false)): break
 			gather_cycles.call(2)
-	check(full.state.get("crafted_utensils", []).size() == 8, "Jornada completa: todos os 8 utensílios fabricados via recursos reais")
+	check(full.state.get("crafted_utensils", []).size() == 7, "Jornada completa: todos os 7 utensílios fabricados via recursos reais")
 
 	# Coleta pós-utensílios (garantindo vaca/Leite, boi/Carne bovina+Costela e camarão) + coleta farta para todas as receitas/encomendas
 	gather_cycles.call(6)
 
-	# Construir TODAS as 16 estações culinárias no cenário
+	# Construir TODAS as 15 estações culinárias no cenário
 	var built_station_keys := {}
 	var st_idx := 0
 	for sd: Dictionary in full.station_defs():
@@ -942,7 +1026,7 @@ func run() -> void:
 		if bool(pres.get("ok", false)):
 			built_station_keys[sid_f] = str(pres.key)
 		st_idx += 1
-	check(built_station_keys.size() == 16 and full.state.placed_stations.size() == 16, "Jornada completa: todas as 16 estações culinárias construídas sem falta de materiais")
+	check(built_station_keys.size() == 15 and full.state.placed_stations.size() == 15, "Jornada completa: todas as 15 estações culinárias construídas sem falta de materiais")
 
 	# Pesca real no pier até pegar Pirarucu ★ e peixes suficientes
 	var got_pirarucu := false

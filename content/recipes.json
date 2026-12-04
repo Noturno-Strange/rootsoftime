@@ -70,31 +70,5 @@
       "Peixe moqueado",
       3
     ]
-  },
-  "stove": {
-    "Mandioca": [
-      "Tucupi fervido",
-      5
-    ],
-    "Base de tacacá": [
-      "Tacacá",
-      6
-    ],
-    "Peixe temperado": [
-      "Caldeirada de tambaqui",
-      6
-    ],
-    "Cupuaçu": [
-      "Creme de cupuaçu",
-      5
-    ],
-    "Guaraná": [
-      "Elixir de guaraná",
-      4
-    ],
-    "Ervas de cura": [
-      "Antídoto da floresta",
-      5
-    ]
   }
 }

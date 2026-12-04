@@ -10,7 +10,7 @@ const LIFE_MAX_STAMINA := [80, 100, 120, 95]
 const INV_SLOTS := 12
 const USABLE_SLOTS := 4
 const MAX_STACK := 999999
-const TOOL_NAMES := ["Mãos livres", "Cabaça d'água", "Mudas nativas", "Vara de pesca", "Arco indígena"]
+const TOOL_NAMES := ["Mãos livres", "Cuia de coco", "Mudas nativas", "Vara de pesca", "Arco indígena"]
 const TOOL_ICONS := ["hud_leaf", "water_gourd", "seedling", "fishing_rod", "hunting_bow"]
 const ACTION_DURATION := {
 	"build": 0.75, "seed": 0.58, "pour": 0.60, "fertilize": 0.58,
@@ -19,10 +19,10 @@ const ACTION_DURATION := {
 
 # Ferramentas construídas progressivamente na Criação [B]
 const TOOL_CRAFT_STEPS := [
-	{"name": "Cabaça d'água [2]", "unlocks": [1], "cost": 1},
-	{"name": "Mudas nativas [3]", "unlocks": [2], "cost": 2},
-	{"name": "Vara de pesca [4]", "unlocks": [3], "cost": 2},
-	{"name": "Arco indígena [5]", "unlocks": [4], "cost": 3}
+	{"name": "Cuia de coco", "unlocks": [1], "materials": {"Coco": 1}},
+	{"name": "Mudas nativas", "unlocks": [2], "materials": {"Jambu": 1}},
+	{"name": "Vara de pesca", "unlocks": [3], "materials": {"Lenha": 1, "Barbante vegetal": 1, "Pedra": 1}},
+	{"name": "Arco indígena", "unlocks": [4], "materials": {"Lenha": 2, "Cipó": 1, "Pedra": 1}}
 ]
 
 const BUILD_COSTS := {}
@@ -80,6 +80,15 @@ const HERB_INTERVAL := 22.0
 
 const HERBS := ["Copaíba", "Andiroba", "Jambu", "Capim-santo", "Pariri"]
 const RAW_FOODS := {
+	"Tomate": [12, 5],
+	"Couve": [10, 5],
+	"Amendoim torrado": [22, 14],
+	"Leite de coco": [16, 10],
+	"Caldo de cana": [12, 20],
+	"Coco": [18, 10],
+	"Coco ralado": [14, 8],
+	"Rapadura": [14, 22],
+	"Leite": [16, 10],
 	"Açaí": [16, 8],
 	"Cupuaçu": [18, 10],
 	"Castanha-do-pará": [20, 10],
@@ -89,6 +98,8 @@ const RAW_FOODS := {
 	"Mel": [14, 24]
 }
 const MEAL_VALUES := {
+	"Queijo": [24, 16, 4],
+	"Queijo coalho": [28, 18, 4],
 	"Peixe moqueado": [42, 22, 12],
 	"Caça moqueada": [48, 26, 16],
 	"Pirarucu na brasa": [62, 34, 24],
@@ -185,7 +196,7 @@ const GATHER_SPOTS := {
 	"costa_dende_2": {"drops": [["Dendê", 2]], "bonus_utensil": "utensil_knife", "cd": 24.0, "label": "Dendezeiro"},
 	"costa_sal": {"drops": [["Sal", 3], ["Pedra", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Salina costeira"},
 	"costa_camarao": {"drops": [["Camarão fresco", 2]], "req_utensil": "fishing_net", "req_msg": "Produza a Rede de Pesca na Criação [B] para recolher camarão no covo.", "cd": 20.0, "label": "Covo de camarão"},
-	"costa_peixe": {"drops": [["Peixe fresco", 2]], "bonus_utensil": "fishing_net", "cd": 20.0, "label": "Pesqueiro da foz"}
+	"costa_peixe": {"label": "Pesqueiro da foz"}
 }
 
 const VILLAGE_TRADES := {
@@ -292,7 +303,7 @@ const ICON := {
 
 const COMPENDIUM := {
 	"Açaí": ["Fruto de palmeira de várzea", "Rico em energia; prense com farinha d'água para fazer Tigela de Açaí."],
-	"Cupuaçu": ["Fruto aromático de terra firme", "Sua polpa cremosa rende doces e cremes nutritivos no fogão."],
+	"Cupuaçu": ["Fruto aromático de terra firme", "Sua polpa cremosa rende doces e cremes nutritivos na panela de barro."],
 	"Castanha-do-pará": ["Semente da grande castanheira", "Pode ser comida crua ou torrada na fogueira/chapa."],
 	"Guaraná": ["Fruto energético amazônico", "Rale as sementes e ferva para preparar o Elixir de Guaraná."],
 	"Banana-da-terra": ["Fruto das bananeiras da mata", "Nutritiva crua com [R] ou assada diretamente na brasa da fogueira."],
@@ -327,7 +338,7 @@ const MEAL_BUFF_SPECS := {
 		"duration": 120.0,
 		"special_duration": 150.0,
 		"desc": "-30% gasto de vigor · +35% recuperação",
-		"items": ["Pamonha", "Curau de milho", "Canjica", "Bolo de fubá", "Elixir de guaraná", "Tigela de açaí", "Pé de moleque", "Doce de abóbora", "Creme de cupuaçu"]
+		"items": ["Queijo", "Queijo coalho", "Pamonha", "Curau de milho", "Canjica", "Bolo de fubá", "Elixir de guaraná", "Tigela de açaí", "Pé de moleque", "Doce de abóbora", "Creme de cupuaçu"]
 	},
 	"fortitude": {
 		"name": "Corpo Forte",
@@ -376,7 +387,7 @@ const QUESTS := [
 	{
 		"id": "q_first_tool", "track": "main", "npc": "",
 		"title": "Mãos de Sobrevivente",
-		"desc": "Reúna materiais na mata e construa sua primeira ferramenta no menu de Criação [B].",
+		"desc": "Reúna materiais na mata e construa sua primeira ferramenta no tronco de criação ao lado da casa.",
 		"icon": "water_gourd", "goal_target": "wood_clareira",
 		"reward_items": {"Material de abrigo": 2},
 		"reward_xp": {"lore_xp": 2},
@@ -462,7 +473,7 @@ const ACHIEVEMENTS := [
 	{"id": "ach_first_dish", "title": "Primeira Brasa", "desc": "Preparou seu primeiro alimento ou prato típico.", "category": "Culinária", "icon": "tacaca_bowl"},
 	{"id": "ach_chef_5", "title": "Cozinheiro da Mata", "desc": "Preparou 5 receitas diferentes da cozinha amazônica e brasileira.", "category": "Culinária", "icon": "moquem_fish"},
 	{"id": "ach_chef_12", "title": "Mestre dos Sabores", "desc": "Preparou 12 receitas diferentes ao longo da jornada.", "category": "Culinária", "icon": "feijoada_bowl"},
-	{"id": "ach_builder_3", "title": "Mestre do Engenho", "desc": "Instalou 3 estações culinárias nos marcos integrados.", "category": "Construção", "icon": "fogao_lenha_ext"},
+	{"id": "ach_builder_3", "title": "Mestre do Engenho", "desc": "Instalou 3 estações culinárias nos marcos integrados.", "category": "Construção", "icon": "panela_barro_prop"},
 	{"id": "ach_utensils_5", "title": "Artesão Completo", "desc": "Produziu 5 utensílios tradicionais na Criação [B].", "category": "Construção", "icon": "batedor_manteiga"},
 	{"id": "ach_shelter_3", "title": "Teto Firme", "desc": "Restaurou a casa abandonada até o estágio Paredes Rebocadas.", "category": "Abrigo", "icon": "cabin_stage_3"},
 	{"id": "ach_shelter_5", "title": "Lar da Floresta", "desc": "Concluiu todos os 5 estágios da reforma da casa.", "category": "Abrigo", "icon": "cabin_restored"},
@@ -472,7 +483,7 @@ const ACHIEVEMENTS := [
 	{"id": "ach_healer_friend", "title": "Amigo do Pajé", "desc": "Ajudou e foi tratado pelo Pajé Raoni ao menos 3 vezes.", "category": "Aldeia", "icon": "healer_portrait"},
 	{"id": "ach_compendium_15", "title": "Etnobotânico", "desc": "Registrou 15 saberes naturais no Livro da Floresta.", "category": "Saberes", "icon": "acai_bunch"},
 	{"id": "ach_elder", "title": "Ancião da Amazônia", "desc": "Alcançou a fase final do ciclo de vida como Ancião.", "category": "Ciclo de Vida", "icon": "elder_portrait"},
-	{"id": "ach_all_tools", "title": "Sobrevivente Equipado", "desc": "Construiu todas as ferramentas de sobrevivência na Criação [B].", "category": "Sobrevivência", "icon": "hunting_bow"}
+	{"id": "ach_all_tools", "title": "Sobrevivente Equipado", "desc": "Construiu todas as ferramentas de sobrevivência no tronco de criação.", "category": "Sobrevivência", "icon": "hunting_bow"}
 ]
 
 const COMPOST_TIME := 8.0
@@ -776,14 +787,22 @@ func clear_usable_slot(id: int, usable_idx: int) -> void:
 func has_space_for(_id: int, item: String, _special: bool = false) -> bool:
 	return not item.is_empty()
 
+static func star_count(slot: Dictionary) -> int:
+	return int(slot.get("stars", slot.count if slot.get("special", false) else 0))
+
+func set_stack(slot: Dictionary, count: int, stars: int) -> void:
+	slot.count = count
+	slot.stars = clampi(stars, 0, count)
+	slot.special = slot.stars > 0
+
 func add_item(id: int, item: String, special: bool = false, _auto_select: bool = false, qty: int = 1) -> bool:
 	if item.is_empty() or qty <= 0: return false
 	var inv := ensure_inventory(id)
 	var chosen := -1
 	for i in range(inv.size()):
 		var sl: Dictionary = inv[i]
-		if str(sl.get("item", "")) == item and bool(sl.get("special", false)) == special:
-			sl.count = int(sl.count) + qty
+		if str(sl.get("item", "")) == item and int(sl.count) > 0:
+			set_stack(sl, int(sl.count) + qty, star_count(sl) + (qty if special else 0))
 			chosen = i
 			break
 	if chosen < 0:
@@ -791,8 +810,7 @@ func add_item(id: int, item: String, special: bool = false, _auto_select: bool =
 			var sl: Dictionary = inv[i]
 			if int(sl.get("count", 0)) <= 0 or str(sl.get("item", "")) == "":
 				sl.item = item
-				sl.count = qty
-				sl.special = special
+				set_stack(sl, qty, qty if special else 0)
 				chosen = i
 				break
 	if chosen < 0:
@@ -812,7 +830,7 @@ func take_active_item(id: int) -> bool:
 		idx = _find_inv_slot_for(inv, hand, bool(state.special_hands.get(id, false)))
 	if idx >= 0 and idx < inv.size():
 		var sl: Dictionary = inv[idx]
-		sl.count = int(sl.count) - 1
+		set_stack(sl, int(sl.count) - 1, star_count(sl) - 1)
 		if int(sl.count) <= 0:
 			sl.item = ""
 			sl.count = 0
@@ -835,9 +853,10 @@ func swap_inventory_slots(id: int, a: int, b: int) -> void:
 	if a == b or a < 0 or b < 0 or a >= inv.size() or b >= inv.size(): return
 	var sa: Dictionary = inv[a]
 	var sb: Dictionary = inv[b]
-	if str(sa.get("item", "")) != "" and str(sa.get("item", "")) == str(sb.get("item", "")) and bool(sa.get("special", false)) == bool(sb.get("special", false)):
-		sb.count = int(sb.count) + int(sa.count)
-		sa.item = ""; sa.count = 0; sa.special = false
+	if str(sa.get("item", "")) != "" and str(sa.get("item", "")) == str(sb.get("item", "")):
+		set_stack(sb, int(sb.count) + int(sa.count), star_count(sb) + star_count(sa))
+		sa.item = ""; set_stack(sa, 0, 0)
+		if selected_slot_of(id) == a: state.selected_slot[id] = b
 		sync_hand_from_slot(id)
 		return
 	var tmp := sa.duplicate()
@@ -859,12 +878,12 @@ func sort_inventory(id: int) -> void:
 		if int(sl.get("count", 0)) <= 0 or str(sl.get("item", "")) == "": continue
 		var rem := int(sl.count)
 		for m: Dictionary in merged:
-			if m.item == sl.item and bool(m.special) == bool(sl.special):
-				m.count = int(m.count) + rem
+			if m.item == sl.item:
+				set_stack(m, int(m.count) + rem, star_count(m) + star_count(sl))
 				rem = 0
 				break
 		if rem > 0:
-			merged.append({"item": str(sl.item), "count": rem, "special": bool(sl.special)})
+			merged.append(sl.duplicate())
 	merged.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return str(x.item) < str(y.item))
 	var target_len := maxi(INV_SLOTS, ((merged.size() + 3) / 4) * 4)
 	inv.resize(target_len)
@@ -887,7 +906,7 @@ func drop_inventory_slot(id: int, slot_idx: int) -> String:
 	var sl: Dictionary = inv[slot_idx]
 	if int(sl.get("count", 0)) <= 0 or str(sl.get("item", "")) == "": return ""
 	var dropped := str(sl.item)
-	sl.count = int(sl.count) - 1
+	set_stack(sl, int(sl.count) - 1, star_count(sl) - 1)
 	if int(sl.count) <= 0:
 		sl.item = ""; sl.count = 0; sl.special = false
 	sync_hand_from_slot(id)
@@ -941,7 +960,7 @@ func consume_ingredients(id: int, reqs: Dictionary) -> bool:
 			var sl: Dictionary = inv[i]
 			if int(sl.get("count", 0)) > 0 and names.has(str(sl.get("item", ""))):
 				var take := mini(need, int(sl.count))
-				sl.count = int(sl.count) - take
+				set_stack(sl, int(sl.count) - take, star_count(sl) - take)
 				need -= take
 				if int(sl.count) <= 0:
 					sl.item = ""; sl.count = 0; sl.special = false
@@ -997,7 +1016,7 @@ func station_defs() -> Array:
 	return culinary.get("stations", [])
 
 func station_def(station_type: String) -> Dictionary:
-	var canonical := "forno_lenha" if station_type == "oven" or station_type == "clay_oven" else ("fogao_lenha" if station_type == "stove" else station_type)
+	var canonical := "forno_lenha" if station_type == "oven" or station_type == "clay_oven" else station_type
 	for sd: Dictionary in station_defs():
 		if str(sd.get("id", "")) == canonical:
 			return sd
@@ -1005,7 +1024,6 @@ func station_def(station_type: String) -> Dictionary:
 
 func station_type_of(key: String) -> String:
 	if key == "oven" or key == "clay_oven": return "forno_lenha"
-	if key == "stove": return "fogao_lenha"
 	if state.campfires.has(key): return "campfire"
 	var pmap: Dictionary = state.get("placed_stations", {})
 	if pmap.has(key):
@@ -1046,8 +1064,6 @@ func station_built(key: String) -> bool:
 	if BUILD_COSTS.has(key):
 		var cur := int(state.get("built_stations", {}).get(key, 0))
 		return cur >= int(BUILD_COSTS[key][1])
-	if key == "stove":
-		return int(state.get("shelter_stage", 0)) >= 2
 	if state.get("placed_stations", {}).has(key):
 		return true
 	return true
@@ -1613,7 +1629,7 @@ func consume_hand(id: int) -> String:
 		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 18.0)
 		take_active_item(id)
 		state["meals_eaten"] = int(state.get("meals_eaten", 0)) + 1
-		return "Você comeu %s fresco da mata." % hand.to_lower()
+		return "Você comeu %s." % hand.to_lower()
 	return ""
 
 func drink_stream_water(id: int, filled_gourd: bool = false) -> String:
@@ -1623,7 +1639,7 @@ func drink_stream_water(id: int, filled_gourd: bool = false) -> String:
 	v.hunger = minf(100.0, float(v.hunger) + 6.0)
 	v["thirst"] = 100.0
 	if filled_gourd:
-		return "Você bebeu água fresca e encheu sua cabaça no igarapé!"
+		return "Você bebeu água fresca e encheu sua cuia no igarapé!"
 	return "Você bebeu água fresca do igarapé · vigor e disposição renovados!"
 
 func drink_from_gourd(id: int) -> String:
@@ -1635,7 +1651,7 @@ func drink_from_gourd(id: int) -> String:
 	v.hp = minf(float(max_hp()), float(v.hp) + 6.0)
 	v.hunger = minf(100.0, float(v.hunger) + 5.0)
 	v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 42.0)
-	return "Você bebeu água fresca da cabaça · vigor renovado! (%d/%d)" % [int(state.water), water_capacity()]
+	return "Você bebeu água fresca da cuia · vigor renovado! (%d/%d)" % [int(state.water), water_capacity()]
 
 func spend_stamina(id: int, cost: float) -> void:
 	var v := ensure_peer(id)
@@ -1780,7 +1796,7 @@ func release(id: int) -> void:
 			dumped = true
 			for _c in range(cnt):
 				state.storage.append(nm)
-				if bool(sl.get("special", false)):
+				if _c < star_count(sl):
 					_add_special_storage(nm)
 	if not dumped:
 		var hand: String = hands.get(id, "")
@@ -1835,57 +1851,23 @@ func craft_tool_step(id: int) -> Dictionary:
 	if st >= TOOL_CRAFT_STEPS.size():
 		return {"ok": false, "unlocked": false, "msg": "Todas as ferramentas já foram construídas!"}
 	var step_cfg: Dictionary = TOOL_CRAFT_STEPS[st]
-	var needed := int(step_cfg.cost)
-	var prog := int(state.get("tool_craft_progress", 0))
-	var applied := false
-	for m: String in ["Material de abrigo", "Resina de breu", "Lenha"]:
-		while prog < needed and inventory_total(id, m) > 0:
-			consume_ingredients(id, {m: 1})
-			spend_stamina(id, 4.0)
-			prog += 2 if m != "Lenha" else 1
-			applied = true
-		if prog >= needed:
-			break
-	if not applied:
-		return {"ok": false, "unlocked": false, "msg": "Faltam Lenha, Material de abrigo ou Resina de breu na mochila."}
-	if prog >= needed:
-		for t_idx: int in step_cfg.unlocks:
-			unlock_tool(t_idx)
-			if t_idx == 1:
-				state.water = maxi(1, int(state.water))
-		state.tool_craft_stage = st + 1
-		state.tool_craft_progress = 0
-		evaluate_progression(id)
-		return {"ok": true, "unlocked": true, "msg": "Ferramenta construída: %s!" % str(step_cfg.name)}
-	state.tool_craft_progress = prog
-	return {"ok": true, "unlocked": false, "msg": "Construindo %s (%d/%d recursos aplicados)." % [str(step_cfg.name), prog, needed]}
+	var materials: Dictionary = step_cfg.materials
+	if not consume_ingredients(id, materials):
+		return {"ok": false, "msg": "Separe os materiais para %s · %s" % [step_cfg.name, tool_materials(st)]}
+	for tool: int in step_cfg.unlocks:
+		unlock_tool(tool)
+	state.tool_craft_stage = st + 1
+	state.tool_craft_progress = 0
+	spend_stamina(id, 4.0)
+	evaluate_progression(id)
+	return {"ok": true, "unlocked": true, "msg": "Ferramenta construída: %s!" % step_cfg.name}
 
-func _handle_craft_bench(id: int) -> String:
-	if not bool(state.get("book_found", false)):
-		return ""
-	var st := int(state.get("tool_craft_stage", 0))
-	if st >= TOOL_CRAFT_STEPS.size():
-		return ""
-	var hand: String = hands.get(id, "")
-	if hand not in ["Lenha", "Material de abrigo", "Resina de breu"]:
-		return ""
-	var step_cfg: Dictionary = TOOL_CRAFT_STEPS[st]
-	var gain := 2 if hand in ["Material de abrigo", "Resina de breu"] else 1
-	take_active_item(id)
-	spend_stamina(id, 7.0)
-	var prog := int(state.get("tool_craft_progress", 0)) + gain
-	var needed := int(step_cfg.cost)
-	if prog >= needed:
-		for t_idx: int in step_cfg.unlocks:
-			unlock_tool(t_idx)
-			if t_idx == 1:
-				state.water = maxi(1, int(state.water))
-		state.tool_craft_stage = st + 1
-		state.tool_craft_progress = 0
-		evaluate_progression(id)
-		return "Ferramenta construída: %s!" % str(step_cfg.name)
-	state.tool_craft_progress = prog
-	return "Construindo %s (%d/%d recursos aplicados)." % [str(step_cfg.name), prog, needed]
+func tool_materials(stage: int) -> String:
+	var parts: Array[String] = []
+	var materials: Dictionary = TOOL_CRAFT_STEPS[stage].materials
+	for item: String in materials:
+		parts.append("%d× %s" % [materials[item], item])
+	return ", ".join(parts)
 
 func place_campfire(id: int, pos: Vector2, flip_h: bool = false) -> Dictionary:
 	if inventory_total(id, "Lenha") < 2:
@@ -1948,7 +1930,7 @@ func place_station(id: int, station_type: String, pos: Vector2, spot_id: String 
 	return {"ok": true, "key": key, "msg": "%s instalado no cenário!" % str(sdef.name)}
 
 func recipes_for_station(station_type: String) -> Array:
-	var canonical := "forno_lenha" if station_type == "oven" or station_type == "clay_oven" else ("fogao_lenha" if station_type == "stove" else station_type)
+	var canonical := "forno_lenha" if station_type == "oven" or station_type == "clay_oven" else station_type
 	var out: Array = []
 	for rec: Dictionary in culinary.get("dish_recipes", []):
 		var sts: Array = rec.get("stations", [])
@@ -2161,6 +2143,28 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 	ensure_peer(id)
 	var hand: String = hands.get(id, "")
 
+	if target == "costa_peixe":
+		if not state.has("fish_pen"):
+			if not consume_ingredients(id, {"Lenha": 4, "Cipó": 2}): return "Separe 4 lenhas e 2 cipós para cercar o pesqueiro."
+			state.fish_pen = []
+			return "Pesqueiro construído e vazio."
+		var stock: Array = state.fish_pen
+		if hand in FISH_SPECIES or hand == "Peixe fresco":
+			stock.append([hand, bool(state.special_hands.get(id, false))])
+			take_active_item(id)
+			return "%s colocado no pesqueiro." % hand
+		if not hand.is_empty() or stock.is_empty(): return "Use as mãos livres para retirar um peixe." if not stock.is_empty() else "Pesqueiro vazio."
+		var fish: Array = stock.pop_front()
+		add_item(id, fish[0], fish[1])
+		return "Retirou %s do pesqueiro." % fish[0]
+	if target == "boar_tracks":
+		if not state.book_found:
+			return "Dois sulcos fundos em cada pegada. O barro ainda está úmido."
+		if "Javali" in state.book:
+			return "As pegadas de javali levam até a terra revolvida junto às palmeiras."
+		discover("Javali")
+		return "Pegadas de javali! Você registrou os rastros no Livro da Floresta."
+
 	# Forest Book discovery inside abandoned cabin
 	if target == "forest_book":
 		if not bool(state.get("book_found", false)):
@@ -2177,7 +2181,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 
 	# Tool crafting stump (legacy fallback)
 	if target == "craft_bench":
-		return _handle_craft_bench(id)
+		return str(craft_tool_step(id).msg) if state.book_found else "Encontre o livro dentro da casa."
 
 	# Shelter restoration (physical workbench/beam by the cabin)
 	if target == "shelter_work":
@@ -2288,7 +2292,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			return c_ord
 		evaluate_progression(id)
 		if not has_tool(4):
-			return "Caçador Cauã · Você ainda não tem um arco! Reúna madeira, fibra e resina de breu e abra a Criação [B] para construir seu Arco Indígena."
+			return "Caçador Cauã · Você ainda não tem um arco! Reúna lenha, cipó e pedra e use o tronco perto da casa para construir seu Arco Indígena."
 		if life_stage() == 0 and int(state.get("hunt_xp", 0)) < 3:
 			return "Caçador Cauã · Enquanto criança, não enfrente a onça! Use a luz da fogueira e treine seu arco nas cutias e mutuns da mata."
 		var d_ord := daily_order()
@@ -2330,7 +2334,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		if has_tool(1) and int(state.water) < water_capacity():
 			state.water = water_capacity()
 			if tool == 1:
-				return "Cabaça abastecida nas águas limpas do riacho."
+				return "Cuia abastecida nas águas limpas do riacho."
 			return drink_stream_water(id, true)
 		return drink_stream_water(id, false)
 
@@ -2357,12 +2361,12 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 		spend_stamina(id, 4.0)
 		return "%s: colheu %s." % [str(gspec.get("label", target)), ", ".join(gained)]
 
-	# Lake / Pier: pegar ou beber água com Cabaça [2], ou pescar com Vara [4]
+	# Lake / Pier: pegar ou beber água com Cuia [2], ou pescar com Vara [4]
 	if target == "pier":
 		if tool == 1 and has_tool(1):
 			if int(state.water) < water_capacity():
 				state.water = water_capacity()
-				return "Cabaça abastecida nas águas limpas do lago."
+				return "Cuia abastecida nas águas limpas do lago."
 			return drink_stream_water(id, false)
 		if not has_tool(3) or tool != 3: return ""
 		if state.jobs.has("pier"):
@@ -2497,7 +2501,7 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 			"duration": prep_time,
 			"tended": false,
 			"special_in": bool(state.special_hands.get(id, false)),
-			"is_dish": target in ["stove", "oven"]
+			"is_dish": target == "oven"
 		}
 		take_active_item(id)
 		return "Preparo artesanal iniciado."
@@ -2561,6 +2565,7 @@ func required_tool(target: String) -> int:
 func unavailable_reason(id: int, target: String, _tool: int) -> String:
 	var hand: String = hands.get(id, "")
 	if target == "craft_bench":
+		if not state.book_found: return "Encontre o livro dentro da casa."
 		return ""
 	if BUILD_COSTS.has(target) and not station_built(target):
 		if not bool(state.get("book_found", false)):
@@ -2622,13 +2627,11 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 	if target == "pier":
 		if _tool == 1 and has_tool(1):
 			return ""
-		if not has_tool(3): return "Construa primeiro a Vara de pesca na Criação [B]"
+		if not has_tool(3): return "Construa primeiro a Vara de pesca no tronco junto à casa"
 		if state.jobs.has("pier"):
 			var pjob: Dictionary = state.jobs["pier"]
 			if state.time < float(pjob.ready) and not can_tend("pier"): return "Aguardando peixe no igarapé..."
 			return ""
-	if target == "stove" and not station_built(target):
-		return "Restaure a casa até Nível 2 (%s) para usar o fogão interno" % SHELTER_STAGES[2]
 	if target == "table":
 		var feast: Dictionary = state.get("table_feast", {})
 		if int(feast.get("servings", 0)) > 0:
@@ -2642,8 +2645,8 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		if not plot_unlocked(idx): return "Restaure o Abrigo (Nv. 1) para ampliar o plantio"
 		var p: Dictionary = state.plots[idx]
 		if hand == "Adubo" and (p.stage == 2 or p.stage == 3): return ""
-		if p.stage == 2 and not has_tool(1): return "Construa a Cabaça d'água para regar (ou aguarde chuva)"
-		if p.stage == 2 and int(state.water) <= 0: return "Encha a cabaça d'água no igarapé"
+		if p.stage == 2 and not has_tool(1): return "Construa a Cuia de coco para regar (ou aguarde chuva)"
+		if p.stage == 2 and int(state.water) <= 0: return "Encha a cuia d'água no igarapé"
 		if p.stage == 3: return "Crescendo (%s) · estágio %d/3" % [CROPS[int(p.crop)], plot_growth_stage(p)]
 	return ""
 
@@ -2656,15 +2659,25 @@ func hint_is_passive(id: int, target: String, tool: int = 0) -> bool:
 	return false
 
 func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
+	if target == "craft_bench":
+		var stage := int(state.tool_craft_stage)
+		if stage >= TOOL_CRAFT_STEPS.size(): return "Ferramentas concluídas"
+		return "Fabricar %s · %s" % [TOOL_CRAFT_STEPS[stage].name, tool_materials(stage)]
+	if target == "costa_peixe":
+		if not state.has("fish_pen"): return "Construir pesqueiro · 4 lenhas e 2 cipós"
+		return "Colocar peixe equipado · mãos livres para retirar (%d)" % state.fish_pen.size()
 	if target.begins_with("spot_") and not state.get("placed_stations", {}).has(target):
 		return "Marco de construção · [E] Construir equipamento integrado aqui"
 	var reason := unavailable_reason(id, target, tool)
 	if reason != "": return reason
 	var hand: String = hands.get(id, "")
+	if target == "boar_tracks":
+		return "Reexaminar rastros de javali" if "Javali" in state.book else "Examinar pegadas no barro"
 	if target == "forest_book":
 		return "Examinar o Livro da Floresta encontrado na casa" if not bool(state.get("book_found", false)) else "Abrir Livro da Floresta"
 	if target == "shelter_work":
 		var st := int(state.get("shelter_stage", 0))
+		if st >= SHELTER_COSTS.size(): return "Abrigo restaurado"
 		if SHELTER_MAT_GAINS.has(hand):
 			return "Aplicar %s na reforma → %s (%d/%d)" % [hand.to_lower(), SHELTER_STAGES[st + 1], int(state.get("shelter_progress", 0)), SHELTER_COSTS[st]]
 		return "Painel de Reforma da Casa (%s · %d/%d)" % [SHELTER_STAGES[st + 1], int(state.get("shelter_progress", 0)), SHELTER_COSTS[st]]
@@ -2707,16 +2720,16 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		return "Conversar com o Artesão Iuri (trocas indígenas)"
 	if target == "stream_water" or target == "water_varzea":
 		if tool == 1 and has_tool(1) and int(state.water) < water_capacity():
-			return "Encher cabaça no riacho · %d/%d" % [int(state.water), water_capacity()]
+			return "Encher cuia no riacho · %d/%d" % [int(state.water), water_capacity()]
 		if has_tool(1) and int(state.water) < water_capacity():
-			return "Beber água e encher cabaça no riacho"
+			return "Beber água e encher cuia no riacho"
 		return "Beber água fresca do riacho"
 	if GATHER_SPOTS.has(target):
 		return "Colher / Coletar: %s" % str(GATHER_SPOTS[target].get("label", target))
 	if target == "pier":
 		if tool == 1 and has_tool(1):
 			if int(state.water) < water_capacity():
-				return "Encher cabaça no lago · %d/%d" % [int(state.water), water_capacity()]
+				return "Encher cuia no lago · %d/%d" % [int(state.water), water_capacity()]
 			return "Beber água fresca do lago"
 		if state.jobs.has("pier"):
 			if can_tend("pier"): return "Puxar fisgada agora! ★"
@@ -2735,12 +2748,6 @@ func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> Stri
 		if hand == "Adubo" and (p.stage == 2 or p.stage == 3): return "Aplicar adubo orgânico"
 		var chosen_crop: String = CROPS[seed_type] if (int(p.stage) <= 1 and seed_type >= 0 and seed_type < CROPS.size()) else CROPS[int(p.crop)]
 		return ["Plantar muda (%s)" % chosen_crop, "Plantar muda (%s)" % chosen_crop, "Regar muda", "Crescendo", "Colher " + chosen_crop.to_lower()][int(p.stage)]
-	if target == "stove":
-		if state.jobs.has(target):
-			var rjob: Dictionary = state.jobs[target]
-			if can_tend(target): return "Mexer %s no ponto! ★" % str(rjob.product).to_lower()
-			return ("Retirar " if state.time >= float(rjob.ready) else "Preparando ") + str(rjob.product)
-		return "Abrir painel: Fogão a lenha"
 	match target:
 		"table":
 			var feast: Dictionary = state.get("table_feast", {})

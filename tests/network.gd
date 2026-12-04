@@ -45,6 +45,14 @@ func run() -> void:
 			while int(game.farm.state.shelter_stage) < 1 and elapsed() < 22:
 				await process_frame
 			if int(game.farm.state.shelter_stage) < 1: return fail("reforma cooperativa do abrigo")
+		game.farm.state.book_found = true
+		for peer: int in game.actors:
+			if peer != 1:
+				game.actors[peer].position = game.land.anchors["boar_tracks"]
+		game.dirty = true
+		while not "Javali" in game.farm.state.book and elapsed() < 24:
+			await process_frame
+		if not "Javali" in game.farm.state.book: return fail("registro remoto dos rastros")
 		await create_timer(0.35).timeout
 		for peer: int in game.actors:
 			if peer != 1 and game.actors[peer].appearance != 3: return fail("aparência remota")
@@ -69,6 +77,13 @@ func run() -> void:
 				game.request_action.rpc_id(1, "shelter_work", game.farm.prompt(me, "shelter_work", 0), 0)
 			while int(game.farm.state.shelter_stage) < 1 and elapsed() < 22:
 				await process_frame
+		while not game.farm.state.book_found and elapsed() < 24:
+			await process_frame
+		await create_timer(0.25).timeout
+		game.request_action.rpc_id(1, "boar_tracks", game.farm.prompt(me, "boar_tracks", 0), 0)
+		while not "Javali" in game.farm.state.book and elapsed() < 24:
+			await process_frame
+		if game.farm.state.book.count("Javali") != 1: return fail("descoberta compartilhada no Livro")
 		await create_timer(1.5).timeout
 		game.leave_game()
 	print("OK P2P ", role, " / ", count)

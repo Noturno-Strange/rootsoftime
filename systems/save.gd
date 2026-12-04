@@ -108,6 +108,13 @@ static func recover(defaults: Dictionary, slot: int = -1) -> Dictionary:
 					for lk: String in pm.keys():
 						if lk.begins_with("engenho_"):
 							pm.erase(lk)
+					for station: Dictionary in pm.values():
+						if station.get("type") == "fogao_lenha": station.type = "panela_barro"
+					if data.jobs.has("stove"):
+						pm["st_panela_casa"] = {"type": "panela_barro", "pos": [4380, 658], "lit": true, "fuel": 180.0, "spot": "", "flip_h": false}
+						data.jobs["st_panela_casa"] = data.jobs.stove
+						data.jobs.erase("stove")
+					data.get("crafted_utensils", []).erase("utensil_iron_pot")
 					data["placed_stations"] = pm
 					return data
 	return defaults
@@ -150,7 +157,7 @@ static func write(survival: RefCounted, slot: int = -1) -> bool:
 			for sl: Dictionary in invs[peer_id]:
 				for _c in range(int(sl.get("count", 0))):
 					saved.storage.append(str(sl.item))
-					if bool(sl.get("special", false)):
+					if _c < survival.star_count(sl):
 						smap[str(sl.item)] = int(smap.get(str(sl.item), 0)) + 1
 			invs.erase(peer_id)
 	saved.inventories = invs

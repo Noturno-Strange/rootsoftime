@@ -20,6 +20,8 @@ var wounded := false
 var activity := ""
 var action_time := 0.0
 var action_duration := 0.65
+var shore_float := Vector2.ZERO
+var wading := false
 var fishing_active := false
 var fishing_biting := false
 var aim_angle := 0.0
@@ -177,14 +179,14 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	var bounce := (3.6 if sprinting else 1.2) * ratio
 	var fish_tug := sin(float(Time.get_ticks_msec()) * 0.014) * 1.2 if (fishing_active and fishing_biting and not moving) else 0.0
 	if swimming:
-		figure.position = Vector2(0.0, 22.0 * ratio + sin(swim_time) * (2.2 if moving else 1.1))
+		figure.position = Vector2(0.0, (7.0 if wading else 22.0) * ratio + sin(swim_time) * (2.2 if moving else 1.1))
 		if acting and not uses_native_action:
 			figure.rotation = dir_sign * sin(act_t * PI) * 0.07
 		else:
 			figure.rotation = dir_sign * (0.24 if moving else 0.03) + sin(swim_time) * (0.07 if moving else 0.02)
 		figure.material = _swim_mat
 		_swim_mat.set_shader_parameter("sprite_h", float(figure.texture.get_height()))
-		_swim_mat.set_shader_parameter("submerge", 0.44 + 0.02 * sin(swim_time))
+		_swim_mat.set_shader_parameter("submerge", (0.16 if wading else 0.44) + 0.02 * sin(swim_time))
 		_swim_mat.set_shader_parameter("swim_phase", swim_time)
 		swim_ripple.visible = true
 		var wake_phase := fposmod(swim_time, TAU) / TAU
@@ -213,6 +215,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 			"fertilize": "soil",
 			"harvest": "",
 			"fish": "fishing_rod",
+			"net": "cast_net",
 			"cook": "tacaca_bowl",
 			"pick": "",
 			"hunt": "hunting_bow"
@@ -220,14 +223,17 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		if prop_key.is_empty():
 			tool_prop.visible = false
 		else:
-			var prop_h := (38.0 if prop_key in ["fishing_rod", "hunting_bow"] else 20.0) * ratio
+			var prop_h := (38.0 if prop_key in ["fishing_rod", "hunting_bow", "cast_net"] else 20.0) * ratio
 			art.paint(tool_prop, prop_key, prop_h)
 			tool_prop.centered = true
 			tool_prop.offset = Vector2.ZERO
 			tool_prop.flip_h = figure.flip_h
 			var swing := lerpf(-0.22, 0.28, sin(act_t * PI)) * dir_sign
 			var hand_off := Vector2(16.0 * ratio * dir_sign, -38.0 * ratio + 5.0 * sin(act_t * PI))
-			if activity == "cook":
+			if activity == "net":
+				hand_off += Vector2(30 * dir_sign, 24) * reach * ratio
+				tool_prop.scale *= 1.0 + reach
+			elif activity == "cook":
 				hand_off += Vector2(cos(TAU * act_t) * 5.0 * dir_sign, reach * 3.0) * ratio
 			elif activity == "build":
 				hand_off.y += reach * 14.0 * ratio
@@ -264,6 +270,15 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	cargo.visible = has_cargo_icon and not acting and not fishing_active and not swimming
 	if cargo.visible:
 		cargo.position = Vector2(13.0 * ratio * dir_sign, -35.0 * ratio + figure.position.y)
+
+	queue_redraw()
+
+func _draw() -> void:
+	if shore_float == Vector2.ZERO or not fishing_active: return
+	var tip := to_local(get_rod_tip_world())
+	var bob := to_local(shore_float) + Vector2.DOWN * sin(idle_time * (12 if fishing_biting else 3)) * 1.6
+	draw_polyline(PackedVector2Array([tip, tip.lerp(bob, 0.5) + Vector2.DOWN * 5, bob]), Color("#ddd3ae"), 1.2, true)
+	draw_circle(bob, 2.8, Color("#bd6840"), true, -1, true)
 
 func get_rod_tip_world() -> Vector2:
 	if figure and figure.texture:

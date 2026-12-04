@@ -149,3 +149,27 @@ Registro técnico e de Game Design do ciclo contínuo: **estudar → analisar �
 - **Cadeias culinárias e ícones completos (`content/culinary.json`):** integrados todos os ícones em `item_icons` (`Mel`, `Tacacá`, `Beiju de folha`, `Tucupi fervido`, `Infusão calmante`, `Creme de cupuaçu`, `Elixir de guaraná`, `Pirarucu na brasa`, `Farinha d'água`, `Adubo`, `Ervas de cura`) e as receitas amazônicas executáveis nas estações (`preparar_tucupi`, `preparar_ervas_cura`, `compostar_adubo`, `tigela_acai`, `beiju_de_folha`, `tacaca`, `caldeirada_tambaqui`, `creme_cupuacu`, `elixir_guarana`, `balsamo_copaiba`, `infusao_calmante`, `antidoto_floresta`).
 - **Materiais, encomendas e missões corrigidos (`systems/survival.gd`, `systems/placement.gd`):** adicionados `crop_mandioca` e `crop_pimenta` na Várzea; corrigidos itens inexistentes em `DAILY_ORDERS`, `QUESTS` e `MEAL_BUFF_SPECS` (`Açúcar mascavo`, `Carne moqueada` e trilha sul em `q_costa_expedition`); cadastrado `Mel` em `RAW_FOODS`, `ICON` e `COMPENDIUM`; ajustada entrega ao Pajé Raoni e dicas de Barra Usável `[6–9]`.
 - **Auditoria completa automatizada (`tests/rules.gd`):** suíte ampliada verificando jornada real do zero até `12/12` missões, `16/16` conquistas, `8/8` utensílios, `16/16` estações, `33/33` processamentos, `36/36` pratos/remédios, `4/4` trocas e `8/8` encomendas diárias.
+
+## Exploração do barreiro · 3 de dezembro de 2026
+
+O Livro previa a descoberta de fauna durante a exploração, mas o registro do javali dependia do abate. A exploração de fauna em [Alba](https://www.albawildlife.com/) e a leitura da paisagem em [A Highland Song](https://www.inklestudios.com/a-highland-song/) motivaram uma interação com as pegadas já pintadas na borda sul do barreiro. Antes de encontrar o Livro, o jogador lê uma pista. Depois, pode identificar o javali e compartilhar o saber com a sessão.
+
+A revisão também revelou que dois saves com a mesma quantidade de saberes podiam exibir o mesmo compêndio. A interface agora compara as entradas. Para as próximas descobertas, testar tanto a releitura quanto a troca entre jornadas com coleções diferentes.
+
+Validação em Godot 4.7.2: 773 verificações de regras, sessões ENet de dois e quatro jogadores, reconexão e percurso gráfico aprovados. A captura diurna está em [reports/rastros.jpg](../reports/rastros.jpg). O teste de regras ainda reportou 19 instâncias ObjectDB alocadas ao encerrar. A legibilidade das pegadas à noite e na chuva fica para a próxima avaliação.
+
+### Observação direta e conferência do habitat
+
+Parar e observar um mesmo javali por dois segundos, entre a distância de fuga e o limite de 210 px, identifica a espécie para a sessão. O anfitrião acompanha cada observador e animal separadamente. A releitura das pegadas, o avistamento e a caça convergem para a mesma entrada.
+
+A suíte passou com 782 verificações de regras, sessões ENet de dois e quatro jogadores e reconexão. Os novos casos cobrem interrupção, fauna ausente, caça antes ou depois dos rastros, persistência e troca de compêndios com o mesmo número de entradas. A regressão de rede confirma a ação de um visitante nas pegadas e o recebimento do saber nos clientes. Para comparar a experiência das duas ordens de descoberta, o teste abre o Livro pelo prólogo real, pois missões também concedem pontos.
+
+O percurso gráfico passou. Conferidas as capturas do [temporal](../reports/rastros_chuva.jpg) e da [noite](../reports/rastros_noite.jpg) depois dos avisos transitórios. A pista perde contraste à noite, e o comando contextual segue legível na margem sul. O encerramento do teste de regras ainda acusa 19 instâncias ObjectDB alocadas.
+
+## Versão 1.0.23
+
+A vara permite pescar junto à margem e a rede pode ser lançada na água rasa. O pesqueiro construído na foz guarda os peixes depositados pelos jogadores. A revisão das receitas substituiu o fogão a lenha pela panela de barro e eliminou a exigência de rede nos preparos culinários.
+
+A mochila reúne alimentos comuns e especiais na mesma pilha, preservando as unidades especiais. Os nove atalhos podem ser reorganizados. Equipamentos podem ser construídos dentro da casa e a fogueira exige um local externo.
+
+Passaram as 787 verificações de regras, o cooperativo local com dois e quatro jogadores, a reconexão e o percurso gráfico. O teste de regras ainda informa 19 instâncias ObjectDB alocadas ao encerrar.

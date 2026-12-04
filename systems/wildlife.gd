@@ -29,6 +29,10 @@ const SPAWNS := [
 	{"id": "javali_3", "species": "Javali", "anim": "javali", "height": 37.0, "home": Vector2(7020, 1428), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"}
 ]
 
+const OBSERVATION_SECONDS := 2.0
+const OBSERVATION_DISTANCE := 210.0
+const FLEE_DISTANCE := 135.0
+
 const RESPAWN_TIME := 38.0
 const SAFE_ZONES := [
 	[Vector2(450, 520), 210.0],  # Clareira imediata do abrigo
@@ -164,6 +168,7 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 	for ent: Dictionary in entities:
 		var id_str: String = ent.id
 		if float(ent.respawn_at) > now:
+			ent.erase("observers")
 			ent.alert = false
 			continue
 		if int(ent.hp_cur) <= 0:
@@ -185,6 +190,24 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 				nearest_dist = d
 				nearest_peer = pid
 				nearest_pos = ppos
+
+		if ent.anim == "javali" and survival.state.book_found and not "Javali" in survival.state.book:
+			var previous: Dictionary = ent.get("observers", {})
+			var watching := {}
+			for peer: int in actors:
+				var observer = actors[peer]
+				var distance: float = pos.distance_to(observer.position)
+				if distance <= FLEE_DISTANCE or distance > OBSERVATION_DISTANCE or observer.velocity.length() > 5.0 or observer.sleeping:
+					continue
+				var duration := float(previous.get(peer, 0.0)) + dt
+				if duration >= OBSERVATION_SECONDS:
+					survival.discover("Javali")
+					events.append({"kind": "sighting", "peer": peer, "pos": pos})
+					break
+				watching[peer] = duration
+			ent.observers = watching
+		else:
+			ent.erase("observers")
 
 		var target_vel := Vector2.ZERO
 		var alert_now := false
@@ -231,7 +254,7 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 				if pos.distance_to(patrol) > 8.0:
 					target_vel = (patrol - pos).normalized() * float(ent.speed) * 0.42
 		else:
-			var spook_range := 135.0 * detect_mult
+			var spook_range := FLEE_DISTANCE * detect_mult
 			if nearest_peer != -1 and nearest_dist < spook_range:
 				var flee := (pos - nearest_pos).normalized()
 				var candidate := pos + flee * float(ent.speed) * dt

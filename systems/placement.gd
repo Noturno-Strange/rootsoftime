@@ -2,7 +2,9 @@ extends RefCounted
 
 const Survival = preload("res://systems/survival.gd")
 const WIND_SHADER = preload("res://systems/wind_sway.gdshader")
-const HOME_INDOOR := ["stove", "table", "bed", "forest_book"]
+# Limites das margens amostrados das pinturas, em linhas de 400 unidades.
+var riverbanks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/riverbanks.json"))
+const HOME_INDOOR := ["table", "bed", "forest_book"]
 const HOME_ROOM_ORIGIN := Vector2(4600, 820)
 const HOME_ENTRY := Vector2(4600, 768)
 const HOME_PORCH := Vector2(302, 404)
@@ -69,8 +71,8 @@ const STATION_BUILD_SPOTS := {
 
 const SITES := {
 	"home": [Vector2(365, 375), "cabin_stage_0", 282, 152],
+	"craft_bench": [Vector2(578, 355), "craft_stump", 52, 17],
 	"shelter_work": [Vector2(272, 416), "shelter_bundle", 42, 18],
-	"stove": [Vector2(4380, 658), "home_stove", 62, 30],
 	"table": [Vector2(4600, 712), "home_table", 62, 38],
 	"bed": [Vector2(4864, 634), "home_bed", 68, 38],
 	"forest_book": [Vector2(4726, 654), "home_diary", 54, 20]
@@ -317,24 +319,18 @@ func find_nearest_free_spot(pos: Vector2, placed_stations: Dictionary, max_dist:
 			best_k = sk
 	return best_k
 
-func can_place_world_object(p: Vector2, min_dist: float = 56.0) -> bool:
+func can_place_world_object(p: Vector2, min_dist: float = 56.0, allow_indoor: bool = false) -> bool:
 	if HOME_FLOOR_RECT.has_point(p):
-		return false
+		if not allow_indoor or p.distance_to(HOME_ENTRY) < min_dist: return false
 	var zb := zone_bounds(p)
 	if not zb.grow(-24.0).has_point(p):
 		return false
 	var z := zone_for_point(p)
+	if in_water(p) or fishing_bank(p, false): return false
 	if z == "mata":
-		if _in_river(p, 16.0): return false
 		if Rect2(215, 235, 305, 165).has_point(p): return false
 		if _dist_to_trails(p) < 38.0: return false
-	elif z == "varzea":
-		if p.x >= 7985.0: return false
-	elif z == "costa":
-		var shore_x := 11060.0 - 0.32 * maxf(0.0, p.y - 420.0)
-		if p.x >= shore_x - 36.0: return false
 	for k: String in anchors:
-		if k in HOME_INDOOR: continue
 		if visuals.has(k) and not visuals[k].visible: continue
 		if p.distance_to(anchors[k]) < min_dist:
 			return false
@@ -364,33 +360,48 @@ func reveal_rooms(viewer: Vector2, delta: float) -> void:
 		roof.modulate.a = move_toward(roof.modulate.a, opacity, delta * 5.0)
 		interiors["home"].visible = inside
 
+func _terrain_material(bank_sheet: String = "") -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://systems/terrain_blend.gdshader")
+	material.set_shader_parameter("low_grass", preload("res://assets/capim_baixo.webp"))
+	if riverbanks.has(bank_sheet):
+		var rows: Array = riverbanks[bank_sheet]
+		var contour := Image.create_empty(1, rows.size(), false, Image.FORMAT_RGF)
+		for y in range(rows.size()):
+			contour.set_pixel(0, y, Color(float(rows[y][0]) / 400, float(rows[y][1]) / 400, 0))
+		material.set_shader_parameter("bank_edges", ImageTexture.create_from_image(contour))
+		material.set_shader_parameter("painted_river", true)
+	return material
+
 func build(root: Node2D, atlas: RefCounted) -> void:
 	art = atlas
 	_build_sampled_trails()
 	var ground := Sprite2D.new()
 	ground.texture = preload("res://assets/ground.webp")
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ground.centered = false
 	ground.scale = Vector2(1536, 1024) / ground.texture.get_size()
+	ground.material = _terrain_material()
 	root.add_child(ground)
 
 	var clearing := Sprite2D.new()
 	clearing.texture = preload("res://assets/clearing.webp")
+	clearing.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	clearing.centered = false
 	clearing.position.x = 1280
 	clearing.scale = Vector2(WORLD_SIZE.x - 1280.0, 1024.0) / clearing.texture.get_size()
-	var clear_mat := ShaderMaterial.new()
-	clear_mat.shader = preload("res://systems/terrain_blend.gdshader")
+	var clear_mat := _terrain_material("clearing")
 	clear_mat.set_shader_parameter("fade_left", 0.055)
 	clearing.material = clear_mat
 	root.add_child(clearing)
 
 	var south := Sprite2D.new()
 	south.texture = preload("res://assets/baixada.webp")
+	south.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	south.centered = false
 	south.position.y = 850
 	south.scale = Vector2(WORLD_SIZE.x, WORLD_SIZE.y - 850.0) / south.texture.get_size()
-	var south_mat := ShaderMaterial.new()
-	south_mat.shader = preload("res://systems/terrain_blend.gdshader")
+	var south_mat := _terrain_material("baixada")
 	south_mat.set_shader_parameter("fade_top", 0.045)
 	south_mat.set_shader_parameter("force_opaque_after_top", 0.06)
 	south.material = south_mat
@@ -398,16 +409,20 @@ func build(root: Node2D, atlas: RefCounted) -> void:
 
 	var varzea_ground := Sprite2D.new()
 	varzea_ground.texture = preload("res://assets/varzea_ground.webp")
+	varzea_ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	varzea_ground.centered = false
 	varzea_ground.position = ZONE_RECTS["varzea"].position
 	varzea_ground.scale = ZONE_RECTS["varzea"].size / varzea_ground.texture.get_size()
+	varzea_ground.material = _terrain_material("varzea_ground")
 	root.add_child(varzea_ground)
 
 	var costa_ground := Sprite2D.new()
 	costa_ground.texture = preload("res://assets/costa_ground.webp")
+	costa_ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	costa_ground.centered = false
 	costa_ground.position = ZONE_RECTS["costa"].position
 	costa_ground.scale = ZONE_RECTS["costa"].size / costa_ground.texture.get_size()
+	costa_ground.material = _terrain_material("costa_ground")
 	root.add_child(costa_ground)
 
 	root.add_child(soil_layer)
@@ -565,6 +580,7 @@ func _build_varzea_zone() -> void:
 	mud.position = vo + Vector2(965, 1390)
 	mud.scale = Vector2.ONE * 330.0 / mud.texture.get_width()
 	soil_layer.add_child(mud)
+	anchors["boar_tracks"] = mud.position + Vector2(0, 42)
 	place("acai_tree", vo + Vector2(854, 1362), 190, 16)
 	place("heliconia_clump", vo + Vector2(823, 1378), 58)
 	place("tropical_bush_2", vo + Vector2(1045, 1315), 62)
@@ -580,17 +596,10 @@ func _build_varzea_zone() -> void:
 	_add_gather_site("varzea_pedra", "mossy_boulder_1", vo + Vector2(1740, 1220), 68, 22)
 	_add_gather_site("varzea_pedra_oeste", "mossy_boulder_2", vo + Vector2(435, 815), 58, 18)
 	var water_v := Node2D.new()
-	water_v.position = vo + Vector2(1955, 860)
+	water_v.position = vo + Vector2(2040, 850)
 	display.add_child(water_v)
 	visuals["water_varzea"] = water_v
 	anchors["water_varzea"] = water_v.position
-
-	# Colisão do riacho de irrigação na borda leste (x >= 8045)
-	for sy in [220.0, 620.0, 1020.0, 1440.0]:
-		var wblock := Node2D.new()
-		wblock.position = vo + Vector2(2150.0, sy)
-		display.add_child(wblock)
-		obstacle(wblock, 115.0, 220.0)
 
 	# Árvores, arbustos e troncos formando clareiras orgânicas (mantendo saídas oeste/sul e marcos livres)
 	for tp: Array in [
@@ -631,7 +640,7 @@ func _build_costa_zone() -> void:
 	_add_gather_site("costa_dende_2", "dende_palm", co + Vector2(760, 1020), 205, 20)
 	_add_gather_site("costa_sal", "sea_salt_rock", co + Vector2(1245, 955), 78, 22)
 	_add_gather_site("costa_camarao", "shrimp_trap", co + Vector2(1385, 845), 54, 10)
-	_add_gather_site("costa_peixe", "fish_drying_rack", co + Vector2(1340, 560), 104, 16)
+	_add_gather_site("costa_peixe", "fish_pen", co + Vector2(1540, 560), 54, 10)
 
 	place("wooden_canoe", co + Vector2(1440, 660), 80, 12)
 	place("heliconia_clump", co + Vector2(540, 620), 90, 0)
@@ -643,18 +652,6 @@ func _build_costa_zone() -> void:
 	place("tropical_bush_1", co + Vector2(804, 691), 52)
 	place("grass_tuft", co + Vector2(858, 687), 26)
 	place("grass_tuft", co + Vector2(1309, 575), 20)
-
-	# Lagoon water collision on east/SE coastline
-	for lcol: Array in [
-		[Vector2(1690, 260), 160.0, 240.0],
-		[Vector2(1660, 680), 165.0, 220.0],
-		[Vector2(1580, 1140), 200.0, 240.0],
-		[Vector2(1240, 1390), 240.0, 120.0]
-	]:
-		var lblock := Node2D.new()
-		lblock.position = co + lcol[0]
-		display.add_child(lblock)
-		obstacle(lblock, lcol[1], lcol[2])
 
 	# Coastal edge palms (keeping NW exit corridor open)
 	for cp: Array in [
@@ -738,18 +735,39 @@ func _in_river(pos: Vector2, margin: float = 18.0) -> bool:
 	var cove_dist := Vector2((pos.x - 2375.0) * 0.92, (pos.y - 1265.0) * 1.15).length() - 62.0
 	return minf(d_spine, cove_dist) < (210.0 + margin)
 
+func water_direction(pos: Vector2, wading: bool) -> Vector2:
+	if inside_building("home", pos) or in_water(pos) != wading: return Vector2.ZERO
+	for i in range(12):
+		var direction := Vector2.RIGHT.rotated(i * TAU / 12.0)
+		if in_water(pos + direction * (50.0 if wading else 64.0)) != wading:
+			return -direction if wading else direction
+	return Vector2.ZERO
+
+func fishing_bank(pos: Vector2, wading: bool) -> bool:
+	return water_direction(pos, wading) != Vector2.ZERO
+
 func in_water(pos: Vector2) -> bool:
 	if inside_building("home", pos) or PIER_DECK_RECT.has_point(pos):
 		return false
-	var z := zone_for_point(pos)
-	if z == "mata":
-		return _in_river(pos, -8.0)
-	elif z == "varzea":
-		return pos.x >= 8035.0
-	elif z == "costa":
-		var shore_x := 11060.0 - 0.32 * maxf(0.0, pos.y - 420.0)
-		return pos.x >= shore_x - 16.0
-	return false
+	var zone := zone_for_point(pos)
+	var bounds: Rect2 = ZONE_RECTS.get(zone, Rect2())
+	if not bounds.has_point(pos): return false
+	var sheet := zone + "_ground"
+	if zone == "mata":
+		if pos.y >= 882:
+			sheet = "baixada"
+			bounds = Rect2(0, 850, WORLD_SIZE.x, WORLD_SIZE.y - 850)
+		else:
+			sheet = "clearing"
+			bounds = Rect2(1280, 0, WORLD_SIZE.x - 1280, 1024)
+			if not bounds.has_point(pos): return false
+	var uv := (pos - bounds.position) / bounds.size
+	var rows: Array = riverbanks[sheet]
+	var row := clampf(uv.y * rows.size() - 0.5, 0, rows.size() - 1)
+	var a: Array = rows[floori(row)]
+	var b: Array = rows[ceili(row)]
+	var x := uv.x * 400.0
+	return x >= lerpf(a[0], b[0], fmod(row, 1)) and x < lerpf(a[1], b[1], fmod(row, 1))
 
 func _is_clear_for_scenery(pos: Vector2, min_anchor_dist: float = 68.0, min_trail_dist: float = 54.0, allow_river_bank: bool = false) -> bool:
 	if not BOUNDS.grow(-18.0).has_point(pos): return false
@@ -1001,11 +1019,15 @@ func _build_biodiversity() -> void:
 	_add_gather_site("pedra_trilha", "mossy_boulder_1", Vector2(1265, 435), 56, 16)
 	_add_gather_site("pedra_igarape_1", "mossy_boulder_2", Vector2(2195, 1055), 56, 16)
 	_add_gather_site("pedra_igarape_2", "mossy_boulder_1", Vector2(1965, 1415), 52, 16)
-	_add_gather_site("cipo_clareira", "tropical_bush_2", Vector2(980, 445), 74, 10)
-	_add_gather_site("cipo_igarape", "tropical_bush_1", Vector2(1825, 1215), 74, 10)
+	_add_gather_site("cipo_clareira", "castanha_tree", Vector2(980, 445), 232, 20)
+	_add_gather_site("cipo_igarape", "pequi_tree", Vector2(1825, 1215), 210, 18)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
+	for k: String in ["cipo_clareira", "cipo_igarape"]:
+		var hanging: Sprite2D = art.sprite("hanging_vine", 105)
+		hanging.position = Vector2(-8, -33)
+		visuals[k].add_child(hanging)
 	var forest_species := ["castanha_tree", "acai_tree", "pequi_tree", "banana", "mango", "acerola_tree"]
 
 	# Moldura densa de dossel nas bordas norte, oeste e leste do mundo
@@ -1218,6 +1240,9 @@ func update_environment(survival: RefCounted, rod_tip_world: Vector2 = Vector2.Z
 
 	# Sincronizar fogueiras livres posicionadas e estações dinâmicas
 	_sync_dynamic_objects(survival)
+	if visuals.has("costa_peixe"):
+		var built: bool = survival.state.has("fish_pen")
+		art.paint(visuals.costa_peixe.get_node("Illustration"), "fish_pen" if built else "firewood", 54.0 if built else 17.0)
 
 	# Atualizar chamas, brilhos e ícones de receitas em preparo/prontas
 	for fk: String in survival.state.campfires:
@@ -1380,14 +1405,8 @@ func refresh(survival: RefCounted) -> void:
 			var t := float(st) / 5.0
 			room_spr.modulate = Color("#8b9180").lerp(Color.WHITE, t)
 
-	# Fogão interno desbloqueado conforme restauração da casa
-	if visuals.has("stove"):
-		var ok: bool = survival.station_built("stove")
-		visuals["stove"].visible = ok
-		if site_obstacles.has("stove"):
-			site_obstacles["stove"].disabled = not ok
 
-	# Outdoor survival stations start unbuilt (hidden until book_found, then build_stake until built)
+
 	for bk: String in Survival.BUILD_COSTS:
 		if not visuals.has(bk): continue
 		var is_built: bool = survival.station_built(bk)

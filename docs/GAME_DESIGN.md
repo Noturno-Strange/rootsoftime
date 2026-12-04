@@ -69,13 +69,13 @@ Recursos naturais da Amazônia com regeneração ecológica (evitando devastaç�
 ### 4.3. Fogueiras Livres, Equipamentos Primitivos e Culinária Tradicional
 A fogueira e os equipamentos tradicionais formam a base da sobrevivência e da gastronomia brasileira no cenário:
 - **Fogueira Posicionável pelo Jogador (`[B]` ou botão no HUD):** o jogador escolhe livremente um ponto válido do terreno para erguer a fogueira (`2× Lenha`), visualizando uma prévia verde/vermelha em tempo real; precisa ser alimentada com lenha (ou resina durante chuvas amazônicas).
-- **16 Equipamentos Primitivos em Pontos Fixos Integrados:** a produção das **20 receitas tradicionais brasileiras** (*Pamonha*, *Curau de milho*, *Canjica*, *Bolo de fubá*, *Pão de queijo*, *Feijão tropeiro*, *Feijoada*, *Arroz carreteiro*, *Galinhada*, *Baião de dois*, *Vaca atolada*, *Tutu de feijão*, *Moqueca de peixe*, *Acarajé*, *Tapioca*, *Cuscuz nordestino*, *Escondidinho de carne-seca*, *Doce de abóbora*, *Cocada* e *Pé de moleque*) utiliza equipamentos físicos construídos pelo jogador diretamente nos **marcos fixos integrados ao cenário** (com sombra e vegetação de base, sem equipamentos pré-espalhados) — *Moenda de cana*, *Moinho de pedra*, *Pilão de madeira*, *Tipiti indígena*, *Prensa de mandioca*, *Peneira artesanal*, *Ralador manual*, *Forno de farinha*, *Prensa de queijo*, *Batedor de manteiga*, *Defumador*, *Tacho de cobre*, *Forno a lenha*, *Fogão a lenha*, *Panela de barro* e *Esteira de secagem* — além dos kits de ferramentas artesanais fabricados na bancada.
+- **15 equipamentos com posição escolhida pelo jogador:** a produção das **20 receitas tradicionais brasileiras** (*Pamonha*, *Curau de milho*, *Canjica*, *Bolo de fubá*, *Pão de queijo*, *Feijão tropeiro*, *Feijoada*, *Arroz carreteiro*, *Galinhada*, *Baião de dois*, *Vaca atolada*, *Tutu de feijão*, *Moqueca de peixe*, *Acarajé*, *Tapioca*, *Cuscuz nordestino*, *Escondidinho de carne-seca*, *Doce de abóbora*, *Cocada* e *Pé de moleque*) utiliza equipamentos físicos construídos pelo jogador em pontos secos e válidos do cenário. A prévia permite escolher a posição e espelhar a peça antes de confirmar. Os equipamentos incluem *Moenda de cana*, *Moinho de pedra*, *Pilão de madeira*, *Tipiti indígena*, *Prensa de mandioca*, *Peneira artesanal*, *Ralador manual*, *Forno de farinha*, *Prensa de queijo*, *Batedor de manteiga*, *Defumador*, *Tacho de barro*, *Forno de barro*, *Panela de barro* e *Esteira de secagem* — além dos kits de ferramentas artesanais fabricados na bancada.
 - **Painel Estilizado de Estação (Caminhar até o Objeto + Preparo Visual):** interagir (`[E]`) com qualquer estação física no cenário abre um painel estilizado temático onde o jogador encaixa manualmente todos os ingredientes da receita selecionada, confere as ferramentas e processos autênticos e inicia o preparo diretamente na estação do mundo.
 
 ### 4.4. O Livro da Floresta e Inventário Ilimitado
 Encontrado na casa abandonada no início do jogo, o Livro reúne herbário, receitas e uma **Mochila Ilimitada** (pilhas sem teto rígido e grade rolável expansível com filtros por categoria).
 1. **Herbário e Fauna:** ilustrações e notas sobre cada planta, fruto, peixe e animal avistado ou coletado (indicando se é comestível cru, exige preparo, é medicinal ou peçonhento).
-2. **Cadeias de Beneficiamento e 20 Receitas Brasileiras:** secagem, ralagem, extração no tipiti/moenda, decantação de goma/polvilho, cura no defumador, prensagem de queijo, batimento de manteiga e cozimento em tacho/panela/forno/fogão a lenha.
+2. **Cadeias de Beneficiamento e 20 Receitas Brasileiras:** secagem, ralagem, extração no tipiti/moenda, decantação de goma/polvilho, cura no defumador, prensagem de queijo, batimento de manteiga e cozimento em tacho, panela e forno de barro.
 3. **Guia de Abrigo e Artesanato:** etapas visuais para restaurar a casa em 6 estágios e montar ferramentas e estações.
 
 ### 4.5. Animais Perigosos, Fuga e Habilidades de Caça
@@ -85,7 +85,7 @@ A fauna reage de forma orgânica à presença, barulho e fogo:
 - **Predadores Territoriais:**
   - *Onça-pintada* ou *Queixada agressivo*: patrulham trilhas profundas ou aproximam-se à noite. Na fase **Criança**, o jogador **não tem força para enfrentá-los de frente** e deve **fugir**, usar arbustos para despistar, atravessar pontes estreitas ou alcançar a luz de uma **fogueira** / abrigo.
 - **Progressão de Caça e Pesca:**
-  - Começa com coleta, pesca simples na margem e pequenas armadilhas/funda.
+  - A vara é lançada de terra firme perto da água. Com a rede fabricada e as mãos livres, o jogador entra no raso para pescar. Na foz, pode construir um cercado vazio para guardar peixes e retirá-los depois.
   - Evolui com o crescimento do personagem e aprendizado: **Lança de madeira → Arco indígena → Zarabatana silenciosa / Vara de pesca reforçada**.
   - A habilidade de **Caça** melhora furtividade (menor raio de detecção pelas presas), precisão, velocidade de disparo e aproveitamento de carne/couro/penas sem desperdício.
 
@@ -98,7 +98,7 @@ A antiga casa abandonada começa gravemente deteriorada — repleta de **buracos
 - **Estágio 4 — Casa Caiada e Firme (+24 pts):** todos os buracos e rachaduras desaparecem completamente.
 - **Estágio 5 — Lar Restaurado da Floresta (+34 pts):** morada amazônica completa com lamparina acesa e varanda acolhedora para até 4 jogadores.
 
-O mundo interconectado também se expande organicamente por **trilhas naturais que vão até as bordas do mapa** (transição automática ao caminhar até o fim da estrada, sem objetos de teleporte) entre **3 zonas coerentes**: **1. Clareira & Igarapé**, **2. Várzea dos Cultivos & Engenho** (clareiras silvestres, cultivos brasileiros, pastagem rústica e marcos de construção para o jogador) e **3. Foz dos Coqueirais & Dendê** (coqueiros, palmeiras costeiras, sal e pesca de camarão), enriquecidas com aves em voo, borboletas e flores silvestres.
+O mundo interconectado também se expande organicamente por **trilhas naturais que vão até as bordas do mapa** (transição automática ao caminhar até o fim da estrada, sem objetos de teleporte) entre **3 zonas coerentes**: **1. Clareira & Igarapé**, **2. Várzea dos Cultivos & Engenho** (clareiras silvestres, cultivos brasileiros, pastagem rústica e áreas para o jogador instalar equipamentos) e **3. Foz dos Coqueirais & Dendê** (coqueiros, palmeiras costeiras, sal e pesca de camarão), enriquecidas com aves em voo, borboletas e flores silvestres.
 
 ### 4.7. Crescer e Envelhecer ao Longo da Jornada
 O tempo vivido na floresta (dias sobrevividos combinados a marcos de aprendizado do Livro e restauração do abrigo) conduz o personagem por **4 fases discretas da vida**, sincronizadas visualmente e em atributos:
@@ -110,11 +110,17 @@ O tempo vivido na floresta (dias sobrevividos combinados a marcos de aprendizado
 | **3. Adulto** | ~92 px · auge físico | Máximo vigor, saúde e força para construir estruturas avançadas do abrigo, caçar grandes presas e enfrentar perigos da mata profunda. |
 | **4. Ancião (Guardião da Mata)** | ~88 px · cabelos grisalhos, postura sábia | Vigor bruto ligeiramente menor que no auge, mas **maestria máxima** em culinária, ervas medicinais (remédios dobrados), menor detecção por animais e respeito pleno na aldeia indígena. |
 
-**Marcos atuais (nunca por uma única noite de sono):** Jovem exige Livro encontrado + dia ≥ 3 + abrigo estágio ≥ 1; Adulto exige dia ≥ 7 + abrigo ≥ 2 + 6 saberes no Livro; Ancião exige dia ≥ 12 + abrigo ≥ 3 + 10 saberes.
+**Amadurecimento da jornada.** Restaurar o abrigo e aprender com o Livro antecipa o crescimento. Quem explora em outro ritmo também amadurece pelo tempo vivido. O primeiro dia da partida conta como dia 1.
+
+| Fase alcançada | Primeiro dia com os marcos de aprendizado | Dia em que basta o tempo vivido |
+| --- | --- | --- |
+| Jovem | Dia 4, com o Livro encontrado e abrigo no estágio 1 ou superior | 6 |
+| Adulto | Dia 8, com pelo menos 6 saberes e abrigo no estágio 2 ou superior | 14 |
+| Ancião | Dia 13, com pelo menos 10 saberes e abrigo no estágio 3 ou superior | 24 |
 
 **Identidade visual estável:** cada um dos quatro sobreviventes (Aruã, Tainá, Cauê, Iara) preserva seus traços, penteado, tom de pele e roupa ao envelhecer. A fase Ancião tem cabelos grisalhos, marcas de expressão e quadros próprios de caminhada, corrida, arco e pesca (`assets/amazon_elders.webp`). Não existe enxada: o roçado nativo é plantado diretamente com **Mudas nativas**.
 
-> Em partidas cooperativas, cada jogador progride em sua própria idade conforme os dias vividos/marcos ou acompanha a idade da jornada compartilhada da sessão (configurável pelo anfitrião, padrão: progressão individual por marcos + tempo).
+> No cooperativo, os sobreviventes compartilham a fase de vida da jornada. Ao amadurecer, cada personagem recupera a saúde e o vigor até os novos máximos.
 
 ---
 
@@ -135,3 +141,22 @@ Substitui-se o calendário temperado de 4 estações (Verão/Outono/Inverno/Prim
 - **Estação da Cheia (Inverno Amazônico / Chuvas):** pancadas de chuva frequentes (apagam fogueiras descobertas sem resina), igarapés cheios com maior fartura de peixes, maior atividade de anfíbios/lacraias/serpentes buscando terreno alto, brotação intensa de ervas.
 - **Estação da Vazante / Seca (Verão Amazônico):** dias ensolarados mais longos, trilhas de várzea secas acessíveis, época de queda de castanhas e maturação de frutos de copa (açaí, cupuaçu, tucumã).
 - **Ciclo Dia / Crepúsculo / Noite:** noites escuras e ricas em sons (sapos, corujas, insetos luminescentes), onde a luz da fogueira ou tocha de breu é essencial para caminhar com segurança.
+
+## 7. Lógica de regra — Game Designer
+
+Ao propor uma mecânica, o Game Designer descreve qual decisão ela oferece ao jogador, que pista no mundo permite tomá-la e como o jogador reconhece o resultado. Para ações com recompensa, explicita o custo, quem recebe o benefício no cooperativo e o que acontece na repetição. Um exemplo de sucesso e um caso em que o resultado deve mudar tornam a proposta verificável antes da implementação.
+
+### Leitura das pegadas de javali
+
+**Intenção.** A criança pode conhecer a fauna pela exploração. O barro revolvido e as marcas de casco na margem sul do barreiro da várzea convidam o jogador a se aproximar e examinar o chão. Examinar os rastros dispensa ferramentas e ingredientes. A pista continua legível mesmo quando o bando se afasta.
+
+| Situação ao examinar | O que o jogador percebe | Efeito na jornada |
+| --- | --- | --- |
+| Fora de alcance | É preciso chegar perto das marcas. | Nenhuma descoberta. |
+| Perto, antes de encontrar o Livro | A descrição chama atenção para os dois sulcos e a umidade do barro. | A pista pode ser revisitada depois. |
+| Perto, com o Livro e espécie desconhecida | O personagem identifica o javali e confirma o registro. | O grupo recebe uma entrada no Livro e dois pontos de saber. |
+| Perto, com o Livro e espécie conhecida | A releitura indica para onde seguem as pegadas. | O registro e a pontuação se mantêm, inclusive se outro sobrevivente examinar ou se a espécie já tiver sido descoberta pela caça. |
+
+Com o Livro em mãos, observar o mesmo javali vivo durante dois segundos também registra a espécie. O observador precisa permanecer parado, além da distância de fuga e perto o bastante para distinguir o animal (mais de 135 e até 210 px). Caminhar ou perder o animal interrompe a observação. Observar, examinar pegadas e caçar compartilham a mesma entrada.
+
+**Critério de aceitação.** Na mesma jornada cooperativa, uma criança examina o barro antes de obter o Livro. Após encontrá-lo, um companheiro volta ao barreiro e identifica a espécie. Ambos consultam o mesmo registro. Uma nova visita preserva a pontuação alcançada.

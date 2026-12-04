@@ -32,6 +32,8 @@ const PNG_SHEETS := {
 }
 
 func _init() -> void:
+	for key in ["fish_pen", "hanging_vine", "cast_net"]:
+		textures[key] = load("res://assets/%s.png" % key)
 	var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/atlas.json"))
 	for key: String in defs:
 		var d: Array = defs[key]
