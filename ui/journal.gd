@@ -3001,7 +3001,7 @@ func _refresh_station_panel() -> void:
 			if not _st_surv.has_utensil(str(uid)):
 				can_u = false
 				break
-		var can_i: bool = _st_surv.has_ingredients(_st_me, r.get("ingredients", {}))
+		var can_i: bool = _st_surv.has_ingredients(_st_me, r.get("ingredients", {})) and int(_st_surv.state.water) >= int(r.get("water", 0))
 		var row := button(_st_list_box, ("✓ " if (can_u and can_i) else "") + str(r.out), func() -> void:
 			_st_rec_id = str(r.id)
 			_staged_ings.clear()
@@ -3066,7 +3066,10 @@ func _refresh_station_panel() -> void:
 	_st_detail_box.add_child(ing_grid)
 
 	var reqs: Dictionary = selected_rec.get("ingredients", {})
-	var all_staged := true
+	var water_needed := int(selected_rec.get("water", 0))
+	var all_staged := int(_st_surv.state.water) >= water_needed
+	if water_needed > 0:
+		label(_st_detail_box, "Água na cuia · %d/%d" % [int(_st_surv.state.water), water_needed], 14, INK)
 	for ing_name: String in reqs:
 		var need_qty := int(reqs[ing_name])
 		var bag_qty := int(_st_surv.inventory_total(_st_me, ing_name))

@@ -173,3 +173,9 @@ A vara permite pescar junto à margem e a rede pode ser lançada na água rasa. 
 A mochila reúne alimentos comuns e especiais na mesma pilha, preservando as unidades especiais. Os nove atalhos podem ser reorganizados. Equipamentos podem ser construídos dentro da casa e a fogueira exige um local externo.
 
 Passaram as 787 verificações de regras, o cooperativo local com dois e quatro jogadores, a reconexão e o percurso gráfico. O teste de regras ainda informa 19 instâncias ObjectDB alocadas ao encerrar.
+
+## Versão 1.0.24
+
+A produção de arroz, queijo, manteiga, tucupi e farinhas de mandioca passou a exigir os preparos intermediários no cenário. O cipó fornece fibras para torcer barbante no tronco de criação e o fermento é preparado com fubá e água da cuia.
+
+Com as melhorias de terreno e pesca da versão 1.0.23, a revisão passou em 878 verificações de regras, no cooperativo local de dois e quatro jogadores, na reconexão e no percurso gráfico. O teste encerra depois de o mixer liberar os recursos de áudio.

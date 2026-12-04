@@ -175,7 +175,7 @@ const GATHER_SPOTS := {
 	"crop_horta": {"drops": [["Couve", 2], ["Tomate", 2]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Horta de couve e tomate"},
 	"crop_temperos_1": {"drops": [["Alho", 2], ["Cebola", 2], ["Coentro", 1]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Canteiro de temperos"},
 	"crop_temperos_2": {"drops": [["Açafrão-da-terra", 2], ["Alho", 1], ["Cebola", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Açafrão e raízes"},
-	"crop_especiarias": {"drops": [["Canela", 2], ["Cravo", 2], ["Fermento natural", 2], ["Barbante vegetal", 2]], "bonus_utensil": "", "cd": 22.0, "label": "Especiarias e fibras"},
+	"crop_especiarias": {"drops": [["Canela", 2], ["Cravo", 2]], "bonus_utensil": "", "cd": 22.0, "label": "Canela e cravo"},
 	"crop_mandioca": {"drops": [["Mandioca", 2]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Roçado de mandioca"},
 	"crop_pimenta": {"drops": [["Pimenta-de-cheiro", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Pimenteira-de-cheiro"},
 	"pedra_clareira": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Afloramento de pedra"},
@@ -185,11 +185,11 @@ const GATHER_SPOTS := {
 	"pedra_igarape_2": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Pedras do igarapé"},
 	"varzea_pedra": {"drops": [["Pedra", 2], ["Lenha", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Pedras e lenha da várzea"},
 	"varzea_pedra_oeste": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Pedras da várzea"},
-	"cipo_clareira": {"drops": [["Cipó", 2], ["Barbante vegetal", 1]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Cipó-titica da mata"},
-	"cipo_igarape": {"drops": [["Cipó", 2], ["Barbante vegetal", 1]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Cipós ribeirinhos"},
+	"cipo_clareira": {"drops": [["Cipó", 3]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Cipó-titica da mata"},
+	"cipo_igarape": {"drops": [["Cipó", 3]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Cipós ribeirinhos"},
 	"curral_vaca": {"drops": [["Leite", 2]], "req_utensil": "milk_bucket", "req_msg": "Produza o Balde de Ordenha na Criação [B] para ordenhar a vaca.", "cd": 20.0, "label": "Vaca leiteira"},
 	"curral_galinheiro": {"drops": [["Ovos", 2], ["Carne de galinha", 1]], "bonus_utensil": "", "cd": 20.0, "label": "Galinheiro rústico"},
-	"curral_boi": {"drops": [["Carne bovina", 2], ["Costela bovina", 2]], "req_utensil": "utensil_knife", "req_msg": "Produza Faca, Facão e Cutelo na Criação [B] para preparar cortes bovinos.", "cd": 26.0, "label": "Corte bovino do curral"},
+	"curral_boi": {"drops": [["Carne bovina", 2], ["Costela bovina", 2], ["Coalho animal", 1]], "req_utensil": "utensil_knife", "req_msg": "Produza Faca, Facão e Cutelo na Criação [B] para preparar cortes bovinos.", "cd": 26.0, "label": "Corte bovino do curral"},
 	"costa_coco_1": {"drops": [["Coco", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Coqueiro da foz"},
 	"costa_coco_2": {"drops": [["Coco", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Coqueiro da foz"},
 	"costa_dende_1": {"drops": [["Dendê", 2]], "bonus_utensil": "utensil_knife", "cd": 24.0, "label": "Dendezeiro"},
@@ -1964,7 +1964,9 @@ func start_station_recipe(id: int, station_key: String, recipe_id: String) -> Di
 	if rec.is_empty():
 		return {"ok": false, "msg": "Receita não encontrada."}
 	var sts: Array = rec.get("stations", [])
-	if stype != "" and not (stype in sts) and not (station_key in sts):
+	if not state.campfires.has(station_key) and not state.placed_stations.has(station_key):
+		return {"ok": false, "msg": "Construa a estação primeiro."}
+	if stype not in sts:
 		return {"ok": false, "msg": "Esta receita não pode ser preparada nesta estação."}
 	for uid: Variant in rec.get("utensils", []):
 		if not has_utensil(str(uid)):
@@ -1977,6 +1979,10 @@ func start_station_recipe(id: int, station_key: String, recipe_id: String) -> Di
 	var reqs: Dictionary = rec.get("ingredients", {})
 	if not has_ingredients(id, reqs):
 		return {"ok": false, "msg": "Faltam ingredientes na mochila para esta receita."}
+
+	var water_needed := int(rec.get("water", 0))
+	if int(state.water) < water_needed:
+		return {"ok": false, "msg": "Abasteça a cuia para este preparo."}
 
 	# Thermal stations check active fire (campfire must be lit by interacting first)
 	var sdef := station_def(stype)
@@ -1996,6 +2002,7 @@ func start_station_recipe(id: int, station_key: String, recipe_id: String) -> Di
 
 	if not consume_ingredients(id, reqs):
 		return {"ok": false, "msg": "Não foi possível separar os ingredientes."}
+	state.water = int(state.water) - water_needed
 	var dur := float(rec.get("time", 4.5)) * cook_speed_mult()
 	state.jobs[station_key] = {
 		"product": str(rec.out),
@@ -2181,6 +2188,9 @@ func act(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 
 	# Tool crafting stump (legacy fallback)
 	if target == "craft_bench":
+		if state.book_found and hand == "Cipó" and consume_ingredients(id, {"Cipó": 1}):
+			add_item(id, "Barbante vegetal", false, false, 2)
+			return "Torcendo as fibras do cipó, você fez dois barbantes."
 		return str(craft_tool_step(id).msg) if state.book_found else "Encontre o livro dentro da casa."
 
 	# Shelter restoration (physical workbench/beam by the cabin)
@@ -2660,9 +2670,10 @@ func hint_is_passive(id: int, target: String, tool: int = 0) -> bool:
 
 func prompt(id: int, target: String, tool: int = 0, seed_type: int = -1) -> String:
 	if target == "craft_bench":
+		if hands.get(id, "") == "Cipó": return "Torcer fibras de cipó em barbante"
 		var stage := int(state.tool_craft_stage)
 		if stage >= TOOL_CRAFT_STEPS.size(): return "Ferramentas concluídas"
-		return "Fabricar %s · %s" % [TOOL_CRAFT_STEPS[stage].name, tool_materials(stage)]
+		return "Fabricar %s · %s (para fazer barbante, equipe cipó)" % [TOOL_CRAFT_STEPS[stage].name, tool_materials(stage)]
 	if target == "costa_peixe":
 		if not state.has("fish_pen"): return "Construir pesqueiro · 4 lenhas e 2 cipós"
 		return "Colocar peixe equipado · mãos livres para retirar (%d)" % state.fish_pen.size()

@@ -244,6 +244,8 @@ func run() -> void:
 	var oven_key := str(oven_placed.get("key", ""))
 	check(bool(oven_placed.get("ok", false)) and oven_key != "", "Forno de barro construído e posicionado livremente com 3× Argila e 2× Pedra")
 	cook.add_item(1, "Mandioca", false, false, 1)
+	check(not cook.start_station_recipe(1, oven_key, "farinha_dagua").ok, "Raiz inteira não pode virar farinha no forno")
+	cook.add_item(1, "Puba prensada")
 	var f_rec := cook.start_station_recipe(1, oven_key, "farinha_dagua")
 	check(bool(f_rec.get("ok", false)), "Iniciar preparo de Farinha d'água no Forno de barro posicionável")
 	cook.tick(5.0)
@@ -266,6 +268,31 @@ func run() -> void:
 		var ps := cook.place_station(1, str(sd.id), spos)
 		check(bool(ps.get("ok", false)), "Estação primitiva instalável no cenário: " + str(sd.name))
 		all_stations_built[str(sd.id)] = str(ps.get("key", ""))
+
+	for forbidden: Array in [
+		["beneficiar_arroz", "pilao_madeira", "Arroz em casca"],
+		["prensar_queijo", "prensa_queijo", "Leite"],
+		["prensar_queijo_coalho", "prensa_queijo", "Leite"],
+		["preparar_tucupi", "panela_barro", "Mandioca"]
+	]:
+		cook.add_item(1, forbidden[2], false, false, 2)
+		cook.add_item(1, "Sal")
+		var amount := cook.inventory_total(1, forbidden[2])
+		var station: String = all_stations_built[forbidden[1]]
+		check(not cook.start_station_recipe(1, station, forbidden[0]).ok and not cook.state.jobs.has(station) and cook.inventory_total(1, forbidden[2]) == amount, "Recusar atalho e preservar ingredientes: " + str(forbidden[0]))
+	var craft := Survival.new()
+	craft.act(1, "forest_book")
+	craft.act(1, "crop_especiarias")
+	craft.act(1, "cipo_clareira")
+	check(craft.inventory_total(1, "Fermento natural") == 0 and craft.inventory_total(1, "Barbante vegetal") == 0, "Colheita só fornece a matéria-prima")
+	craft.assign_item_to_usable(1, "Cipó", 0)
+	var fibers := craft.inventory_total(1, "Cipó")
+	craft.act(1, "craft_bench")
+	check(craft.inventory_total(1, "Cipó") == fibers - 1 and craft.inventory_total(1, "Barbante vegetal") == 2, "Torcer cipó no tronco produz barbante")
+	cook.add_item(1, "Fubá")
+	cook.state.water = 0
+	check(not cook.start_station_recipe(1, all_stations_built.esteira_secagem, "fermentar_fuba").ok and cook.inventory_total(1, "Fubá") == 1, "Fermento exige água e preserva fubá quando a cuia está vazia")
+	check(not cook.start_station_recipe(1, "inexistente", "secar_arroz").ok, "Preparo exige uma estação construída")
 
 	var brazilian_20 := [
 		"pamonha", "curau_de_milho", "canjica", "bolo_de_fuba", "pao_de_queijo",
@@ -966,6 +993,9 @@ func run() -> void:
 				full.act(1, gk)
 			for gsk: String in Survival.GATHER_SPOTS:
 				full.act(1, gsk)
+			full.assign_item_to_usable(1, "Cipó", 0)
+			full.act(1, "craft_bench")
+			full.select_usable_slot(1, -1)
 			full.tick(35.0, [], false)
 
 	# 1) Primeiros ciclos de coleta para ferramentas, fogueira e utensílios iniciais
@@ -1066,7 +1096,7 @@ func run() -> void:
 	check(bool(full.state.village_visited) and int(full.state.shaman_heals) >= 3, "Jornada completa: zonas visitadas e Pajé atendido 3×")
 
 	# Helper para rodar qualquer receita de culinary.json usando as estações reais
-	var run_recipe_real := func(rec_d: Dictionary) -> bool:
+	var prepare_batch := func(rec_d: Dictionary) -> bool:
 		var rid := str(rec_d.id)
 		var st_c := ""
 		for s_cand: Variant in rec_d.get("stations", []):
@@ -1082,6 +1112,7 @@ func run() -> void:
 				st_c = built_station_keys[sc_s]
 				break
 		if st_c == "": return false
+		if int(rec_d.get("water", 0)) > int(full.state.water): full.act(1, "stream_water", 1)
 		var sres := full.start_station_recipe(1, st_c, rid)
 		if not bool(sres.get("ok", false)):
 			gather_cycles.call(2)
@@ -1094,47 +1125,14 @@ func run() -> void:
 		full.collect_station_job(1, st_c)
 		return true
 
-	# Resolver TODAS as receitas de processamento (repetindo precursores ramificados)
-	var done_proc := {}
-	var done_dish := {}
-	for _pass in range(4):
-		for prec: Dictionary in full.culinary.get("processing_recipes", []):
-			var pid := str(prec.id)
-			if done_proc.has(pid): continue
-			if run_recipe_real.call(prec):
-				done_proc[pid] = true
-			else:
-				# Produz precursores base que alimentam múltiplas ramificações (milho seco, mandioca ralada, goma, coco ralado, caldo de cana, etc.)
-				for sub_id: String in ["secar_milho", "ralar_mandioca", "extrair_goma", "ralar_mandioca", "ralar_coco", "moer_cana", "pilar_temperos", "secar_arroz", "bater_manteiga", "prensar_queijo_coalho"]:
-					run_recipe_real.call(full.recipe_by_id(sub_id))
-				if run_recipe_real.call(prec):
-					done_proc[pid] = true
-	check(done_proc.size() == full.culinary.get("processing_recipes", []).size(), "Jornada completa: TODAS as %d receitas de processamento executadas (%d/%d)" % [full.culinary.get("processing_recipes", []).size(), done_proc.size(), full.culinary.get("processing_recipes", []).size()])
-
-	# Estocar insumos processados suficientes para os 36 pratos e remédios
-	for prec_rep: String in [
-		"ralar_milho", "secar_milho", "moer_fuba", "moer_flocao", "pilar_canjica",
-		"secar_arroz", "beneficiar_arroz", "ralar_mandioca", "extrair_goma", "peneirar_polvilho",
-		"torrar_farinha_mandioca", "farinha_dagua", "farinha_dagua", "preparar_tucupi",
-		"ralar_coco", "ralar_coco", "extrair_leite_coco", "extrair_dende",
-		"moer_cana", "moer_cana", "moer_cana", "apurar_acucar", "apurar_acucar", "apurar_rapadura",
-		"pilar_temperos", "pilar_temperos", "pilar_acafrao", "pilar_acaraje", "torrar_amendoim",
-		"bater_manteiga", "prensar_queijo", "prensar_queijo_coalho", "derreter_banha",
-		"defumar_bacon", "defumar_linguica", "curar_carne_seca", "secar_camarao"
-	]:
-		run_recipe_real.call(full.recipe_by_id(prec_rep))
-
-	for drec: Dictionary in full.culinary.get("dish_recipes", []):
-		var did := str(drec.id)
-		if run_recipe_real.call(drec):
-			done_dish[did] = true
-		else:
-			# Se faltou algum insumo derivado usado em receita anterior, re-executa a cadeia uma vez
-			for prec_retry: String in ["farinha_dagua", "ralar_mandioca", "extrair_goma", "secar_milho", "moer_flocao", "pilar_canjica", "moer_cana", "apurar_acucar", "apurar_rapadura", "ralar_coco", "bater_manteiga", "derreter_banha", "torrar_amendoim", "pilar_temperos", "defumar_bacon", "defumar_linguica"]:
-				run_recipe_real.call(full.recipe_by_id(prec_retry))
-			if run_recipe_real.call(drec):
-				done_dish[did] = true
-	check(done_dish.size() == full.culinary.get("dish_recipes", []).size(), "Jornada completa: TODOS os %d pratos e remédios preparados (%d/%d)" % [full.culinary.get("dish_recipes", []).size(), done_dish.size(), full.culinary.get("dish_recipes", []).size()])
+	var producers := {}
+	for rec: Dictionary in full.culinary.processing_recipes:
+		producers[rec.out] = rec
+	var run_recipe_real := func(recipe: Dictionary) -> bool:
+		return prepare_chain(full, recipe, producers, prepare_batch, [])
+	for group: String in ["processing_recipes", "dish_recipes"]:
+		for recipe: Dictionary in full.culinary[group]:
+			check(run_recipe_real.call(recipe), "Jornada completa: preparar " + str(recipe.out))
 
 	# Todas as 4 trocas com o Artesão Iuri
 	var trades_ok := 0
@@ -1189,6 +1187,9 @@ func run() -> void:
 				run_recipe_real.call(full.recipe_by_id("pamonha"))
 			else:
 				gather_cycles.call(2)
+		if str(ord_d.npc) == "healer":
+			full.select_inventory_slot(1, -1)
+			full.act(1, "healer")
 		full.assign_item_to_usable(1, req_it, 0)
 		var ord_msg_f := full.act(1, str(ord_d.npc))
 		if "Gratidão" in ord_msg_f:
@@ -1226,7 +1227,17 @@ func run() -> void:
 	check(incomplete_a.is_empty(), "Jornada completa: TODAS as 16 conquistas desbloqueadas (pendentes=%s)" % str(incomplete_a))
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
-	await create_timer(0.25).timeout
 	world.queue_free()
-	await process_frame
+	await world.tree_exited
+	# O mixer libera reproduções pendentes nos ciclos seguintes à saída da cena.
+	await create_timer(0.4).timeout
 	quit(1 if failures else 0)
+
+func prepare_chain(farm: RefCounted, recipe: Dictionary, producers: Dictionary, batch: Callable, ancestors: Array) -> bool:
+	if recipe.is_empty() or recipe.id in ancestors: return false
+	for item: String in recipe.ingredients:
+		while producers.has(item) and farm.inventory_total(1, item) < int(recipe.ingredients[item]):
+			var before: int = farm.inventory_total(1, item)
+			if not prepare_chain(farm, producers[item], producers, batch, ancestors + [recipe.id]): return false
+			if farm.inventory_total(1, item) <= before: return false
+	return batch.call(recipe)
