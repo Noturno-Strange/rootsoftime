@@ -3016,74 +3016,482 @@
     279,
     317
   ],
-  "surv0_elder0": ["amazon_elders", 2, 2, 89, 216],
-  "surv0_elder1": ["amazon_elders", 258, 2, 67, 216],
-  "surv0_elder2": ["amazon_elders", 514, 2, 91, 216],
-  "surv0_elder3": ["amazon_elders", 770, 2, 86, 216],
-  "surv0_elder_run0": ["amazon_elders", 2, 258, 124, 190],
-  "surv0_elder_run1": ["amazon_elders", 258, 258, 74, 190],
-  "surv0_elder_run2": ["amazon_elders", 514, 258, 131, 190],
-  "surv0_elder_run3": ["amazon_elders", 770, 258, 108, 190],
-  "surv0_elder_bow0": ["amazon_elders", 2, 514, 133, 228],
-  "surv0_elder_bow1": ["amazon_elders", 258, 514, 152, 233],
-  "surv0_elder_bow2": ["amazon_elders", 514, 514, 158, 235],
-  "surv0_elder_bow3": ["amazon_elders", 770, 514, 146, 232],
-  "surv0_elder_fish0": ["amazon_elders", 2, 770, 138, 230],
-  "surv0_elder_fish1": ["amazon_elders", 258, 770, 228, 203],
-  "surv0_elder_fish2": ["amazon_elders", 514, 770, 156, 213],
-  "surv0_elder_fish3": ["amazon_elders", 770, 770, 203, 224],
-  "surv1_elder0": ["amazon_elders", 2, 1026, 91, 216],
-  "surv1_elder1": ["amazon_elders", 258, 1026, 81, 216],
-  "surv1_elder2": ["amazon_elders", 514, 1026, 93, 216],
-  "surv1_elder3": ["amazon_elders", 770, 1026, 83, 216],
-  "surv1_elder_run0": ["amazon_elders", 2, 1282, 146, 180],
-  "surv1_elder_run1": ["amazon_elders", 258, 1282, 170, 150],
-  "surv1_elder_run2": ["amazon_elders", 514, 1282, 113, 180],
-  "surv1_elder_run3": ["amazon_elders", 770, 1282, 120, 180],
-  "surv1_elder_bow0": ["amazon_elders", 2, 1538, 160, 228],
-  "surv1_elder_bow1": ["amazon_elders", 258, 1538, 159, 234],
-  "surv1_elder_bow2": ["amazon_elders", 514, 1538, 167, 236],
-  "surv1_elder_bow3": ["amazon_elders", 770, 1538, 141, 234],
-  "surv1_elder_fish0": ["amazon_elders", 2, 1794, 145, 229],
-  "surv1_elder_fish1": ["amazon_elders", 258, 1794, 222, 205],
-  "surv1_elder_fish2": ["amazon_elders", 514, 1794, 161, 221],
-  "surv1_elder_fish3": ["amazon_elders", 770, 1794, 199, 225],
-  "surv2_elder0": ["amazon_elders", 2, 2050, 87, 216],
-  "surv2_elder1": ["amazon_elders", 258, 2050, 74, 216],
-  "surv2_elder2": ["amazon_elders", 514, 2050, 91, 216],
-  "surv2_elder3": ["amazon_elders", 770, 2050, 78, 216],
-  "surv2_elder_run0": ["amazon_elders", 2, 2306, 125, 190],
-  "surv2_elder_run1": ["amazon_elders", 258, 2306, 89, 190],
-  "surv2_elder_run2": ["amazon_elders", 514, 2306, 130, 190],
-  "surv2_elder_run3": ["amazon_elders", 770, 2306, 96, 190],
-  "surv2_elder_bow0": ["amazon_elders", 2, 2562, 128, 228],
-  "surv2_elder_bow1": ["amazon_elders", 258, 2562, 149, 231],
-  "surv2_elder_bow2": ["amazon_elders", 514, 2562, 152, 232],
-  "surv2_elder_bow3": ["amazon_elders", 770, 2562, 143, 232],
-  "surv2_elder_fish0": ["amazon_elders", 2, 2818, 131, 217],
-  "surv2_elder_fish1": ["amazon_elders", 258, 2818, 227, 203],
-  "surv2_elder_fish2": ["amazon_elders", 514, 2818, 154, 210],
-  "surv2_elder_fish3": ["amazon_elders", 770, 2818, 168, 226],
-  "surv3_elder0": ["amazon_elders", 2, 3074, 107, 216],
-  "surv3_elder1": ["amazon_elders", 258, 3074, 99, 216],
-  "surv3_elder2": ["amazon_elders", 514, 3074, 102, 216],
-  "surv3_elder3": ["amazon_elders", 770, 3074, 104, 216],
-  "surv3_elder_run0": ["amazon_elders", 2, 3330, 132, 180],
-  "surv3_elder_run1": ["amazon_elders", 258, 3330, 174, 177],
-  "surv3_elder_run2": ["amazon_elders", 514, 3330, 138, 180],
-  "surv3_elder_run3": ["amazon_elders", 770, 3330, 127, 180],
-  "surv3_elder_bow0": ["amazon_elders", 2, 3586, 142, 228],
-  "surv3_elder_bow1": ["amazon_elders", 258, 3586, 164, 240],
-  "surv3_elder_bow2": ["amazon_elders", 514, 3586, 167, 245],
-  "surv3_elder_bow3": ["amazon_elders", 770, 3586, 144, 231],
-  "surv3_elder_fish0": ["amazon_elders", 2, 3842, 168, 233],
-  "surv3_elder_fish1": ["amazon_elders", 258, 3842, 180, 236],
-  "surv3_elder_fish2": ["amazon_elders", 514, 3842, 191, 223],
-  "surv3_elder_fish3": ["amazon_elders", 770, 3842, 220, 219],
-  "javali_0": ["javalis", 4, 3, 248, 154],
-  "javali_1": ["javalis", 260, 3, 248, 153],
-  "javali_2": ["javalis", 516, 3, 248, 150],
-  "javali_3": ["javalis", 772, 3, 248, 160],
+  "surv0_elder0": [
+    "amazon_elders",
+    2,
+    2,
+    89,
+    216
+  ],
+  "surv0_elder1": [
+    "amazon_elders",
+    258,
+    2,
+    67,
+    216
+  ],
+  "surv0_elder2": [
+    "amazon_elders",
+    514,
+    2,
+    91,
+    216
+  ],
+  "surv0_elder3": [
+    "amazon_elders",
+    770,
+    2,
+    86,
+    216
+  ],
+  "surv0_elder_run0": [
+    "amazon_elders",
+    2,
+    258,
+    124,
+    190
+  ],
+  "surv0_elder_run1": [
+    "amazon_elders",
+    258,
+    258,
+    74,
+    190
+  ],
+  "surv0_elder_run2": [
+    "amazon_elders",
+    514,
+    258,
+    131,
+    190
+  ],
+  "surv0_elder_run3": [
+    "amazon_elders",
+    770,
+    258,
+    108,
+    190
+  ],
+  "surv0_elder_bow0": [
+    "amazon_elders",
+    2,
+    514,
+    133,
+    228
+  ],
+  "surv0_elder_bow1": [
+    "amazon_elders",
+    258,
+    514,
+    152,
+    233
+  ],
+  "surv0_elder_bow2": [
+    "amazon_elders",
+    514,
+    514,
+    158,
+    235
+  ],
+  "surv0_elder_bow3": [
+    "amazon_elders",
+    770,
+    514,
+    146,
+    232
+  ],
+  "surv0_elder_fish0": [
+    "amazon_elders",
+    2,
+    770,
+    138,
+    230
+  ],
+  "surv0_elder_fish1": [
+    "amazon_elders",
+    258,
+    770,
+    228,
+    203
+  ],
+  "surv0_elder_fish2": [
+    "amazon_elders",
+    514,
+    770,
+    156,
+    213
+  ],
+  "surv0_elder_fish3": [
+    "amazon_elders",
+    770,
+    770,
+    203,
+    224
+  ],
+  "surv1_elder0": [
+    "amazon_elders",
+    2,
+    1026,
+    91,
+    216
+  ],
+  "surv1_elder1": [
+    "amazon_elders",
+    258,
+    1026,
+    81,
+    216
+  ],
+  "surv1_elder2": [
+    "amazon_elders",
+    514,
+    1026,
+    93,
+    216
+  ],
+  "surv1_elder3": [
+    "amazon_elders",
+    770,
+    1026,
+    83,
+    216
+  ],
+  "surv1_elder_run0": [
+    "amazon_elders",
+    2,
+    1282,
+    146,
+    180
+  ],
+  "surv1_elder_run1": [
+    "amazon_elders",
+    258,
+    1282,
+    170,
+    150
+  ],
+  "surv1_elder_run2": [
+    "amazon_elders",
+    514,
+    1282,
+    113,
+    180
+  ],
+  "surv1_elder_run3": [
+    "amazon_elders",
+    770,
+    1282,
+    120,
+    180
+  ],
+  "surv1_elder_bow0": [
+    "amazon_elders",
+    2,
+    1538,
+    160,
+    228
+  ],
+  "surv1_elder_bow1": [
+    "amazon_elders",
+    258,
+    1538,
+    159,
+    234
+  ],
+  "surv1_elder_bow2": [
+    "amazon_elders",
+    514,
+    1538,
+    167,
+    236
+  ],
+  "surv1_elder_bow3": [
+    "amazon_elders",
+    770,
+    1538,
+    141,
+    234
+  ],
+  "surv1_elder_fish0": [
+    "amazon_elders",
+    2,
+    1794,
+    145,
+    229
+  ],
+  "surv1_elder_fish1": [
+    "amazon_elders",
+    258,
+    1794,
+    222,
+    205
+  ],
+  "surv1_elder_fish2": [
+    "amazon_elders",
+    514,
+    1794,
+    161,
+    221
+  ],
+  "surv1_elder_fish3": [
+    "amazon_elders",
+    770,
+    1794,
+    199,
+    225
+  ],
+  "surv2_elder0": [
+    "amazon_elders",
+    2,
+    2050,
+    87,
+    216
+  ],
+  "surv2_elder1": [
+    "amazon_elders",
+    258,
+    2050,
+    74,
+    216
+  ],
+  "surv2_elder2": [
+    "amazon_elders",
+    514,
+    2050,
+    91,
+    216
+  ],
+  "surv2_elder3": [
+    "amazon_elders",
+    770,
+    2050,
+    78,
+    216
+  ],
+  "surv2_elder_run0": [
+    "amazon_elders",
+    2,
+    2306,
+    125,
+    190
+  ],
+  "surv2_elder_run1": [
+    "amazon_elders",
+    258,
+    2306,
+    89,
+    190
+  ],
+  "surv2_elder_run2": [
+    "amazon_elders",
+    514,
+    2306,
+    130,
+    190
+  ],
+  "surv2_elder_run3": [
+    "amazon_elders",
+    770,
+    2306,
+    96,
+    190
+  ],
+  "surv2_elder_bow0": [
+    "amazon_elders",
+    2,
+    2562,
+    128,
+    228
+  ],
+  "surv2_elder_bow1": [
+    "amazon_elders",
+    258,
+    2562,
+    149,
+    231
+  ],
+  "surv2_elder_bow2": [
+    "amazon_elders",
+    514,
+    2562,
+    152,
+    232
+  ],
+  "surv2_elder_bow3": [
+    "amazon_elders",
+    770,
+    2562,
+    143,
+    232
+  ],
+  "surv2_elder_fish0": [
+    "amazon_elders",
+    2,
+    2818,
+    131,
+    217
+  ],
+  "surv2_elder_fish1": [
+    "amazon_elders",
+    258,
+    2818,
+    227,
+    203
+  ],
+  "surv2_elder_fish2": [
+    "amazon_elders",
+    514,
+    2818,
+    154,
+    210
+  ],
+  "surv2_elder_fish3": [
+    "amazon_elders",
+    770,
+    2818,
+    168,
+    226
+  ],
+  "surv3_elder0": [
+    "amazon_elders",
+    2,
+    3074,
+    107,
+    216
+  ],
+  "surv3_elder1": [
+    "amazon_elders",
+    258,
+    3074,
+    99,
+    216
+  ],
+  "surv3_elder2": [
+    "amazon_elders",
+    514,
+    3074,
+    102,
+    216
+  ],
+  "surv3_elder3": [
+    "amazon_elders",
+    770,
+    3074,
+    104,
+    216
+  ],
+  "surv3_elder_run0": [
+    "amazon_elders",
+    2,
+    3330,
+    132,
+    180
+  ],
+  "surv3_elder_run1": [
+    "amazon_elders",
+    258,
+    3330,
+    174,
+    177
+  ],
+  "surv3_elder_run2": [
+    "amazon_elders",
+    514,
+    3330,
+    138,
+    180
+  ],
+  "surv3_elder_run3": [
+    "amazon_elders",
+    770,
+    3330,
+    127,
+    180
+  ],
+  "surv3_elder_bow0": [
+    "amazon_elders",
+    2,
+    3586,
+    142,
+    228
+  ],
+  "surv3_elder_bow1": [
+    "amazon_elders",
+    258,
+    3586,
+    164,
+    240
+  ],
+  "surv3_elder_bow2": [
+    "amazon_elders",
+    514,
+    3586,
+    167,
+    245
+  ],
+  "surv3_elder_bow3": [
+    "amazon_elders",
+    770,
+    3586,
+    144,
+    231
+  ],
+  "surv3_elder_fish0": [
+    "amazon_elders",
+    2,
+    3842,
+    168,
+    233
+  ],
+  "surv3_elder_fish1": [
+    "amazon_elders",
+    258,
+    3842,
+    180,
+    236
+  ],
+  "surv3_elder_fish2": [
+    "amazon_elders",
+    514,
+    3842,
+    191,
+    223
+  ],
+  "surv3_elder_fish3": [
+    "amazon_elders",
+    770,
+    3842,
+    220,
+    219
+  ],
+  "javali_0": [
+    "javalis",
+    4,
+    3,
+    248,
+    154
+  ],
+  "javali_1": [
+    "javalis",
+    260,
+    3,
+    248,
+    153
+  ],
+  "javali_2": [
+    "javalis",
+    516,
+    3,
+    248,
+    150
+  ],
+  "javali_3": [
+    "javalis",
+    772,
+    3,
+    248,
+    160
+  ],
   "item_arroz_em_casca": [
     "atlas_itens_amazonia",
     8,
@@ -3974,10 +4382,52 @@
     288
   ],
   "mandioca_roca": [
-    "atlas_cultivos_amazonia",
-    616,
-    659,
-    288,
-    201
+    "mandioca_mata",
+    0,
+    0,
+    384,
+    240
+  ],
+  "samauma": [
+    "samauma",
+    0,
+    0,
+    618,
+    650
+  ],
+  "buriti": [
+    "buriti",
+    0,
+    0,
+    405,
+    650
+  ],
+  "vitoria_folha": [
+    "vitorias_regias",
+    47,
+    20,
+    418,
+    230
+  ],
+  "vitoria_flor": [
+    "vitorias_regias",
+    580,
+    36,
+    401,
+    196
+  ],
+  "vitoria_broto": [
+    "vitorias_regias",
+    50,
+    298,
+    414,
+    206
+  ],
+  "vitoria_cobre": [
+    "vitorias_regias",
+    572,
+    280,
+    395,
+    220
   ]
 }

@@ -7,7 +7,7 @@ O projeto utiliza **Godot 4.7.2 (GL Compatibility)** e **GDScript estaticamente 
 ### Modelo de Rede P2P (1 a 4 Jogadores)
 - **Topologia:** Peer-to-Peer com Anfitrião Autoritativo (*Listen-Server* via `ENetMultiplayerPeer`, porta padrão `UDP 31842`).
 - **Fluxo:** Clientes enviam intenções de movimento, uso de ferramenta/arco (`shoot_arrow`), consumo de alimento/remédio (`request_consume`) e interação física no cenário (`request_action`). O par anfitrião valida alcance, vigor, ferramenta equipada e estado do mundo, aplicando a mutação e replicando deltas confiáveis de estado (`push_delta`) + snapshots rápidos interpolados de posição para jogadores e fauna ativa (`push_wildlife`).
-- **Persistência:** Salvamento atômico versionado (`version: 15`) com rotação `.bak` (`user://floresta_slot1..3.save`), preservando inventários ilimitados, estações/fogueiras dinâmicas, utensílios e casa em 6 estágios (`0..5`).
+- **Persistência:** Salvamento atômico versionado (`version: 16`) com rotação `.bak` (`user://floresta_slot1..3.save`), preservando inventários ilimitados, estações/fogueiras dinâmicas, utensílios e casa em 6 estágios (`0..5`).
 
 ---
 
@@ -31,13 +31,13 @@ O projeto utiliza **Godot 4.7.2 (GL Compatibility)** e **GDScript estaticamente 
 | Arquivo | Responsabilidade |
 | --- | --- |
 | `scenes/village.tscn` / `systems/village.gd` | Cena principal e loop de mundo: entradas físicas do jogador (`WASD`, ferramentas construídas `1–5`, consumo `R`, disparo de arco no clique, construção e interação `E/F`), câmera, iluminação dia/noite, halos de fogueira e sincronização P2P ENet. |
-| `systems/survival.gd` | Estado autoritativo da sessão (`version: 14`): vitais, 4 fases de vida, **construção progressiva de ferramentas** no Tronco de Criação (`craft_bench`), **construção física de fogueiras e estações artesanais**, restauração do abrigo (Estágios 0 a 3), coleta, culinária e aldeia indígena. |
+| `systems/survival.gd` | Estado autoritativo da sessão (`version: 16`): vitais, 4 fases de vida, **construção progressiva de ferramentas** no Tronco de Criação (`craft_bench`), **construção física de fogueiras e estações artesanais**, restauração do abrigo (Estágios 0 a 3), coleta, culinária e aldeia indígena. |
 | `systems/wildlife.gd` | IA e animação multi-quadros da fauna amazônica nas 3 zonas: *Onça-pintada* (`onca_0..3`), *Cutia*/*Paca* (`cutia_0..3`), *Mutum* (`mutum_0..3`), *Jararaca* (`jararaca_0..2`) e *Lacraia* (`lacraia_0..2`), além de aves em voo e borboletas tropicais por todo o mapa. |
 | `systems/placement.gd` | Construção espacial evolutiva das 3 zonas conectadas por saídas automáticas nas bordas das trilhas (`ZONE_EXITS`), 16 marcos fixos integrados de construção (`STATION_BUILD_SPOTS`), flores silvestres, aldeia indígena, igarapé e várzeas naturais. |
 | `systems/actor.gd` | Renderização e animação dos 4 protagonistas escalados dinamicamente pela fase de vida (`70 px` → `82 px` → `92 px` → `88 px`), animações de coleta, construção, arco indígena, pesca e tinturas de veneno/ferimento. |
 | `systems/weather.gd` | Ciclo hidrológico amazônico (**Cheia** vs. **Vazante**), chuvas tropicais que apagam fogueiras desprotegidas e transição dia/noite (`is_night`). |
 | `systems/actor.gd` | Sobrevivente jogável: mesmo personagem (`surv0..3`) em todas as fases — forma jovem em Criança/Jovem e forma adulta em Adulto e quadros próprios em Ancião (`assets/amazon_elders.webp`); ações usam o sprite próprio com adereço na mão (sem enxada). |
-| `systems/save.gd` | Salvamento atômico `user://floresta_slot1..3.save` (`version: 14`) com validação de integridade e fallback automático para `.bak`. |
+| `systems/save.gd` | Salvamento atômico `user://floresta_slot1..3.save` (`version: 16`) com validação de integridade e fallback automático para `.bak`. |
 | `ui/journal.gd` | Tela inicial amazônica, HUD enxuta de sobrevivência (Saúde, Nutrição, Vigor, alertas de Veneno/Ferimento, Idade/Abrigo/Estação, barra de 6 ferramentas) e **Livro da Floresta** (*Floresta*, *Receitas*, *Jornada*, *P2P Co-op*, *Opções*). |
 | `content/recipes.json` | Cadeia física da mandioca (lavagem, ralador, tipiti, peneira), assados de fogueira, culinária amazônica (*Tacacá*, *Caldeirada de tambaqui*, *Tigela de açaí*, *Beiju de folha*, *Farinha d'água*, *Elixir de guaraná*, *Pirarucu na brasa*) e remédios naturais (*Chá antiveneno*, *Bálsamo de copaíba*, *Antídoto da floresta*). |
 | `content/atlas.json` | Regiões `AtlasTexture` verificadas (358 entradas) sem cortes nem sangramento. |
@@ -48,6 +48,7 @@ O projeto utiliza **Godot 4.7.2 (GL Compatibility)** e **GDScript estaticamente 
 
 - `tests/run.sh` — Importa ativos headless e executa em sequência as baterias lógica e de rede:
   - `tests/rules.gd` — Valida prólogo do Livro da Floresta, coleta amazônica, fogueira + breu contra chuva da Cheia, culinária e remédios, veneno de jararaca/lacraia, cura e trocas na aldeia indígena, caça/fuga de onça, restauração do abrigo (0→3), envelhecimento (Criança→Ancião) e persistência `save.gd`.
+  - `tests/hunt.gd` — Valida o disparo, o abate, a queda física da carne, a coleta e a persistência.
   - `tests/network.gd` — Valida sessões P2P ENet de 2 e 4 jogadores, recusa do 5º par e sincronização de coleta, fogueira e Livro da Floresta.
   - `tests/reconnect.gd` — Valida sala P2P com senha, rejeição de senha incorreta e preservação de itens de par desconectado no cesto do abrigo.
 - `tests/visual.gd` — Percurso gráfico renderizado gerando capturas em `reports/` para inspeção dos 26 critérios de direção de arte.

@@ -13,7 +13,10 @@ func fail(reason: String) -> void:
 func snap(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var result := root.get_texture().get_image().save_jpg("res://reports/" + name + ".jpg", 0.91)
+	var destination := OS.get_environment("ROOTS_VISUAL_DIR")
+	if destination.is_empty():
+		destination = "res://reports"
+	var result := root.get_texture().get_image().save_jpg(destination.path_join(name + ".jpg"), 0.91)
 	if result != OK:
 		fail("snap " + name)
 
@@ -95,7 +98,7 @@ func run() -> void:
 	world.hud.close_dialogue()
 
 	# 5. Construir ferramentas (Vara + Arco Indígena) na Criação [B], testar pesca segurando vara e disparo com flecha
-	for _step in range(4):
+	for _step in range(world.farm.TOOL_CRAFT_STEPS.size()):
 		var materials: Dictionary = world.farm.TOOL_CRAFT_STEPS[_step].materials
 		for item: String in materials: world.farm.add_item(1, item, false, false, materials[item])
 		world.farm.craft_tool_step(1)
@@ -252,10 +255,28 @@ func run() -> void:
 	await create_timer(0.5).timeout
 	await snap("guaranazal_cupuacuzal")
 
-	survivor.position = world.land.anchors.crop_horta + Vector2(-95, 35)
+	survivor.position = world.land.anchors.crop_arroz_1 + Vector2(-95, 35)
 	world.camera.reset_smoothing()
 	await create_timer(0.5).timeout
 	await snap("cultivos_varzea")
+
+	var prey: Dictionary = world.wildlife.entities.filter(func(animal: Dictionary) -> bool: return animal.id == "prey_1")[0]
+	survivor.position = Vector2(prey.pos) + Vector2(-43, 0)
+	world.farm.ensure_peer(1).stamina = world.farm.max_stamina()
+	world.hud.equip_tool(4)
+	var aim: Vector2 = world.wildlife.hunt_target_center(prey) - (survivor.position + world.ARROW_OFFSET)
+	if not world.perform_hunt(1, aim) or world.farm.state.hunting_drops.is_empty():
+		fail("abate deixa carne no cenário")
+	else:
+		world.camera.reset_smoothing()
+		await create_timer(0.35).timeout
+		await snap("carne_no_cenario")
+		var drop: String = world.farm.state.hunting_drops.keys()[0]
+		var portion: Dictionary = world.farm.state.hunting_drops[drop]
+		survivor.position = Vector2(portion.pos) + Vector2(0, 16)
+		var before: int = world.farm.inventory_total(1, portion.item)
+		if not world.perform(1, drop) or world.farm.inventory_total(1, portion.item) != before + int(portion.qty):
+			fail("recolher carne no cenário")
 
 	print("Percurso gráfico amazônico: ", "FALHOU" if failed else "OK")
 	world.queue_free()

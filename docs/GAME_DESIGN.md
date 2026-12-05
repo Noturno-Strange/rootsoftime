@@ -62,7 +62,7 @@ Cada jogador possui quatro estados vitais claros:
 ### 4.2. Exploração, Biodiversidade e Coleta
 Recursos naturais da Amazônia com regeneração ecológica (evitando devastação):
 - **Frutos e Sementes:** Açaí, Cupuaçu, Castanha-do-pará (ouriços caídos), Pupunha, Tucumã, Buriti, Guaraná, Camu-camu, Cacau nativo.
-- **Raízes e Cultivos de Roçado:** Mandioca e macaxeira são colhidas em touceiras na clareira e na várzea. Cará, pimenta-de-cheiro e jambu podem ser plantados no abrigo.
+- **Coleta de raízes e hortaliças.** A mandioca cresce em touceiras fora das trilhas da clareira e da várzea. As plantas são pontos de coleta do cenário. A mata oferece hortaliças e pimentas, a várzea concentra arroz e milho, e a foz oferece coco, amendoim e especiarias. O jogador não planta.
 - **Ervas Medicinais (Saberes do Pajé):** Copaíba, Andiroba, Unha-de-gato, Jambu, Capim-santo, Boldo-da-mata, Pariri.
 - **Materiais de Abrigo e Fogueira:** Gravetos, Lenha seca, Cipó, Palha de babaçu/buriti, Barro do igarapé, Pedra lascada, Resina de breu-branco (para manter fogo aceso na chuva).
 
@@ -91,6 +91,7 @@ A fauna reage de forma orgânica à presença, barulho e fogo:
 - **Progressão de Caça e Pesca:**
   - A vara é lançada de terra firme perto da água. Com a rede fabricada e as mãos livres, o jogador entra no raso para pescar. Cada sobrevivente tem um lançamento próprio, inclusive no trapiche. Lançar a vara custa 6 de vigor e dá um peixe. A rede custa 10, leva mais tempo e recolhe dois. A Cheia, o cardume do dia e o nível de pesca aceleram ambos os métodos. A boia amarela sinaliza a fisgada com a vara. Mudar de terreno ou afastar-se do lançamento abandona a tentativa. Na foz, o jogador pode construir um cercado vazio para guardar peixes e retirá-los depois.
   - Evolui com o crescimento do personagem e aprendizado: **Lança de madeira → Arco indígena → Zarabatana silenciosa / Vara de pesca reforçada**.
+  - O abate de cutia, paca ou mutum deixa uma porção de carne de caça no solo. O javali deixa duas de carne suína. Qualquer sobrevivente próximo pode recolher a carne. O anfitrião registra a coleta uma única vez.
   - A habilidade de **Caça** melhora furtividade (menor raio de detecção pelas presas), precisão, velocidade de disparo e aproveitamento de carne/couro/penas sem desperdício.
 
 ### 4.6. Construção, Restauração Lenta e Melhoria do Abrigo (6 Estágios)

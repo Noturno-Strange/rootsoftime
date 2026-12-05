@@ -1,0 +1,28 @@
+{
+  "amostras": 97738,
+  "aprovado": true,
+  "autosalvamento": true,
+  "cpu": "AMD Ryzen 7 5700G with Radeon Graphics",
+  "distancias_px": [
+    1559.6123046875,
+    1138.5478515625,
+    1504.27758789062,
+    1458.9990234375,
+    1561.83569335938,
+    1561.8388671875
+  ],
+  "fps": 1628.96023195851,
+  "godot": "4.7.2-stable (official)",
+  "gpu": "AMD Radeon RX 6600 (radeonsi, navi23, ACO, DRM 3.64, 7.3.6+deb14-amd64)",
+  "max_ms": 15.7449998855591,
+  "media_ms": 0.613888528633811,
+  "p99_ms": 1.65199995040894,
+  "quadros_acima_25_ms": 0,
+  "ram_rss_pico_kib": 332212,
+  "ram_total_bytes": 50376699904,
+  "renderizador": "gl_compatibility",
+  "resolucao": "(1920, 1080)",
+  "segundos": 60.0002370116115,
+  "vram_godot_pico_bytes": 377297535,
+  "vsync": 0
+}

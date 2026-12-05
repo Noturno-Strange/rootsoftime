@@ -1,0 +1,125 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.6 (Core Profile) Mesa 26.2.7-1 - Compatibility - Using Device: AMD - AMD Radeon RX 6600 (radeonsi, navi23, ACO, DRM 3.64, 7.3.6+deb14-amd64)
+
+FALHA D move 0.0 px
+FALHA seta + Shift corre 0.0 px
+FALHA entrada pela porta
+OK alvo forest_book (observado forest_book)
+OK Espaço descobre o Livro
+OK checkpoint do Livro gravado com a descoberta
+OK J abre o Livro
+OK volta ao cenário
+FALHA saída pela porta
+OK I abre mochila
+OK B abre construção
+OK posição na oficina: desvio 0.0 px
+OK alvo mandioca_clareira (observado mandioca_clareira)
+OK F colhe duas mandiocas
+OK alvo wood_clareira (observado wood_clareira)
+OK alvo wood_norte (observado wood_norte)
+OK alvo wood_igarape (observado wood_igarape)
+OK alvo wood_mata_sul (observado wood_mata_sul)
+OK alvo cipo_clareira (observado cipo_clareira)
+OK alvo pedra_clareira (observado pedra_clareira)
+OK alvo costa_coco_1 (observado costa_coco_1)
+OK insumos coletados no mapa
+OK alvo craft_bench (observado craft_bench)
+OK tronco bloqueia travessia frontal
+OK alvo craft_bench (observado craft_bench)
+OK torcer cipó no tronco
+OK alvo craft_bench (observado craft_bench)
+OK cuia física no tronco
+OK alvo craft_bench (observado craft_bench)
+OK vara física no tronco
+OK tecla 3 seleciona vara
+OK roda muda ferramenta
+OK alvo pier (observado pier)
+OK vara lançada no trapiche
+OK peixe recolhido
+OK prévia da fogueira ativa
+OK erguer fogueira no chão com lenha coletada
+OK alvo camp_1 (observado camp_1)
+OK acender fogueira
+OK alvo camp_1 (observado camp_1)
+OK mandioca sobre o fogo
+OK retirar macaxeira assada
+OK R consome e recupera nutrição
+OK alvo shelter_pile_1 (observado shelter_pile_1)
+OK alvo shelter_pile_2 (observado shelter_pile_2)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK estrutura escorada
+OK alvo herb_copaiba_1 (observado herb_copaiba_1)
+OK bote da jararaca aplica veneno
+OK alvo healer (observado healer)
+OK erva entregue e tratamento pelo Pajé
+OK alvo pedra_clareira (observado pedra_clareira)
+OK alvo pedra_abrigo (observado pedra_abrigo)
+OK alvo pedra_trilha (observado pedra_trilha)
+OK alvo pedra_igarape_1 (observado pedra_igarape_1)
+OK alvo pedra_igarape_2 (observado pedra_igarape_2)
+OK alvo varzea_pedra (observado varzea_pedra)
+OK alvo varzea_pedra_oeste (observado varzea_pedra_oeste)
+OK alvo costa_sal (observado costa_sal)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo pedra_clareira (observado pedra_clareira)
+OK alvo pedra_abrigo (observado pedra_abrigo)
+OK alvo pedra_trilha (observado pedra_trilha)
+OK alvo pedra_igarape_1 (observado pedra_igarape_1)
+OK alvo pedra_igarape_2 (observado pedra_igarape_2)
+OK alvo varzea_pedra (observado varzea_pedra)
+OK alvo varzea_pedra_oeste (observado varzea_pedra_oeste)
+OK alvo costa_sal (observado costa_sal)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo shelter_work (observado shelter_work)
+OK alvo pedra_clareira (observado pedra_clareira)
+OK alvo pedra_abrigo (observado pedra_abrigo)
+OK alvo pedra_trilha (observado pedra_trilha)
+OK alvo pedra_igarape_1 (observado pedra_igarape_1)
+OK alvo pedra_igarape_2 (observado pedra_igarape_2)
+OK alvo varzea_pedra (observado varzea_pedra)
+OK alvo varzea_pedra_oeste (observado varzea_pedra_oeste)
+OK alvo costa_sal (observado costa_sal)
+OK alvo shelter_work (observado shelter_work)
+OK cinco etapas de restauração concluídas com materiais colhidos
+OK indicador presente antes da troca de jornada
+OK indicadores da jornada anterior liberados
+TOTAL FALHAS 4

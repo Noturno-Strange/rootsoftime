@@ -1,5 +1,7 @@
 shader_type canvas_item;
 
+global uniform float forest_sunlight;
+
 uniform bool painted_river = false;
 uniform sampler2D bank_edges : filter_linear, repeat_disable;
 uniform float fade_left = 0.0;
@@ -58,6 +60,10 @@ void fragment() {
 		vec3 cover = mix(short_blades, longer_blades, patch);
 		vec3 local_color = textureLod(TEXTURE, UV, 4.0).rgb;
 		surface = mix(surface, cover * 0.80 + local_color * 0.23, grass * 0.95);
+		// Feixes de luz nas aberturas da copa, ancorados ao chão.
+		float diagonal = (p.x - p.y * 0.42) * 0.023;
+		float opening = smoothstep(0.66, 1.0, sin(diagonal + 0.35 * sin(p.y * 0.015 + TIME * 0.12)));
+		surface += vec3(0.063, 0.049, 0.018) * forest_sunlight * opening * patch * grass;
 	}
 	if (water > 0.0) {
 		float phase = p.y * 0.17 + sin(p.x * 0.035 + TIME * 0.55) + TIME * 1.2;

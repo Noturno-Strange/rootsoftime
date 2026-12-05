@@ -15,14 +15,14 @@ const SPAWNS := [
 	{"id": "snake_1", "species": "Jararaca", "anim": "jararaca", "height": 32.0, "home": Vector2(1280, 620), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
 	{"id": "snake_2", "species": "Jararaca", "anim": "jararaca", "height": 32.0, "home": Vector2(880, 1460), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
 	{"id": "centipede_1", "species": "Lacraia", "anim": "lacraia", "height": 26.0, "home": Vector2(1560, 960), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
-	{"id": "centipede_2", "species": "Lacraia", "anim": "lacraia", "height": 26.0, "home": Vector2(1980, 1520), "radius": 105.0, "speed": 80.0, "hostile": true, "hp": 1},
+	{"id": "centipede_2", "species": "Lacraia", "anim": "lacraia", "height": 26.0, "home": Vector2(7250, 385), "radius": 95.0, "speed": 80.0, "hostile": true, "hp": 1},
 	{"id": "jaguar_1", "species": "Onça-pintada", "anim": "onca", "height": 66.0, "home": Vector2(1420, 1520), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
 	{"id": "prey_1", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(980, 920), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
 	{"id": "prey_2", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(1740, 1080), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
-	{"id": "prey_3", "species": "Paca", "anim": "cutia", "height": 34.0, "home": Vector2(620, 1280), "radius": 145.0, "speed": 98.0, "hostile": false, "hp": 1},
+	{"id": "prey_3", "species": "Paca", "anim": "cutia", "height": 34.0, "home": Vector2(10055, 1080), "radius": 110.0, "speed": 98.0, "hostile": false, "hp": 1},
 	{"id": "prey_varzea_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(6650, 620), "radius": 145.0, "speed": 90.0, "hostile": false, "hp": 1},
 	{"id": "prey_varzea_2", "species": "Cutia", "anim": "cutia", "height": 32.0, "home": Vector2(7380, 1460), "radius": 150.0, "speed": 94.0, "hostile": false, "hp": 1},
-	{"id": "prey_varzea_3", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(7720, 740), "radius": 140.0, "speed": 90.0, "hostile": false, "hp": 1},
+	{"id": "prey_costa_2", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(10522, 822), "radius": 100.0, "speed": 94.0, "hostile": false, "hp": 1},
 	{"id": "prey_costa_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(10180, 820), "radius": 145.0, "speed": 92.0, "hostile": false, "hp": 1},
 	{"id": "javali_1", "species": "Javali", "anim": "javali", "height": 45.0, "home": Vector2(6907, 1395), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
 	{"id": "javali_2", "species": "Javali", "anim": "javali", "height": 42.0, "home": Vector2(6980, 1357), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
@@ -39,6 +39,8 @@ const BOAR_QUIET_TIME := 1.4
 const OBSERVATION_SECONDS := 2.0
 const OBSERVATION_DISTANCE := 210.0
 const FLEE_DISTANCE := 135.0
+const HUNT_VIGOR := 6.0
+const DROP_REACH := 58.0
 
 const RESPAWN_TIME := 38.0
 const SAFE_ZONES := [
@@ -49,6 +51,7 @@ const SAFE_ZONES := [
 var entities: Array[Dictionary] = []
 var nodes: Dictionary = {}
 var alert_badges: Dictionary = {}
+var drop_nodes: Dictionary = {}
 var ambient_layer: Node2D
 var ambient_motes: Array[CPUParticles2D] = []
 var flying_birds: Array[Dictionary] = []
@@ -67,11 +70,15 @@ func build(display: Node2D, art: RefCounted) -> void:
 	for k: String in nodes:
 		if is_instance_valid(nodes[k]):
 			nodes[k].queue_free()
+	for holder: Node2D in drop_nodes.values():
+		if is_instance_valid(holder):
+			holder.queue_free()
 	if is_instance_valid(ambient_layer):
 		ambient_layer.queue_free()
 	entities.clear()
 	nodes.clear()
 	alert_badges.clear()
+	drop_nodes.clear()
 	flying_birds.clear()
 	butterflies.clear()
 	ambient_motes.clear()
@@ -331,72 +338,145 @@ func steer_boar(pos: Vector2, velocity: Vector2, goal: Vector2, speed: float, dt
 	var desired := pos.direction_to(goal) * minf(speed, maxf(0.0, distance - 4.0) * 4.0)
 	return velocity.move_toward(desired, 160.0 * dt)
 
+func hunt_target_center(animal: Dictionary) -> Vector2:
+	return Vector2(animal.pos) - Vector2(0.0, float(animal.height) * 0.44)
+
+func _arrow_intersection(origin: Vector2, direction: Vector2, animal: Dictionary) -> float:
+	var height := float(animal.height)
+	var radii := Vector2(0.68, 0.55) * height
+	var offset := (origin - hunt_target_center(animal)) / radii
+	var ray := direction / radii
+	var a := ray.length_squared()
+	var b := offset.dot(ray)
+	var c := offset.length_squared() - 1.0
+	var discriminant := b * b - a * c
+	if discriminant < 0.0 or (c > 0.0 and b >= 0.0):
+		return INF
+	return maxf(0.0, (-b - sqrt(discriminant)) / a)
+
 func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: RefCounted) -> Dictionary:
 	if not survival.has_tool(4):
-		return {"hit": false, "end": origin, "message": "Construa primeiro o Arco indígena na Criação [B]!"}
-	var dir := aim_dir.normalized() if aim_dir.length() > 0.05 else Vector2.RIGHT
-	var max_range := 230.0 + float(survival.hunt_level() - 1) * 45.0
-	var power := 1 + (1 if survival.life_stage() >= 1 else 0) + (1 if survival.hunt_level() >= 3 else 0)
-	var best_idx := -1
-	var best_dist := max_range
-	var now := float(survival.state.time)
+		return {"fired": false, "hit": false, "end": origin, "message": "Construa o arco indígena no tronco de criação."}
+	if not aim_dir.is_finite() or not is_finite(aim_dir.length_squared()) or aim_dir.length_squared() <= 0.0025:
+		return {"fired": false, "hit": false, "end": origin, "message": "Aponte o arco para disparar."}
+	if float(survival.ensure_peer(shooter_id).stamina) < survival.stamina_cost(shooter_id, HUNT_VIGOR):
+		return {"fired": false, "hit": false, "end": origin, "message": "Recupere o vigor antes de disparar."}
 
-	for i in range(entities.size()):
-		var ent: Dictionary = entities[i]
-		if float(ent.respawn_at) > now: continue
-		var to_ent: Vector2 = Vector2(ent.pos) - origin
-		var d := to_ent.length()
-		if d > best_dist or d < 8.0: continue
-		var align := dir.dot(to_ent / d)
-		if align < 0.55 and d > 52.0: continue
-		best_dist = d
-		best_idx = i
+	var direction := aim_dir.normalized()
+	var level: int = survival.hunt_level()
+	var max_range := 230.0 + float(level - 1) * 45.0
+	var nearest_distance := max_range
+	var struck := {}
+	var now: float = survival.state.time
+	for animal: Dictionary in entities:
+		if int(animal.hp_cur) <= 0 or float(animal.respawn_at) > now:
+			continue
+		var distance := _arrow_intersection(origin, direction, animal)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			struck = animal
 
-	survival.spend_stamina(shooter_id, 6.0)
-	if best_idx < 0:
-		return {"hit": false, "end": origin + dir * max_range, "message": "Flecha disparada na mata."}
+	survival.spend_stamina(shooter_id, HUNT_VIGOR)
+	var impact := origin + direction * nearest_distance
+	if struck.is_empty():
+		return {"fired": true, "hit": false, "end": impact, "message": "A flecha não atingiu um animal."}
 
-	var target_ent: Dictionary = entities[best_idx]
-	var hit_pos: Vector2 = target_ent.pos
-	target_ent["hit_flash"] = 0.18
-	if target_ent.species == "Onça-pintada" and survival.life_stage() == 0:
-		target_ent.pos = Vector2(target_ent.pos) + dir * 48.0
-		target_ent.cooldown = 2.0
-		target_ent.windup = 0.0
+	struck.hit_flash = 0.18
+	var life_stage: int = survival.life_stage()
+	if struck.species == "Onça-pintada" and life_stage == 0:
+		struck.pos = clamp_to_zone(Vector2(struck.pos) + direction * 48.0, struck.home)
+		struck.cooldown = 2.0
+		struck.windup = 0.0
 		survival.discover("Onça-pintada")
-		return {
-			"hit": true,
-			"end": hit_pos,
-			"message": "A onça é forte demais para uma criança! Ela recuou — corra para a fogueira!"
-		}
+		return {"fired": true, "hit": true, "end": impact, "message": "A onça é forte demais para uma criança! Ela recuou. Corra para a fogueira."}
 
-	target_ent.hp_cur = int(target_ent.hp_cur) - power
-	if int(target_ent.hp_cur) > 0:
-		target_ent.pos = Vector2(target_ent.pos) + dir * 28.0
-		return {"hit": true, "end": hit_pos, "message": "%s atingida! Mais um disparo firme!" % target_ent.species}
+	var power := 1 + int(life_stage >= 1) + int(level >= 3)
+	struck.hp_cur = int(struck.hp_cur) - power
+	if int(struck.hp_cur) > 0:
+		struck.pos = clamp_to_zone(Vector2(struck.pos) + direction * 22.0, struck.home)
+		return {"fired": true, "hit": true, "end": impact, "message": "Você atingiu %s. O animal ainda está de pé." % str(struck.species).to_lower()}
 
-	target_ent.respawn_at = now + RESPAWN_TIME
-	target_ent.alert = false
-	target_ent.windup = 0.0
+	struck.respawn_at = now + RESPAWN_TIME
+	struck.alert = false
+	struck.windup = 0.0
 	var rested_bonus := 1 if survival.is_rested() else 0
-	survival.state.hunt_xp = int(survival.state.get("hunt_xp", 0)) + (3 if bool(target_ent.hostile) else 2) + rested_bonus
-	survival.discover(str(target_ent.species))
-	var gained := ""
-	var meat := str(target_ent.get("meat", "Carne de caça"))
-	if not bool(target_ent.hostile):
-		if survival.has_space_for(shooter_id, meat, survival.hunt_level() >= 2):
-			survival.add_item(shooter_id, meat, survival.hunt_level() >= 2, true)
-			gained = " · %s coletada!" % meat
-		else:
-			survival.state.storage.append(meat)
-			gained = " · %s guardada no abrigo!" % meat
+	survival.state.hunt_xp = int(survival.state.get("hunt_xp", 0)) + (3 if bool(struck.hostile) else 2) + rested_bonus
+	survival.discover(str(struck.species))
+	survival.evaluate_progression(shooter_id)
 	sync_visuals(now)
-	return {
-		"hit": true,
-		"end": hit_pos,
-		"killed": true,
-		"message": ("Perigo afastado (%s)!" if bool(target_ent.hostile) else "Caça bem-sucedida (%s)!" ) % target_ent.species + gained
+	if bool(struck.hostile):
+		return {"fired": true, "hit": true, "end": impact, "killed": true, "message": "Perigo afastado: %s." % struck.species}
+	var drop_key := _leave_meat(survival, struck, survival.hunt_level() >= 2)
+	return {"fired": true, "hit": true, "end": impact, "killed": true, "drop_id": drop_key, "message": "Caça bem-sucedida (%s). Aproxime-se para recolher a carne." % struck.species}
+
+func _leave_meat(survival: RefCounted, animal: Dictionary, special: bool) -> String:
+	var drops: Dictionary = survival.state.get("hunting_drops", {})
+	var next_id := int(survival.state.get("next_hunting_drop", 1))
+	var key := "hunt_%d" % next_id
+	while drops.has(key):
+		next_id += 1
+		key = "hunt_%d" % next_id
+	drops[key] = {
+		"pos": animal.pos,
+		"item": str(animal.get("meat", "Carne de caça")),
+		"qty": 2 if animal.species == "Javali" else 1,
+		"special": special,
+		"species": str(animal.species)
 	}
+	survival.state.hunting_drops = drops
+	survival.state.next_hunting_drop = next_id + 1
+	return key
+
+func nearest_drop(survival: RefCounted, point: Vector2, reach: float = DROP_REACH) -> String:
+	var drops: Dictionary = survival.state.get("hunting_drops", {})
+	var best := reach
+	var closest := ""
+	for key: String in drops:
+		var position: Vector2 = drops[key].pos
+		var distance := point.distance_to(position)
+		if distance < best:
+			best = distance
+			closest = key
+	return closest
+
+func drop_prompt(survival: RefCounted, key: String) -> String:
+	var drop: Dictionary = survival.state.get("hunting_drops", {}).get(key, {})
+	if drop.is_empty():
+		return ""
+	return "Recolher %d× %s%s" % [int(drop.qty), str(drop.item), " ★" if bool(drop.special) else ""]
+
+func collect_drop(survival: RefCounted, id: int, key: String, position: Vector2) -> String:
+	var drops: Dictionary = survival.state.get("hunting_drops", {})
+	var drop: Dictionary = drops.get(key, {})
+	if drop.is_empty() or not position.is_finite() or position.distance_to(drop.pos) > DROP_REACH:
+		return ""
+	if not survival.add_item(id, str(drop.item), bool(drop.special), false, int(drop.qty)):
+		return ""
+	drops.erase(key)
+	return "Você recolheu %d× %s%s." % [int(drop.qty), str(drop.item), " ★" if bool(drop.special) else ""]
+
+func sync_drops(survival: RefCounted, display: Node2D) -> void:
+	var drops: Dictionary = survival.state.get("hunting_drops", {})
+	for key: String in drop_nodes.keys():
+		if not drops.has(key) or not is_instance_valid(drop_nodes[key]):
+			if is_instance_valid(drop_nodes[key]):
+				drop_nodes[key].queue_free()
+			drop_nodes.erase(key)
+	for key: String in drops:
+		var drop: Dictionary = drops[key]
+		var holder: Node2D = drop_nodes.get(key)
+		if holder == null:
+			holder = Node2D.new()
+			holder.add_child(art_ref.ground_shadow(30.0, 12.0))
+			var sprite: Sprite2D = art_ref.sprite(Survival.item_icon(str(drop.item)), 18.0)
+			sprite.name = "Meat"
+			holder.add_child(sprite)
+			display.add_child(holder)
+			drop_nodes[key] = holder
+		elif holder.get_meta("item", "") != drop.item:
+			art_ref.paint(holder.get_node("Meat"), Survival.item_icon(str(drop.item)), 18.0)
+		holder.set_meta("item", drop.item)
+		holder.position = drop.pos
 
 func serialize_net() -> Array:
 	var out := []

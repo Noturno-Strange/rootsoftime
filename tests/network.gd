@@ -4,6 +4,8 @@ var game: Node
 var count := 2
 var role := ""
 var start: int
+const HUNT_SPOT := Vector2(1110, 895)
+const HUNT_STANCE := HUNT_SPOT - Vector2(45, 0)
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -67,6 +69,21 @@ func run() -> void:
 				await process_frame
 			if _peer_fish_count(guest) != 1 or _peer_fish_count(1) != 0 or not game.farm.state.jobs.has("shore_1"):
 				return fail("captura pertence apenas a quem recolheu a linha")
+
+			var prey: Dictionary = game.wildlife.entities.filter(func(animal: Dictionary) -> bool: return animal.id == "prey_1")[0]
+			prey.pos = HUNT_SPOT
+			prey.speed = 0.0
+			game.actors[guest].position = HUNT_STANCE
+			game.farm.unlock_tool(4)
+			game.dirty = true
+			while elapsed() < 27 and game.farm.state.hunting_drops.is_empty():
+				await process_frame
+			if game.farm.state.hunting_drops.is_empty() or _total_item_across_peers("Carne de caça") != 0:
+				return fail("abate remoto deixa a carne no chão")
+			while elapsed() < 27 and not game.farm.state.hunting_drops.is_empty():
+				await process_frame
+			if game.farm.inventory_total(guest, "Carne de caça") != 1 or _total_item_across_peers("Carne de caça") != 1:
+				return fail("coleta remota entrega a carne uma única vez")
 		if _total_item_across_peers("Mandioca") != 2: return fail("coleta duplicada")
 		while game.actors.size() != 1 and elapsed() < 25:
 			await process_frame
@@ -106,6 +123,21 @@ func run() -> void:
 			while elapsed() < 24 and _peer_fish_count(me) != 1:
 				await process_frame
 			if _peer_fish_count(me) != 1: return fail("captura recebida pelo cliente")
+			while elapsed() < 27 and (not game.farm.has_tool(4) or game.actors[me].position.distance_to(HUNT_STANCE) > 6.0):
+				await process_frame
+			var prey: Dictionary = game.wildlife.entities.filter(func(animal: Dictionary) -> bool: return animal.id == "prey_1")[0]
+			var aim: Vector2 = game.wildlife.hunt_target_center(prey) - (game.actors[me].position + game.ARROW_OFFSET)
+			game.request_hunt.rpc_id(1, aim)
+			while elapsed() < 27 and game.farm.state.hunting_drops.is_empty():
+				await process_frame
+			if game.farm.state.hunting_drops.is_empty(): return fail("carne no cenário chega ao cliente")
+			var drop: String = game.farm.state.hunting_drops.keys()[0]
+			var prompt: String = game.wildlife.drop_prompt(game.farm, drop)
+			game.request_action.rpc_id(1, drop, prompt, 4)
+			game.request_action.rpc_id(1, drop, prompt, 4)
+			while elapsed() < 27 and (game.farm.state.hunting_drops.has(drop) or game.farm.inventory_total(me, "Carne de caça") != 1):
+				await process_frame
+			if game.farm.inventory_total(me, "Carne de caça") != 1: return fail("carne recolhida chega ao cliente")
 		await create_timer(1.5).timeout
 		game.leave_game()
 	print("OK P2P ", role, " / ", count)

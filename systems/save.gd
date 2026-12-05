@@ -1,9 +1,10 @@
 extends RefCounted
 
 const Weather = preload("res://systems/weather.gd")
+const SurvivalScript = preload("res://systems/survival.gd")
 const SLOT_COUNT := 3
 const V16_NEW_KEYS := ["cook_xp", "cooked_dishes", "visited_zones", "village_visited", "breu_protected_fire", "special_crafted", "buffs", "quests_completed", "active_quest", "achievements", "rested_until", "table_feast", "village_trust", "daily_order_done_day", "usable_bar", "active_usable"]
-const V16_OPTIONAL_KEYS := ["usable_bar", "active_usable"]
+const V16_OPTIONAL_KEYS := ["usable_bar", "active_usable", "hunting_drops", "next_hunting_drop"]
 static var active_slot := 0
 
 static func slot_path(slot: int = -1) -> String:
@@ -12,7 +13,6 @@ static func slot_path(slot: int = -1) -> String:
 
 static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if not s is Dictionary: return false
-	var SurvivalScript := preload("res://systems/survival.gd")
 	var ver := int(s.get("version", -1))
 	if not (ver in [15, 16]): return false
 	for k: String in defaults:
@@ -31,7 +31,7 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 	if int(s.avatar) < 0 or int(s.avatar) > 3: return false
 	if int(s.water) < 0 or int(s.water) > 9: return false
 	for t: Variant in s.unlocked_tools:
-		if not t is int or int(t) < 0 or int(t) >= SurvivalScript.TOOL_NAMES.size():
+		if not t is int or (t != 2 and not SurvivalScript.TOOL_NAMES.has(t)):
 			return false
 	for u: Variant in s.get("crafted_utensils", []):
 		if not u is String: return false
@@ -42,12 +42,26 @@ static func valid(s: Variant, defaults: Dictionary) -> bool:
 		var inv: Variant = s.inventories[inv_key]
 		if not inv is Array or inv.size() < SurvivalScript.INV_SLOTS:
 			return false
-	if s.plots.size() != defaults.plots.size(): return false
+	if not s.plots.is_empty() and s.plots.size() != 8: return false
 	for p: Variant in s.plots:
 		if not p is Dictionary or not p.get("stage") is int or not p.get("crop") is int or not p.get("ready") is float:
 			return false
-		if p.stage < 0 or p.stage > 4 or p.crop < 0 or p.crop >= SurvivalScript.CROPS.size():
+		if p.stage < 0 or p.stage > 4 or p.crop < 0 or p.crop > 3:
 			return false
+	var next_drop: int = s.get("next_hunting_drop", 1)
+	if next_drop <= 0: return false
+	var drops: Dictionary = s.get("hunting_drops", {})
+	for key: Variant in drops:
+		if not key is String or not key.begins_with("hunt_") or not key.trim_prefix("hunt_").is_valid_int():
+			return false
+		var number := int(key.trim_prefix("hunt_"))
+		if number <= 0 or number >= next_drop or not drops[key] is Dictionary: return false
+		var drop: Dictionary = drops[key]
+		var pos: Variant = drop.get("pos")
+		if not pos is Vector2 or not pos.is_finite(): return false
+		if drop.get("item") not in ["Carne de caça", "Carne suína"]: return false
+		if not drop.get("qty") is int or int(drop.qty) <= 0: return false
+		if not drop.get("species") is String or not drop.get("special") is bool: return false
 	for fk: Variant in s.campfires:
 		if not fk is String or not s.campfires[fk] is Dictionary:
 			return false
@@ -104,6 +118,8 @@ static func recover(defaults: Dictionary, slot: int = -1) -> Dictionary:
 							var dv: Variant = defaults[dk]
 							data[dk] = dv.duplicate(true) if (dv is Dictionary or dv is Array) else dv
 					data["version"] = 16
+					data.unlocked_tools.erase(2)
+					data.tool_craft_stage = SurvivalScript.next_tool_stage(data.unlocked_tools)
 					clear_fishing_jobs(data.jobs)
 					var pm: Dictionary = data.get("placed_stations", {})
 					for lk: String in pm.keys():

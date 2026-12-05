@@ -26,13 +26,13 @@ func run() -> void:
 	var s := Survival.new()
 	check(s.life_stage() == 0 and s.life_stage_name() == "Criança" and is_equal_approx(s.life_scale(), 70.0), "Início na fase Criança (70 px)")
 	check(not bool(s.state.book_found) and int(s.state.shelter_stage) == 0, "Casa abandonada inicia no estágio 0 sem Livro encontrado")
-	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(2) and not s.has_tool(3) and not s.has_tool(4) and Survival.TOOL_NAMES.size() == 5 and Survival.TOOL_NAMES[0] == "Mãos livres" and not "Enxada" in Survival.TOOL_NAMES, "Inicia apenas com Mãos livres — sem cesto, sem arco pronto nem ferramentas")
+	check(s.has_tool(0) and not s.has_tool(1) and not s.has_tool(2) and not s.has_tool(3) and not s.has_tool(4) and Survival.TOOL_NAMES.size() == 4 and Survival.TOOL_NAMES[0] == "Mãos livres" and not "Enxada" in Survival.TOOL_NAMES, "Inicia apenas com Mãos livres — sem cesto, sem arco pronto nem ferramentas")
 	check(not world.art.textures.has("basket"), "Sprite do cesto removido completamente do atlas")
 	check(Layout.SITES.has("craft_bench") and not Layout.SITES.has("oven"), "Tronco de criação disponível junto à casa e forno construível")
 	check(s.state.campfires.is_empty(), "Sem fogueiras fixas pré-prontas (posicionamento livre)")
 	for bk: String in Survival.BUILD_COSTS:
 		check(not s.station_built(bk), "Estação externa inicia não construída: " + bk)
-	check(not s.plot_unlocked(0) and s.state.storage.is_empty(), "Roçado inicia bloqueado e sem itens grátis")
+	check(s.state.plots.is_empty() and s.state.storage.is_empty(), "Jornada começa sem canteiros e sem itens grátis")
 	check(not bool(world.wildlife.shoot_arrow(1, Vector2(500, 500), Vector2.RIGHT, s).get("hit", false)), "Impede disparar flecha sem ter construído o arco indígena")
 
 	# Encontrar o Livro da Floresta na casa abandonada habilita o aprendizado de criação (uma única vez)
@@ -47,8 +47,7 @@ func run() -> void:
 		for item: String in needs: s.add_item(1, item, false, false, needs[item])
 		var step_res := s.craft_tool_step(1)
 		check(bool(step_res.get("ok", false)), "Aplicar material na Criação [B]")
-	check(s.has_tool(3) and s.has_tool(1) and s.has_tool(2) and s.has_tool(4), "Todas as 5 ferramentas (incluindo Arco indígena [5]) construídas no menu [B]")
-	check(s.plot_unlocked(0), "Roçado desbloqueado após preparar as Mudas nativas (sem enxada)")
+	check(s.has_tool(3) and s.has_tool(1) and not s.has_tool(2) and s.has_tool(4), "Tronco libera a cuia, a vara e o arco sem etapa de plantio")
 
 	var revised := Survival.new()
 	revised.add_item(1, "Queijo", false, false, 2)
@@ -71,26 +70,24 @@ func run() -> void:
 	check(world.land.fishing_bank(Vector2(8028, 850), false) and world.land.fishing_bank(Vector2(8080, 850), true) and not world.land.fishing_bank(Vector2(8250, 850), true), "Margem e água rasa aceitam métodos diferentes")
 	var indoor_site := Vector2(4420, 730)
 	check(world.land.can_place_world_object(indoor_site, 56, true) and not world.land.can_place_world_object(indoor_site), "Interior permite equipamentos e rejeita fogueira")
-	world.hud.swap_bar_positions(3, 7)
+	world.hud.swap_bar_positions(3, 8)
 	check(world.hud.slot_order[7] == 3 and world.hud.hotbar_nums[3].text == "8", "Mover vara reorganiza o atalho numérico")
-	world.hud.swap_bar_positions(3, 7)
+	world.hud.swap_bar_positions(3, 8)
 
 	var harvest := Survival.new()
 	harvest.unlock_tool(2)
-	check(harvest.act(1, "plot0", 2, 0).is_empty() and harvest.state.plots[0].stage == 0, "Mandioca não pode ser plantada nos canteiros")
+	check(not harvest.has_tool(2) and not world.land.anchors.has("plot0"), "Mudas inativas e sem pontos de plantio")
+	check(harvest.act(1, "plot0").is_empty() and harvest.prompt(1, "plot0").is_empty(), "Tentativas de plantio ficam sem ação e sem dica")
 	check(not harvest.act(1, "mandioca_clareira").is_empty() and harvest.inventory_count(1, "Mandioca") == 2, "Mandioca é colhida diretamente na clareira")
 	check(harvest.act(1, "mandioca_clareira").is_empty(), "Mandioca colhida respeita o período de rebrota")
-	var old_plot: Dictionary = harvest.state.plots[0]
-	old_plot.crop = 0
-	old_plot.stage = 4
-	check(not harvest.act(1, "plot0", 0).is_empty(), "Canteiro de mandioca antigo permite colher a muda já plantada")
-	check(not harvest.act(1, "plot0", 2).is_empty() and old_plot.crop != 0, "Canteiro antigo volta a aceitar as demais mudas")
-	world.hud.open_seeds(harvest, "plot0")
-	var seed_labels := []
-	for button: Button in world.hud.seed_grid.get_children():
-		seed_labels.append(button.text)
-	check(seed_labels.size() == 3 and not "Mandioca" in " ".join(seed_labels), "Seletor de mudas exibe apenas os cultivos plantáveis")
-	world.hud.close_seeds()
+	check(world.land._dist_to_trails(world.land.visuals["mandioca_clareira"].position) >= 64.0, "Touceira da clareira fora da trilha")
+	harvest.state.unlocked_tools = [0, 1, 2, 3]
+	harvest.state.tool_craft_stage = 3
+	for i in range(8): harvest.state.plots.append({"stage": 4 if i == 0 else 0, "crop": 0, "ready": 0.0})
+	check(Save.write(harvest, 2), "Save com ferramenta de plantio e canteiro antigos continua válido")
+	harvest.state = Save.recover(Survival.new().state, 2)
+	check(harvest.state.unlocked_tools == [0, 1, 3] and int(harvest.state.tool_craft_stage) == 2 and harvest.act(1, "plot0").is_empty(), "Migração preserva cuia, vara e fabricação do arco, com canteiros inativos")
+	Save.erase_save(2)
 
 	# 3. Clima Amazônico (Dia 1 seco, 1 pancada à tarde com aviso 30s a partir do Dia 2)
 	check(Weather.season_name(0.0) == "Cheia", "Estação inicial é a Cheia Amazônica")
@@ -398,7 +395,7 @@ func run() -> void:
 		if known_first: expedition.act(1, "boar_tracks")
 		boar.hp_cur = 1
 		boar.respawn_at = 0.0
-		var shot: Dictionary = world.wildlife.shoot_arrow(1, Vector2(boar.pos) - Vector2(10, 0), Vector2.RIGHT, expedition)
+		var shot: Dictionary = world.wildlife.shoot_arrow(1, world.wildlife.hunt_target_center(boar) - Vector2(30, 0), Vector2.RIGHT, expedition)
 		expedition.act(1, "boar_tracks")
 		check(shot.get("killed", false) and expedition.state.book.count("Javali") == 1 and (xp_after_both == -1 or xp_after_both == int(expedition.state.lore_xp)), "Caça e rastros dão um único saber, em ambas as ordens")
 		xp_after_both = int(expedition.state.lore_xp)
@@ -428,12 +425,19 @@ func run() -> void:
 
 	var child_surv := Survival.new()
 	child_surv.unlock_tool(4) # Após construir o arco na fase Criança
-	var j_pos: Vector2 = world.wildlife.entities[jaguar_idx].pos
+	var j_pos: Vector2 = world.wildlife.hunt_target_center(world.wildlife.entities[jaguar_idx])
 	var child_shot: Dictionary = world.wildlife.shoot_arrow(1, j_pos - Vector2(60, 0), Vector2.RIGHT, child_surv)
 	check(bool(child_shot.hit) and "forte demais para uma criança" in str(child_shot.message), "Criança mesmo com arco não abate onça de frente — precisa fugir para a fogueira")
-	var p_pos: Vector2 = world.wildlife.entities[prey_idx].pos
+	var p_pos: Vector2 = world.wildlife.hunt_target_center(world.wildlife.entities[prey_idx])
 	var hunt_shot: Dictionary = world.wildlife.shoot_arrow(1, p_pos - Vector2(50, 0), Vector2.RIGHT, child_surv)
-	check(bool(hunt_shot.get("killed", false)) and child_surv.inventory_total(1, "Carne de caça") >= 1 and int(child_surv.state.hunt_xp) > 0, "Caça com arco construído obtém Carne de caça na mochila e evolui XP de caça")
+	check(bool(hunt_shot.get("killed", false)) and child_surv.inventory_total(1, "Carne de caça") == 0 and not child_surv.state.hunting_drops.is_empty(), "Caça com arco deixa carne no ponto do abate")
+	var prey_drop: String = hunt_shot.drop_id
+	var prey_feet: Vector2 = child_surv.state.hunting_drops[prey_drop].pos
+	check(world.wildlife.collect_drop(child_surv, 1, prey_drop, prey_feet + Vector2(120, 0)).is_empty(), "Não recolhe a caça à distância")
+	check(Save.write(child_surv, 2) and Save.recover(Survival.new().state, 2).hunting_drops.has(prey_drop), "Carne que ficou no cenário persiste no save")
+	Save.erase_save(2)
+	check(not world.wildlife.collect_drop(child_surv, 1, prey_drop, prey_feet).is_empty() and child_surv.inventory_total(1, "Carne de caça") >= 1 and int(child_surv.state.hunt_xp) > 0, "Aproximar-se e recolher adiciona carne à mochila")
+	check(world.wildlife.collect_drop(child_surv, 2, prey_drop, prey_feet).is_empty(), "A mesma caça não pode ser recolhida duas vezes")
 
 	# 9. Pesca no Igarapé (exige Vara construída) e Coleta de Biodiversidade
 	var angler := Survival.new()
@@ -638,7 +642,7 @@ func run() -> void:
 	check(world.land.nearest(world.land.anchors["healer"] - Vector2(0, 42), true) == "healer", "Clique sobre o corpo/rosto do Pajé seleciona o NPC")
 
 	# 16. Nova HUD de 4 barras vitais (Saúde, Vigor, Hidratação, Nutrição) e barra de 9 espaços (5 ferramentas + 4 itens usáveis)
-	check(world.hud.water_bar != null and world.hud.hotbar_slots.size() == 9, "HUD inicializa barra de hidratação e barra inferior de 9 espaços")
+	check(world.hud.water_bar != null and world.hud.hotbar_slots.size() == 8, "HUD inicializa barra de hidratação e oito atalhos")
 	world.farm.state.inventories[1] = world.farm._empty_inventory()
 	world.farm.state.usable_bar[1] = world.farm._empty_usable_bar()
 	world.farm.state.active_usable[1] = -1
@@ -650,7 +654,7 @@ func run() -> void:
 	check(not world.hud.hotbar_icons[5].visible and world.farm.hands.get(1, "") == "", "Coletar itens não preenche nem equipa automaticamente a barra usável")
 	world.farm.assign_usable_slot(1, 0, 0)
 	world.hud.refresh(world.farm, 1, "", "E")
-	check(world.hud.hotbar_icons[5].visible and world.hud.hotbar_counts[5].text == "4", "Arrastar/vincular item para barra usável atualiza ícone e contador no espaço [6]")
+	check(world.hud.hotbar_icons[5].visible and world.hud.hotbar_counts[5].text == "4", "Arrastar/vincular item para barra usável atualiza ícone e contador no primeiro espaço de itens")
 
 	for bk: String in ["bananal", "bananal/1", "bananal/2", "bananal/3"]:
 		check(world.land._dist_to_trails(world.land.anchors[bk]) >= 60.0, "Bananal fora da estrada de terra (" + bk + ")")
@@ -1045,15 +1049,9 @@ func run() -> void:
 		var tres := full.craft_tool_step(1)
 		if not bool(tres.get("ok", false)):
 			gather_cycles.call(2)
-	check(full.has_tool(1) and full.has_tool(2) and full.has_tool(3) and full.has_tool(4), "Jornada completa: todas as 4 ferramentas construídas com recursos da mata")
+	check(full.has_tool(1) and full.has_tool(3) and full.has_tool(4), "Jornada completa: as três ferramentas construídas com recursos da mata")
 
-	# Cultivo real no roçado (plot0) com Mudas [2], Cuia [1] e colheita
-	full.act(1, "stream_water", 1)
-	full.act(1, "plot0", 2, 1)
-	full.act(1, "plot0", 1)
-	full.tick(70.0, [], false)
-	var harvest_crop_msg := full.act(1, "plot0", 0)
-	check("colhida" in harvest_crop_msg, "Jornada completa: roçado plantado, regado e colhido no mundo")
+	check(not full.act(1, "mandioca_clareira").is_empty() or full.inventory_total(1, "Mandioca") >= 2, "Jornada completa: mandioca obtida em ponto de coleta no mundo")
 
 	# Fogueira posicionada apagada -> acesa -> protegida com resina de breu
 	var fire_place := full.place_campfire(1, Vector2(540, 440))
@@ -1120,8 +1118,11 @@ func run() -> void:
 			if bool(ent.hostile): continue
 			ent.respawn_at = 0.0
 			ent.hp_cur = 1
-			var shoot_origin: Vector2 = Vector2(ent.pos) - Vector2(40, 0)
-			wf_full.shoot_arrow(1, shoot_origin, Vector2.RIGHT, full)
+			full.ensure_peer(1).stamina = full.max_stamina()
+			var shoot_origin: Vector2 = wf_full.hunt_target_center(ent) - Vector2(40, 0)
+			var shot: Dictionary = wf_full.shoot_arrow(1, shoot_origin, Vector2.RIGHT, full)
+			if shot.get("drop_id", "") != "":
+				wf_full.collect_drop(full, 1, shot.drop_id, ent.pos)
 	wf_root.queue_free()
 	check(full.inventory_total(1, "Carne de caça") >= 3 and full.inventory_total(1, "Carne suína") >= 8 and full.hunt_level() >= 2, "Jornada completa: caça real rendeu Carne de caça, Carne suína e Hunt Nv.2+")
 

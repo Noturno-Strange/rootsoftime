@@ -205,3 +205,21 @@ A mandioca pré-existente cresce em pontos de coleta na clareira e na várzea. S
 Na várzea, os javalis fazem pausas no barreiro entre voltas pelo pasto. Depois de fugir, retomam o circuito quando o jogador se afasta. A animação preserva a escala entre os quadros, e o cliente suaviza as posições recebidas pela rede.
 
 Validação local com 1.329 verificações de regras, sessões de dois e quatro jogadores, reconexão e percurso gráfico.
+
+## Versão 1.0.26
+
+### Coleta no lugar do plantio
+
+Os canteiros e a roda de sementes saíram do jogo. A mandioca cresce em touceiras fora das trilhas da clareira e da várzea, e os cultivos passaram a ser pontos de coleta pintados no cenário: abóbora, milho-verde, pimenta-de-cheiro, hortaliças, arroz, feijão, cana, amendoim e especiarias, distribuídos conforme o habitat. Cada ponto tem seu próprio tempo de recuperação e fica esmaecido até a próxima colheita. A chave `2` deixou de ser muda nativa; o desenho da horta no abrigo e o adubo de composto também foram removidos, e o salvamento rejeita canteiros fora do formato antigo sem invalidar as partidas existentes.
+
+### Trapiche, telhado e luz
+
+O piso do trapiche agora é um polígono traçado a partir da pintura, com colisão restrita à madeira, e a água volta a correr sob as tábuas. Um novo `systems/roof_occlusion.gdshader` abre o telhado apenas ao redor da silhueta do jogador, com transição suave quando ele entra ou sai da casa, em vez de esconder a construção inteira. O `forest_sunlight` é um parâmetro global alimentado pelo relógio do mundo e desenha feixes de luz nas aberturas da copa, ancorados ao chão do terreno.
+
+### Caça, barra e cooperação
+
+Cutia, paca e mutum deixam uma porção de carne no solo; o javali deixa duas. A carne fica na posição da queda, com ordenação de profundidade, e qualquer sobrevivente próximo recolhe. O anfitrião registra a coleta uma única vez, inclusive quando dois clientes interagem no mesmo quadro, e o indicador é descartado ao trocar de jornada. A barra de itens usáveis passou a oito posições reorganizáveis e a construção abre com `B`, com prévia confirmada no terreno. Buriti, samauma, vitórias-régias e mandioca da mata entraram no atlas.
+
+### Testes e evidências
+
+`tests/hunt.gd` cobre o disparo, o abate, a queda da carne, a coleta e a persistência. `tests/network.gd` verifica a carne deixada pelo abate remoto e a coleta entregue uma única vez ao cliente. `tests/percurso.gd` percorre os seis pontos do mapa com o relógio do Movie Maker, mede o desempenho e grava as capturas em `reports/validacao/`. O `tests/visual.gd` aceita `ROOTS_VISUAL_DIR` para não sobrescrever as capturas versionadas. A bateria passou com 1.320 verificações de regras, 33 de caça, sessões de dois e quatro jogadores e reconexão. A auditoria independente de jogabilidade registrou a sessão gráfica, o reteste sem foco e a correção do indicador de fogueira liberada.
