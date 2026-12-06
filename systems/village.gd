@@ -29,6 +29,7 @@ var destinations: Dictionary = {}
 var chat_times: Dictionary = {}
 var chat_history := PackedStringArray()
 var last_actions: Dictionary = {}
+var last_hunt_actions: Dictionary = {}
 
 var camera := Camera2D.new()
 var tint := CanvasModulate.new()
@@ -80,6 +81,11 @@ var breu_torch_halo: Sprite2D
 var _client_synced := false
 var _fishing_bite_prev := false
 var _announced_event_day := -1
+var sunbeams_layer: CanvasLayer
+var sunbeams_rect: ColorRect
+var sunbeams_mat: ShaderMaterial
+var _last_beam_step := -1
+var _last_beam_twilight := -1
 
 func _ready() -> void:
 	test_mode = "--test" in OS.get_cmdline_user_args()
@@ -145,9 +151,9 @@ func _ready() -> void:
 	hud.base.add_child(goal_pin)
 	goal_pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	goal_pin.add_theme_font_size_override("font_size", 21)
-	goal_pin.add_theme_color_override("font_color", Color("#f5d46e", 0.85))
-	goal_pin.add_theme_color_override("font_outline_color", Color("#2a1b10"))
-	goal_pin.add_theme_constant_override("outline_size", 4)
+	goal_pin.add_theme_color_override("font_color", Color("#ffe588"))
+	goal_pin.add_theme_color_override("font_outline_color", Color("#16100a"))
+	goal_pin.add_theme_constant_override("outline_size", 5)
 
 	land.soil_layer.add_child(highlight)
 	highlight.width = 2.5
@@ -179,6 +185,18 @@ func _ready() -> void:
 	breu_torch_halo.z_index = 25
 	breu_torch_halo.visible = false
 	add_child(breu_torch_halo)
+	sunbeams_layer = CanvasLayer.new()
+	sunbeams_layer.layer = 1
+	sunbeams_rect = ColorRect.new()
+	sunbeams_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sunbeams_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sunbeams_mat = ShaderMaterial.new()
+	sunbeams_mat.shader = preload("res://systems/sunbeams.gdshader")
+	sunbeams_rect.material = sunbeams_mat
+	sunbeams_rect.visible = false
+	sunbeams_layer.add_child(sunbeams_rect)
+	add_child(sunbeams_layer)
+	hud.layer = 2
 	add_child(hud)
 
 	hud.manual_save_requested.connect(func() -> void:
@@ -358,7 +376,8 @@ func _ready() -> void:
 			return
 		var nm := str(ubar[u_idx].get("item", ""))
 		if nm.is_empty() or farm.inventory_count(me_id, nm) <= 0:
-			hud.status("Espaço [%d] vazio · arraste um item da Mochila [I] para a Barra Usável." % (u_idx + 6))
+			var slot_num := hud.slot_order.find(5 + u_idx) + 1
+			hud.status("Espaço [%d] vazio · arraste um item da Mochila [I] para a Barra Usável." % slot_num)
 			return
 		var already := (hud.tool_id == 0 and farm.active_usable_of(me_id) == u_idx)
 		var is_edible := Survival.REMEDIES.has(nm) or Survival.MEAL_VALUES.has(nm) or Survival.RAW_FOODS.has(nm) or not farm.culinary_dish_stats(nm).is_empty()
@@ -813,7 +832,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				perform_hunt(1, aim)
 			return
-		if land.in_water(world_mouse) and actor_pos.distance_to(world_mouse) < 120 and not shore_method(me, hud.tool_id).is_empty():
+		if land.in_water(world_mouse) and actor_pos.distance_to(world_mouse) < 240 and not shore_method(me, hud.tool_id).is_empty():
 			if connected: request_shore_fishing.rpc_id(1, hud.tool_id)
 			else: fish_from_shore(me, hud.tool_id)
 			return
@@ -947,14 +966,14 @@ func perform_hunt(id: int, aim: Vector2) -> bool:
 	if not actors.has(id) or not farm.has_tool(4): return false
 	var position: Vector2 = actors[id].position
 	if land.inside_building("home", position) or land.in_water(position): return false
-	if Time.get_ticks_msec() - int(last_actions.get(id, -1000)) < 480: return false
+	if Time.get_ticks_msec() - int(last_hunt_actions.get(id, -1000)) < 480: return false
 	var origin := position + ARROW_OFFSET
 	var res: Dictionary = wildlife.shoot_arrow(id, origin, aim, farm)
 	if not res.get("fired", false):
 		if id == multiplayer.get_unique_id(): report_blocked(str(res.message))
 		elif online: report_blocked.rpc_id(id, str(res.message))
 		return false
-	last_actions[id] = Time.get_ticks_msec()
+	last_hunt_actions[id] = Time.get_ticks_msec()
 	dirty = true
 	wildlife.sync_drops(farm, land.display)
 	show_arrow_shot(id, origin, res.end, bool(res.get("hit", false)), str(res.message))
@@ -1317,7 +1336,7 @@ func fishing_has_priority(id: int, method: String) -> bool:
 	if method.is_empty(): return false
 	if target.is_empty() or target in ["pier", "stream_water", "water_varzea"]: return true
 	var job: Dictionary = farm.state.jobs.get(farm.fishing_job_key(id), {})
-	return job.get("method") == method or (method == "rod" and target != "costa_peixe")
+	return job.get("method") == method or ((method == "rod" or method == "net") and target != "costa_peixe" and not target.begins_with("campfire_") and not target.begins_with("st_") and not target.begins_with("spot_"))
 
 func use_target() -> void:
 	if joining: return
@@ -1359,6 +1378,12 @@ func use_target() -> void:
 		elif not farm.state.jobs.has(target):
 			hud.open_station_panel(farm, me, target, farm.station_type_of(target))
 			return
+	if target == "table":
+		var hand_t: String = farm.hands.get(me, "")
+		var feast_t: Dictionary = farm.state.get("table_feast", {})
+		if hand_t.is_empty() and int(feast_t.get("servings", 0)) <= 0 and not farm.state.storage.is_empty():
+			hud.open_storage(farm, me)
+			return
 	if target == "bed" and not connected and not test_mode and DisplayServer.get_name() != "headless":
 		play_hammock_sleep(me)
 		return
@@ -1389,12 +1414,12 @@ func play_hammock_sleep(id: int) -> void:
 func request_storage_action(item_name: String) -> void:
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
-	if item_name.is_empty(): perform(id, "storage")
-	else: perform_storage_take(id, item_name)
+	if not item_name.is_empty():
+		perform_storage_take(id, item_name)
 
 func perform_storage_take(id: int, item_name: String) -> bool:
-	if not actors.has(id) or not land.anchors.has("storage") or not farm.station_built("storage"): return false
-	if actors[id].position.distance_to(land.anchors["storage"]) > 68: return false
+	if not actors.has(id) or not land.anchors.has("table"): return false
+	if not land.inside_building("home", actors[id].position) or actors[id].position.distance_to(land.anchors["table"]) > 96.0: return false
 	var text := farm.take_from_storage(id, item_name)
 	if text.is_empty():
 		var reason := "Mãos ocupadas · esvazie para retirar" if not farm.hands.get(id, "").is_empty() else "Item indisponível"
@@ -1402,8 +1427,8 @@ func perform_storage_take(id: int, item_name: String) -> bool:
 		elif online: report_blocked.rpc_id(id, reason)
 		return false
 	dirty = true
-	feedback(id, "storage", text, "wood")
-	if online: feedback.rpc(id, "storage", text, "wood")
+	feedback(id, "table", text, "wood")
+	if online: feedback.rpc(id, "table", text, "wood")
 	land.refresh(farm)
 	return true
 
@@ -1707,6 +1732,7 @@ func _physics_process(dt: float) -> void:
 			avatar.life_stage = farm.life_stage()
 			avatar.poisoned = farm.is_poisoned(peer)
 			avatar.wounded = farm.is_wounded(peer)
+			avatar.sunlit = land.inside_building("home", avatar.position) and not Weather.is_night(farm.state.time) and not Weather.raining(farm.state.time) and Rect2(4348, 668, 130, 88).has_point(avatar.position)
 			var old := avatar.position
 			avatar.position = avatar.position.lerp(destinations[peer], 1.0 - exp(-19.0 * dt))
 			update_fishing_pose(peer, avatar)
@@ -1723,6 +1749,7 @@ func _physics_process(dt: float) -> void:
 			avatar.life_stage = farm.life_stage()
 			avatar.poisoned = farm.is_poisoned(peer)
 			avatar.wounded = farm.is_wounded(peer)
+			avatar.sunlit = land.inside_building("home", avatar.position) and not Weather.is_night(farm.state.time) and not Weather.raining(farm.state.time) and Rect2(4348, 668, 130, 88).has_point(avatar.position)
 			if avatar.sleeping:
 				avatar.pose(Vector2.ZERO, dt, "")
 				continue
@@ -1810,7 +1837,10 @@ func _physics_process(dt: float) -> void:
 			if not test_mode and not Save.write(farm):
 				hud.status("Falha ao gravar o progresso da floresta.")
 		if transmit:
-			land.refresh(farm)
+			if dirty:
+				land.refresh(farm)
+				if not online or multiplayer.get_peers().is_empty():
+					dirty = false
 			if online and multiplayer.get_peers().size() > 0:
 				var positions := {}
 				var styles := {}
@@ -1905,7 +1935,7 @@ func _physics_process(dt: float) -> void:
 		cam_trauma = 0.0
 		camera.offset = Vector2.ZERO
 
-	land.update_environment(farm)
+	land.update_environment(farm, dt)
 	var fishing_now := bool((actors[id] as Actor).fishing_biting)
 	if fishing_now and not _fishing_bite_prev:
 		sound.play(self, viewer, "water", -8.0)
@@ -1955,17 +1985,18 @@ func _physics_process(dt: float) -> void:
 	update_goal(id)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))
 	var method := shore_method(id, hud.tool_id)
+	var override_hint := ""
 	if not drop.is_empty():
-		hud.hint.text = "[%s] %s" % [OS.get_keycode_string(interact_key), wildlife.drop_prompt(farm, drop)]
-		hud.hint.visible = not hud.dialogue.visible
+		override_hint = "[%s] %s" % [OS.get_keycode_string(interact_key), wildlife.drop_prompt(farm, drop)]
 	elif fishing_has_priority(id, method):
-		hud.hint.text = "[%s] %s" % [OS.get_keycode_string(interact_key), farm.fishing_prompt(id, method)]
-		hud.hint.visible = not hud.dialogue.visible
+		override_hint = "[%s] %s" % [OS.get_keycode_string(interact_key), farm.fishing_prompt(id, method)]
 	elif target.is_empty() and hud.tool_id == 4 and farm.has_tool(4):
-		hud.hint.text = "Saia da água para usar o arco" if land.in_water(viewer) else "Clique para disparar o arco"
-		hud.hint.visible = not hud.dialogue.visible
+		override_hint = "Saia da água para usar o arco" if land.in_water(viewer) else "Clique para disparar o arco"
 	elif (target.is_empty() or target == "pier") and hud.tool_id == 3 and farm.has_tool(3):
-		hud.hint.text = "Chegue à margem para lançar a vara"
+		override_hint = "Chegue à margem para lançar a vara"
+	if not override_hint.is_empty():
+		if hud.hint.text != override_hint:
+			hud.hint.text = override_hint
 		hud.hint.visible = not hud.dialogue.visible
 
 	for jkey: String in farm.state.jobs:
@@ -1979,7 +2010,10 @@ func _physics_process(dt: float) -> void:
 		s.visible = farm.state.jobs.has(key)
 		if s.visible:
 			var job: Dictionary = farm.state.jobs[key]
-			art.paint(s, Survival.item_icon(str(job.product)), 22)
+			var icon_key := Survival.item_icon(str(job.product))
+			if str(s.get_meta("icon_key", "")) != icon_key:
+				s.set_meta("icon_key", icon_key)
+				art.paint(s, icon_key, 22)
 			var tending_ready := farm.can_tend(key)
 			var is_tended := bool(job.get("tended", false))
 			s.modulate = Color("#ffe066") if tending_ready else (Color("#fff2b2") if is_tended else Color.WHITE)
@@ -1990,7 +2024,8 @@ func _physics_process(dt: float) -> void:
 
 	var cur_min := Weather.minute_of_day(farm.state.time)
 	var hour := float(cur_min) / 1440.0
-	var sun_step := 0 if is_raining or in_home else roundi(maxf(0.0, -cos(hour * TAU)) * 24.0)
+	var sun_raw := 0.0 if (is_raining or in_home or is_night) else clampf(-cos(hour * TAU) + 0.22, 0.0, 1.0)
+	var sun_step := roundi(sun_raw * 24.0)
 	if sun_step != last_sunlight_step:
 		RenderingServer.global_shader_parameter_set("forest_sunlight", float(sun_step) / 24.0)
 		last_sunlight_step = sun_step
@@ -1999,6 +2034,23 @@ func _physics_process(dt: float) -> void:
 	var dawn_w := 1.0 - clampf(absf(float(cur_min) - 375.0) / 55.0, 0.0, 1.0)
 	var dusk_w := 1.0 - clampf(absf(float(cur_min) - 1065.0) / 55.0, 0.0, 1.0)
 	var twilight_w := maxf(dawn_w, dusk_w)
+	if sunbeams_rect:
+		var show_beams := sun_step > 0 and not in_home and not hud.cover.visible
+		if sunbeams_rect.visible != show_beams:
+			sunbeams_rect.visible = show_beams
+		if show_beams:
+			var tw_step := roundi(twilight_w * 12.0)
+			if sun_step != _last_beam_step or tw_step != _last_beam_twilight:
+				_last_beam_step = sun_step
+				_last_beam_twilight = tw_step
+				var sun_f := float(sun_step) / 24.0
+				var tw_f := float(tw_step) / 12.0
+				var beam_int := (0.22 + 0.14 * sun_f) * (1.0 + 0.28 * tw_f)
+				var bcol := Vector3(1.0, 0.90, 0.62).lerp(Vector3(1.0, 0.76, 0.40), tw_f)
+				sunbeams_mat.set_shader_parameter("intensity", beam_int)
+				sunbeams_mat.set_shader_parameter("beam_color", bcol)
+			sunbeams_mat.set_shader_parameter("cam_center", camera.get_screen_center_position())
+			sunbeams_mat.set_shader_parameter("view_world_size", get_viewport_rect().size / camera.zoom)
 	if twilight_w > 0.01 and not is_raining:
 		day_tint = day_tint.lerp(Color("#f0c48e"), twilight_w * 0.55)
 	if is_raining and not in_home:
@@ -2106,9 +2158,13 @@ func update_goal(id: int) -> void:
 	var point: Vector2 = get_canvas_transform() * world_anchor
 	var safe := point.clamp(Vector2(20, 92), get_viewport_rect().size - Vector2(48, 90))
 	var direction := point - safe
-	goal_pin.text = "◆" if direction.length() < 1.0 else ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][posmod(roundi(direction.angle() / (PI / 4.0)), 8)]
+	var pin_txt: String = "◆" if direction.length() < 1.0 else str(["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][posmod(roundi(direction.angle() / (PI / 4.0)), 8)])
+	if goal_pin.text != pin_txt:
+		goal_pin.text = pin_txt
 	goal_pin.position = safe + Vector2(0, 3.0 * sin(farm.state.time * 3.0))
 	var near_self := goal == "self"
 	var near_target := actors.has(id) and land.zone_for_point(world_anchor) == pzone and player_pos.distance_to(world_anchor) < 68.0 and direction.length() < 1.0
 	goal_pin.visible = not hud.page.visible and not hud.dialogue.visible and not near_self and not near_target
-	hud.destination.text = "◆  " + caption
+	var dest_txt := "◆  " + caption
+	if hud.destination.text != dest_txt:
+		hud.destination.text = dest_txt

@@ -223,3 +223,21 @@ Cutia, paca e mutum deixam uma porção de carne no solo; o javali deixa duas. A
 ### Testes e evidências
 
 `tests/hunt.gd` cobre o disparo, o abate, a queda da carne, a coleta e a persistência. `tests/network.gd` verifica a carne deixada pelo abate remoto e a coleta entregue uma única vez ao cliente. `tests/percurso.gd` percorre os seis pontos do mapa com o relógio do Movie Maker, mede o desempenho e grava as capturas em `reports/validacao/`. O `tests/visual.gd` aceita `ROOTS_VISUAL_DIR` para não sobrescrever as capturas versionadas. A bateria passou com 1.320 verificações de regras, 33 de caça, sessões de dois e quatro jogadores e reconexão. A auditoria independente de jogabilidade registrou a sessão gráfica, o reteste sem foco e a correção do indicador de fogueira liberada.
+
+## Versão 1.0.27
+
+### Iluminação, água, sombras e atmosfera
+
+O novo `systems/sunbeams.gdshader` projeta feixes diagonais de luz atravessando a copa no ambiente externo em sincronia com a câmera e a curva de claridade do dia. Em `systems/terrain_blend.gdshader`, a renderização da água remove blocos de mipmap e aplica brilho orgânico com leve leitura de fundo nos trechos rasos. As sombras de terreno (`systems/art.gd`, `systems/placement.gd` e `systems/actor.gd`) ganharam projeção reforçada para a direita, `assets/house_room.webp` recebeu caixilho de janela com iluminação e sombra direcional interna ao entrar na claridade, a vegetação passou a balançar em amplitude proporcional à escala do mundo (`wind_sway`) e os personagens exibem respiro suave em repouso.
+
+### Profundidade, composição e fluidez
+
+Na aldeia indígena, o recorte de cobertura da Oca Sul (`reveal_rooms` e `systems/roof_occlusion.gdshader`) passou a manter a protagonista visível ao circular atrás do telhado, e a palmeira sobreposta à fachada foi removida pela reserva de área das ocas. Na várzea dos cultivos, a travessia pelo riacho ganhou maior submersão, a vitória-régia no trajeto foi reposicionada e a base dos arrozais adotou textura de solo úmido. Na foz e nas trilhas, `sea_salt_rock`, `shrimp_trap`, `build_stake`, lenha e varais de peixe tiveram escala e contato ajustados, a movimentação da fauna não-hostil foi suavizada em `systems/wildlife.gd` e o painel de barras vitais no HUD recebeu moldura de apoio legível (`ui/journal.gd`).
+
+### Jogabilidade, culinária e desempenho
+
+A mesa interna passou a dar acesso ao depósito do abrigo quando não há refeição servida. `content/culinary.json` e `systems/survival.gd` alinharam estatísticas e nomes de preparos na fogueira, o filtro *Curas e Preparos* do Livro da Floresta passou a listar remédios e beneficiamentos (`processing_recipes`) além do cabeçalho próprio de *Chá antiveneno (Andiroba)*, os marcos de construção (`spot_*`) voltaram a permitir construção integrada diretamente pelo cenário e o lançamento da rede de pesca ganhou prioridade na água rasa em `systems/village.gd`. O laço principal reduziu reconstruções e atribuições redundantes de interface e ambiente a cada quadro.
+
+### Validação
+
+`bash tests/run.sh` aprovou 1.339 verificações amazônicas, 33 de caça, sessões cooperativas P2P com 2 e 4 jogadores, recusa de quinto par e reconexão; `tests/visual.gd -- --test` concluiu sem erros (`Percurso gráfico amazônico: OK`). Em 1920 × 1080 no percurso automatizado de 60 segundos em hardware gráfico AMD Radeon RX 6600 (`GL Compatibility`, `--disable-vsync`), o profiler registrou média de `0,59 ms` (`1699,19 FPS`), percentil 99 de `1,32 ms`, máximo de `13,06 ms` e `0` quadros acima de `25 ms` (pico de RSS `323.036 KiB` e VRAM `387.997.695 B`).

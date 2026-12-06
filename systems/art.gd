@@ -60,6 +60,6 @@ func paint(s: Sprite2D, key: String, height: float) -> void:
 func ground_shadow(width: float, depth: float) -> Sprite2D:
 	var shade := Sprite2D.new()
 	shade.texture = preload("res://assets/shade.png")
-	shade.scale = Vector2(width,depth)/shade.texture.get_size()
-	shade.position = Vector2(width*0.07,-depth*0.14)
+	shade.scale = Vector2(width * 1.38, depth * 0.88) / shade.texture.get_size()
+	shade.position = Vector2(maxf(18.0, width * 0.44), depth * 0.06)
 	return shade

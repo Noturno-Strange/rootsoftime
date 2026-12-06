@@ -1135,9 +1135,18 @@ func daily_order() -> Dictionary:
 	base["npc_name"] = str(NPC_NAMES.get(str(base.npc), str(base.npc)))
 	return base
 
+static func _daily_order_matches(hand: String, req_item: String) -> bool:
+	if hand == req_item:
+		return true
+	if req_item == "Carne moqueada" and hand == "Caça moqueada":
+		return true
+	if req_item == "Mandioca assada" and hand == "Macaxeira assada":
+		return true
+	return false
+
 func _try_complete_daily_order(id: int, npc_key: String, hand: String) -> String:
 	var ord := daily_order()
-	if bool(ord.done) or str(ord.npc) != npc_key or hand != str(ord.item):
+	if bool(ord.done) or str(ord.npc) != npc_key or not _daily_order_matches(hand, str(ord.item)):
 		return ""
 	take_active_item(id)
 	state["daily_order_done_day"] = int(ord.day)
@@ -2016,8 +2025,9 @@ func apply_shelter_from_inventory(id: int, mat_name: String) -> String:
 	state.shelter_progress = int(state.get("shelter_progress", 0)) + gain
 	var needed: int = SHELTER_COSTS[st]
 	if int(state.shelter_progress) >= needed:
+		var excess := int(state.shelter_progress) - needed
 		state.shelter_stage = st + 1
-		state.shelter_progress = 0
+		state.shelter_progress = excess if int(state.shelter_stage) < SHELTER_COSTS.size() else 0
 		var prev_age := life_stage()
 		_check_growth_milestone()
 		evaluate_progression(id)
@@ -2162,8 +2172,9 @@ func act(id: int, target: String, tool: int = 0) -> String:
 		state.shelter_progress = int(state.get("shelter_progress", 0)) + gain
 		var needed: int = SHELTER_COSTS[st]
 		if int(state.shelter_progress) >= needed:
+			var excess := int(state.shelter_progress) - needed
 			state.shelter_stage = st + 1
-			state.shelter_progress = 0
+			state.shelter_progress = excess if int(state.shelter_stage) < SHELTER_COSTS.size() else 0
 			var prev_age := life_stage()
 			_check_growth_milestone()
 			evaluate_progression(id)
@@ -2515,7 +2526,10 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		var feast: Dictionary = state.get("table_feast", {})
 		if int(feast.get("servings", 0)) > 0:
 			return ""
-		if hand.is_empty(): return "Selecione um prato cozido na barra usável para servir na mesa (3 porções)"
+		if hand.is_empty():
+			if not state.storage.is_empty():
+				return ""
+			return "Selecione um prato cozido na barra usável para servir na mesa (3 porções)"
 		if not MEAL_VALUES.has(hand) and culinary_dish_stats(hand).is_empty():
 			return "Coloque um prato preparado na barra usável para servir na mesa"
 	return ""
@@ -2562,6 +2576,7 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 			return "Acender fogueira"
 		if hand == "Resina de breu": return "Aplicar resina de breu (proteger fogo da chuva)"
 		if hand == "Lenha": return "Alimentar fogueira com lenha"
+		if recipes["campfire"].has(hand): return "Preparar %s na fogueira" % str(recipes["campfire"][hand][0]).to_lower()
 		return "Abrir Painel da Fogueira · receitas & assados"
 	if state.get("placed_stations", {}).has(target):
 		var ps: Dictionary = state.placed_stations[target]
@@ -2574,7 +2589,7 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 			return "Abastecer %s com lenha" % str(sdef.get("name", "estação")).to_lower()
 		return "Usar %s · abrir painel de receitas" % str(sdef.get("name", target))
 	var d_ord := daily_order()
-	if target in ["healer", "elder", "hunter_npc", "craftsman"] and not bool(d_ord.done) and str(d_ord.npc) == target and hand == str(d_ord.item):
+	if target in ["healer", "elder", "hunter_npc", "craftsman"] and not bool(d_ord.done) and str(d_ord.npc) == target and _daily_order_matches(hand, str(d_ord.item)):
 		if target != "healer" or (not is_poisoned(id) and not is_wounded(id) and float(ensure_peer(id).hp) >= float(max_hp()) * 0.85):
 			return "Entregar Encomenda do Dia: %s (%s)" % [hand, str(d_ord.label)]
 	if target == "healer":
@@ -2615,6 +2630,8 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 			var feast: Dictionary = state.get("table_feast", {})
 			if int(feast.get("servings", 0)) > 0:
 				return "Comer %s na mesa (%d/3 porções · +25%% efeito)" % [str(feast.get("item", "")), int(feast.get("servings", 0))]
+			if hand.is_empty() and not state.storage.is_empty():
+				return "Abrir depósito do abrigo (%d itens)" % state.storage.size()
 			if (not culinary_dish_stats(hand).is_empty()) or MEAL_VALUES.has(hand):
 				return "Servir %s na mesa (3 porções)" % hand
 			return ""

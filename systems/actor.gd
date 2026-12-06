@@ -28,6 +28,7 @@ var sleeping := false
 var sleep_time := 0.0
 var swimming := false
 var swim_time := 0.0
+var sunlit := false
 var held := ""
 var facing_key := ""
 var idle_time := 0.0
@@ -42,6 +43,7 @@ func setup(atlas: RefCounted) -> void:
 	shape.shape = circle
 	add_child(shape)
 	shadow_sprite = atlas.ground_shadow(34, 11)
+	shadow_sprite.modulate = Color(0.22, 0.20, 0.14, 0.82)
 	add_child(shadow_sprite)
 	swim_ripple = Line2D.new()
 	swim_ripple.width = 2.0
@@ -102,7 +104,11 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		idle_time += delta
 
 	if shadow_sprite and shadow_sprite.texture:
-		shadow_sprite.scale = Vector2(36.0 * ratio, 12.0 * ratio) / shadow_sprite.texture.get_size()
+		var sx := 44.0 * ratio
+		var sy := 11.5 * ratio
+		shadow_sprite.scale = Vector2(sx, sy) / shadow_sprite.texture.get_size()
+		shadow_sprite.position = Vector2(18.0 * ratio, 3.0) if sunlit else Vector2(14.0 * ratio, 1.0)
+		shadow_sprite.modulate = Color(0.18, 0.14, 0.09, 0.88 if sunlit else 0.82)
 
 	var frame_idx := int(step) % 4 if moving else 1
 	if swimming and moving:
@@ -156,7 +162,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		art.paint(figure, key, target_h)
 		facing_key = key
 
-	var breath_mult := 1.0 + (0.008 * sin(idle_time * 2.5) if (not moving and action_time <= 0.0 and not fishing_active) else 0.0)
+	var breath_mult := 1.0 + (0.014 * sin(idle_time * 2.1) if (not moving and action_time <= 0.0 and not fishing_active) else 0.0)
 	var base_scale_y := target_h / maxf(1.0, float(figure.texture.get_height()))
 	var crouch := 1.0
 	if acting and activity in ["pick", "seed", "harvest", "fertilize"]:
@@ -164,6 +170,8 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	figure.scale = Vector2(base_scale_y, base_scale_y * breath_mult * crouch)
 
 	var base_mod := Color.WHITE
+	if sunlit:
+		base_mod = base_mod.lerp(Color(1.22, 1.15, 0.96), 0.82)
 	if poisoned:
 		base_mod = base_mod.lerp(Color("#8be36b"), 0.38)
 	elif wounded:
@@ -175,25 +183,26 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	var bounce := (3.6 if sprinting else 1.2) * ratio
 	var fish_tug := sin(float(Time.get_ticks_msec()) * 0.014) * 1.2 if (fishing_active and fishing_biting and not moving) else 0.0
 	if swimming:
-		figure.position = Vector2(0.0, (7.0 if wading else 22.0) * ratio + sin(swim_time) * (2.2 if moving else 1.1))
+		figure.position = Vector2(0.0, (13.0 if wading else 22.0) * ratio + sin(swim_time) * (2.2 if moving else 1.1))
 		if acting and not uses_native_action:
 			figure.rotation = dir_sign * sin(act_t * PI) * 0.07
 		else:
 			figure.rotation = dir_sign * (0.24 if moving else 0.03) + sin(swim_time) * (0.07 if moving else 0.02)
 		figure.material = _swim_mat
 		_swim_mat.set_shader_parameter("sprite_h", float(figure.texture.get_height()))
-		_swim_mat.set_shader_parameter("submerge", (0.16 if wading else 0.44) + 0.02 * sin(swim_time))
+		_swim_mat.set_shader_parameter("submerge", (0.34 if wading else 0.44) + 0.02 * sin(swim_time))
 		_swim_mat.set_shader_parameter("swim_phase", swim_time)
 		swim_ripple.visible = true
 		var wake_phase := fposmod(swim_time, TAU) / TAU
-		swim_ripple.position = Vector2(0.0, -16.0 * ratio) - last_dir * (12.0 * ratio * wake_phase if moving else 0.0)
+		swim_ripple.position = Vector2(0.0, (-12.0 if wading else -16.0) * ratio) - last_dir * (12.0 * ratio * wake_phase if moving else 0.0)
 		var rp_scale := 0.78 + 0.56 * wake_phase
 		swim_ripple.scale = Vector2(rp_scale * ratio, rp_scale * ratio)
-		swim_ripple.default_color = Color(0.80, 0.96, 1.0, 0.68 * sin(PI * wake_phase))
+		swim_ripple.default_color = Color(0.75, 0.92, 0.94, (0.58 if wading else 0.68) * sin(PI * wake_phase))
 	else:
 		figure.material = null
 		swim_ripple.visible = false
-		figure.position = Vector2(0.0, (-absf(sin(step * PI * 0.5)) * bounce if moving else 0.0) + fish_tug)
+		var idle_sway_x := 0.6 * ratio * sin(idle_time * 1.45) if (not moving and action_time <= 0.0 and not fishing_active) else 0.0
+		figure.position = Vector2(idle_sway_x, (-absf(sin(step * PI * 0.5)) * bounce if moving else 0.0) + fish_tug)
 		if acting and not uses_native_action:
 			figure.rotation = dir_sign * reach * (0.21 if activity == "build" else 0.15)
 		elif acting and activity == "hunt" and uses_native_action:

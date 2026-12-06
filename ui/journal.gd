@@ -227,6 +227,8 @@ var _last_survival_ref: RefCounted
 const RECIPES_PER_PAGE := 8
 var catalog: Array[String] = []
 var methods := {}
+var method_variants := {}
+var prep_outputs := {}
 var recipe_filter := OptionButton.new()
 var recipe_index: Array[String] = []
 var current_recipe := 0
@@ -308,7 +310,7 @@ func button(parent: Control, value: String, callback: Callable) -> Button:
 	parent.add_child(b)
 	return b
 
-func parchment(pad_h: int = 18, pad_v: int = 11) -> StyleBoxTexture:
+func parchment(pad_h: int = 26, pad_v: int = 11) -> StyleBoxTexture:
 	var frame := StyleBoxTexture.new()
 	frame.texture = preload("res://assets/binding.webp")
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
@@ -408,6 +410,24 @@ func _ready() -> void:
 	vitals_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	base.add_child(vitals_hud)
 
+	var bars_card := PanelContainer.new()
+	var bars_sb := StyleBoxFlat.new()
+	bars_sb.bg_color = Color("#1b1610", 0.78)
+	bars_sb.border_color = Color("#7c6038", 0.90)
+	bars_sb.set_border_width_all(1)
+	bars_sb.set_corner_radius_all(7)
+	bars_sb.content_margin_left = 8
+	bars_sb.content_margin_right = 8
+	bars_sb.content_margin_top = 5
+	bars_sb.content_margin_bottom = 5
+	bars_card.add_theme_stylebox_override("panel", bars_sb)
+	bars_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vitals_hud.add_child(bars_card)
+	var bars_col := VBoxContainer.new()
+	bars_col.add_theme_constant_override("separation", 4)
+	bars_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bars_card.add_child(bars_col)
+
 	_style_vital_bar(hp_bar, Color("#f25c50"), Color("#d63329"), Color("#8e1912"))
 	_style_vital_bar(stamina_bar, Color("#f7c84d"), Color("#e39b1e"), Color("#9e630b"))
 	_style_vital_bar(water_bar, Color("#56c8fa"), Color("#228ed9"), Color("#12558a"))
@@ -423,7 +443,7 @@ func _ready() -> void:
 		var vrow := HBoxContainer.new()
 		vrow.add_theme_constant_override("separation", 8)
 		vrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vitals_hud.add_child(vrow)
+		bars_col.add_child(vrow)
 		var vico := TextureRect.new()
 		vico.texture = art.textures.get(str(spec[0]))
 		vico.custom_minimum_size = Vector2(24, 24)
@@ -805,11 +825,32 @@ func _build_forest_book() -> void:
 	catalog.assign(Survival.MEALS)
 	for rem_k: String in Survival.REMEDIES:
 		if not catalog.has(rem_k): catalog.append(rem_k)
+	var _add_method := func(prod: String, st_label: String, ings: Array) -> void:
+		var pair := [st_label, ings]
+		if not methods.has(prod):
+			methods[prod] = pair
+		if not method_variants.has(prod):
+			method_variants[prod] = []
+		var arr: Array = method_variants[prod]
+		for ex: Array in arr:
+			if str(ex[0]) == st_label and ex[1] == ings:
+				return
+		arr.append(pair)
 	for st: String in surv.recipes:
 		for ing: String in surv.recipes[st]:
 			var prod: String = surv.recipes[st][ing][0]
-			methods[prod] = [station_names.get(st, st), [ing]]
+			_add_method.call(prod, station_names.get(st, st), [ing])
 			if not catalog.has(prod): catalog.append(prod)
+	for prec: Dictionary in surv.culinary.get("processing_recipes", []):
+		var pname := str(prec.out)
+		var pst_ids: Array = prec.get("stations", [])
+		var pst_disp: Array[String] = []
+		for psid: Variant in pst_ids:
+			var psd := surv.station_def(str(psid))
+			pst_disp.append(str(psd.name) if not psd.is_empty() else "Fogueira")
+		_add_method.call(pname, ", ".join(pst_disp), prec.get("ingredients", {}).keys())
+		prep_outputs[pname] = true
+		if not catalog.has(pname): catalog.append(pname)
 	for rec: Dictionary in surv.culinary.get("dish_recipes", []):
 		var rname := str(rec.out)
 		var st_ids: Array = rec.get("stations", [])
@@ -818,14 +859,16 @@ func _build_forest_book() -> void:
 			var sd := surv.station_def(str(sid))
 			st_disp.append(str(sd.name) if not sd.is_empty() else "Fogueira")
 		var ing_list: Array = rec.get("ingredients", {}).keys()
-		methods[rname] = [", ".join(st_disp), ing_list]
+		_add_method.call(rname, ", ".join(st_disp), ing_list)
 		if not catalog.has(rname): catalog.append(rname)
 	catalog.sort()
 	recipe_index.assign(catalog)
+	var pure_remedies := ["Bálsamo de copaíba", "Infusão calmante", "Antídoto da floresta", "Chá antiveneno", "Ervas de cura"]
 	recipe_filter.item_selected.connect(func(category: int) -> void:
 		recipe_index.clear()
 		for rname in catalog:
-			var is_meal := (rname in Survival.MEALS) or not surv.culinary_dish_stats(rname).is_empty()
+			var is_cure := Survival.REMEDIES.has(rname) or (rname in pure_remedies) or prep_outputs.has(rname)
+			var is_meal := not is_cure and ((rname in Survival.MEALS) or not surv.culinary_dish_stats(rname).is_empty())
 			if category == 0 or is_meal == (category == 1):
 				recipe_index.append(rname)
 		show_recipe(0))
@@ -1441,6 +1484,10 @@ func _rebuild_compendium(discovered: Array) -> void:
 		var l := label(compendium_list, line, 14, INK if known else Color("#6e614d"))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
+func _set_text(lbl: Label, txt: String) -> void:
+	if lbl.text != txt:
+		lbl.text = txt
+
 func refresh(survival: RefCounted, me: int, target: String, key: String) -> void:
 	_last_survival_ref = survival
 	var s: Dictionary = survival.state
@@ -1449,11 +1496,13 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	var season := Weather.season_name(s.time)
 	var mname := Weather.month_name(s.time)
 	var sday := Weather.day_of_month(s.time)
-	date_label.text = "%02d %s · %02d:%02d" % [sday, mname.left(3), (minutes / 60) % 24, minutes % 60]
+	_set_text(date_label, "%02d %s · %02d:%02d" % [sday, mname.left(3), (minutes / 60) % 24, minutes % 60])
 	var clim := Weather.climate_kind(s.time)
 	var dev: Dictionary = survival.daily_event()
-	objective.text = "%s · %s" % [season, clim]
-	objective.tooltip_text = "Evento do Dia: %s — %s" % [str(dev.name), str(dev.desc)]
+	_set_text(objective, "%s · %s" % [season, clim])
+	var obj_tip := "Evento do Dia: %s — %s" % [str(dev.name), str(dev.desc)]
+	if objective.tooltip_text != obj_tip:
+		objective.tooltip_text = obj_tip
 
 	var m_hp: int = survival.max_hp()
 	var m_st: int = survival.max_stamina()
@@ -1465,7 +1514,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	water_bar.value = float(v.get("thirst", 85.0))
 	hunger_bar.max_value = 100
 	hunger_bar.value = float(v.hunger)
-	vitals_label.text = "♥ %d/%d   Nutrição %d%%   ⚡ %d/%d" % [roundi(float(v.hp)), m_hp, roundi(float(v.hunger)), roundi(float(v.stamina)), m_st]
+	_set_text(vitals_label, "♥ %d/%d   Nutrição %d%%   ⚡ %d/%d" % [roundi(float(v.hp)), m_hp, roundi(float(v.hunger)), roundi(float(v.stamina)), m_st])
 
 	var conds := PackedStringArray()
 	if float(v.poison) > 0.0:
@@ -1474,7 +1523,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		conds.append("✚ Ferimento (%ds) — use copaíba ou descanse" % ceili(float(v.wound)))
 	if float(v.hunger) < 22.0:
 		conds.append("Fome intensa — asse ou prepare alimento!")
-	condition_label.text = " · ".join(conds)
+	_set_text(condition_label, " · ".join(conds))
 	condition_label.visible = not conds.is_empty()
 
 	if not survival.has_tool(tool_id):
@@ -1486,18 +1535,20 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		carry_icon.texture = art.textures.get(Survival.item_icon(item))
 		carry_icon.modulate = Color.WHITE
 		var cnt_txt := (" ×%d" % stack_cnt) if stack_cnt > 1 else ""
-		var eat_tag := "  [R comer]" if (Survival.MEAL_VALUES.has(item) or Survival.RAW_FOODS.has(item) or Survival.REMEDIES.has(item)) else ""
-		carry.text = item + (" ★" if is_sp else "") + cnt_txt + eat_tag
+		var eat_tag := "  [R comer]" if (Survival.MEAL_VALUES.has(item) or Survival.RAW_FOODS.has(item) or Survival.REMEDIES.has(item) or not survival.culinary_dish_stats(item).is_empty()) else ""
+		_set_text(carry, item + (" ★" if is_sp else "") + cnt_txt + eat_tag)
 	else:
 		carry_icon.texture = art.textures.get(TOOL_ICONS.get(tool_id, TOOL_ICONS[0]))
 		carry_icon.modulate = Color.WHITE if tool_id > 0 else Color(0.86, 0.82, 0.74, 0.90)
+		var carry_txt := ""
 		match tool_id:
-			1: carry.text = ("Cuia · %d/%d  [R beber]" % [int(s.water), survival.water_capacity()]) if int(s.water) > 0 else ("Cuia · 0/%d (encha no igarapé)" % survival.water_capacity())
-			3: carry.text = "Vara de pesca · Nv.%d" % survival.fish_level()
-			4: carry.text = "Arco · Caça Nv.%d [Clique]" % survival.hunt_level()
+			1: carry_txt = ("Cuia · %d/%d  [R beber]" % [int(s.water), survival.water_capacity()]) if int(s.water) > 0 else ("Cuia · 0/%d (encha no igarapé)" % survival.water_capacity())
+			3: carry_txt = "Vara de pesca · Nv.%d" % survival.fish_level()
+			4: carry_txt = "Arco · Caça Nv.%d [Clique]" % survival.hunt_level()
 			_:
 				var bag_total: int = int(survival.inventory_count(me))
-				carry.text = ("Mãos livres · Mochila %d [I]" % bag_total) if bag_total > 0 else "Mãos livres · [I] Mochila"
+				carry_txt = ("Mãos livres · Mochila %d [I]" % bag_total) if bag_total > 0 else "Mãos livres · [I] Mochila"
+		_set_text(carry, carry_txt)
 
 	# Ferramentas e itens usáveis na ordem escolhida pelo jogador
 	var ubar: Array = survival.ensure_usable_bar(me)
@@ -1520,8 +1571,10 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			sb_btn.disabled = not unlocked
 			hico.texture = art.textures.get(TOOL_ICONS[hi])
 			hico.modulate = Color.WHITE if unlocked else Color(0.89, 0.88, 0.80, 0.82)
-			hcnt.text = str(int(s.water)) if (hi == 1 and unlocked and int(s.water) > 0) else ""
-			sb_btn.tooltip_text = "%s [%d]" % [TOOL_NAMES[hi], slot_order.find(hi) + 1]
+			_set_text(hcnt, str(int(s.water)) if (hi == 1 and unlocked and int(s.water) > 0) else "")
+			var ttip := "%s [%d]" % [TOOL_NAMES[hi], slot_order.find(hi) + 1]
+			if sb_btn.tooltip_text != ttip:
+				sb_btn.tooltip_text = ttip
 			hico.visible = true
 		else:
 			var u_idx := hi - 5
@@ -1532,33 +1585,39 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 				hico.texture = art.textures.get(Survival.item_icon(nm))
 				hico.modulate = Color.WHITE
 				hico.visible = true
-				hcnt.text = str(cnt)
-				sb_btn.tooltip_text = "%s (×%d) [%d] · Clique p/ escolher ou usar · Botão dir. p/ remover" % [nm, cnt, slot_order.find(hi) + 1]
+				_set_text(hcnt, str(cnt))
+				var utip := "%s (×%d) [%d] · Clique p/ escolher ou usar · Botão dir. p/ remover" % [nm, cnt, slot_order.find(hi) + 1]
+				if sb_btn.tooltip_text != utip:
+					sb_btn.tooltip_text = utip
 			else:
 				hico.visible = false
-				hcnt.text = ""
-				sb_btn.tooltip_text = "Item usável [%d] · Arraste da Mochila [I] para cá" % (slot_order.find(hi) + 1)
+				_set_text(hcnt, "")
+				var etip := "Item usável [%d] · Arraste da Mochila [I] para cá" % (slot_order.find(hi) + 1)
+				if sb_btn.tooltip_text != etip:
+					sb_btn.tooltip_text = etip
 			sb_btn.disabled = false
 
 	_styled_hotbar_slot = active_hotbar
-	hint.text = survival.prompt(me, target, tool_id) if target != "" else ""
+	var hint_txt: String = str(survival.prompt(me, target, tool_id)) if target != "" else ""
 	var passive: bool = survival.hint_is_passive(me, target, tool_id)
-	if not passive and not hint.text.is_empty():
-		hint.text = "[%s]  %s" % [key, hint.text]
-	hint.visible = not hint.text.is_empty() and not dialogue.visible
+	if not passive and not hint_txt.is_empty():
+		hint_txt = "[%s]  %s" % [key, hint_txt]
+	_set_text(hint, hint_txt)
+	hint.visible = not hint_txt.is_empty() and not dialogue.visible
 
-	task_detail.text = ""
+	var task_txt := ""
 	if s.jobs.has(target):
 		var job: Dictionary = s.jobs[target]
 		var left := maxi(0, ceili(float(job.ready) - float(s.time)))
 		if survival.can_tend(target):
-			task_detail.text = "%s · %s para qualidade Especial ★ (%d s)" % [job.product, "puxe agora" if target == "pier" else "vire/mexa agora", left]
+			task_txt = "%s · %s para qualidade Especial ★ (%d s)" % [job.product, "puxe agora" if target == "pier" else "vire/mexa agora", left]
 		else:
-			task_detail.text = ("%s · %d s" % [job.product, left]) if left > 0 else ("%s pronto para retirar" % job.product)
-	task_detail.visible = task_detail.text != "" and not dialogue.visible
+			task_txt = ("%s · %d s" % [job.product, left]) if left > 0 else ("%s pronto para retirar" % job.product)
+	_set_text(task_detail, task_txt)
+	task_detail.visible = task_txt != "" and not dialogue.visible
 
 	if Time.get_ticks_msec() > message_until:
-		news.text = ""
+		_set_text(news, "")
 
 	var abuff: Dictionary = survival.active_buff(me)
 	var buff_parts := PackedStringArray()
@@ -1574,8 +1633,10 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		buff_parts.append("☀ Descansado · %02d:%02d" % [rest_s / 60, rest_s % 60])
 		buff_tips.append("+25% recuperação de vigor e +1 XP em tarefas")
 	if not buff_parts.is_empty():
-		buff_label.text = "  |  ".join(buff_parts)
-		buff_pill.tooltip_text = " · ".join(buff_tips)
+		_set_text(buff_label, "  |  ".join(buff_parts))
+		var btip := " · ".join(buff_tips)
+		if buff_pill.tooltip_text != btip:
+			buff_pill.tooltip_text = btip
 		buff_pill.visible = true
 	else:
 		buff_pill.visible = false
@@ -1681,8 +1742,8 @@ func _show_next_toast() -> void:
 	tw.set_parallel(true)
 	tw.tween_property(toast_panel, "modulate:a", 1.0, 0.22)
 	tw.tween_property(toast_panel, "offset_top", 58.0, 0.22)
-	tw.chain().tween_interval(2.4)
-	tw.chain().tween_property(toast_panel, "modulate:a", 0.0, 0.28)
+	tw.chain().tween_interval(2.2)
+	tw.chain().tween_property(toast_panel, "modulate:a", 0.0, 0.10)
 	tw.finished.connect(func() -> void:
 		toast_panel.visible = false
 		_show_next_toast())
@@ -2045,7 +2106,15 @@ func refresh_storage(survival: RefCounted, me: int) -> void:
 	style_notebook_node(storage_grid)
 
 func show_recipe(index: int) -> void:
-	if recipe_index.is_empty(): return
+	if recipe_index.is_empty():
+		for d_btn: Button in dishes:
+			d_btn.visible = false
+		page_text.text = "0 / 0"
+		back_page.disabled = true
+		next_page.disabled = true
+		spread_caption.text = ""
+		recipe_note.text = "Nenhuma receita nesta categoria."
+		return
 	current_recipe = clampi(index, 0, recipe_index.size() - 1)
 	var leaf := current_recipe / RECIPES_PER_PAGE
 	for i in range(dishes.size()):
@@ -2063,18 +2132,31 @@ func show_recipe(index: int) -> void:
 	spread_caption.text = product
 	recipe_note.text = "\n".join(recipe_steps(product))
 
-func recipe_steps(product: String) -> PackedStringArray:
+func recipe_steps(product: String, seen: Dictionary = {}) -> PackedStringArray:
 	var lines := PackedStringArray()
-	if methods.has(product):
-		var entry: Array = methods[product]
+	if seen.has(product):
+		return lines
+	seen[product] = true
+	var variants: Array = method_variants.get(product, [methods[product]] if methods.has(product) else [])
+	for entry: Array in variants:
 		for ingredient: String in entry[1]:
-			lines.append_array(recipe_steps(ingredient))
+			if seen.has(ingredient): continue
+			var sub_lines := recipe_steps(ingredient, seen)
+			for sl in sub_lines:
+				if " · " in sl and " → " in sl and sl not in lines:
+					lines.append(sl)
 		lines.append("%s · %s → %s" % [entry[0], " + ".join(entry[1]), product])
-	if Survival.REMEDIES.has(product):
-		lines.append("Uso medicinal: pressione [R] com o item na barra de itens usáveis.")
-	elif Survival.MEAL_VALUES.has(product):
-		var mv: Array = Survival.MEAL_VALUES[product]
-		lines.append("Nutrição +%d · Vigor +%d · Saúde +%d" % [mv[0], mv[1], mv[2]])
+	if seen.size() == 1:
+		var cs: Dictionary = _last_survival_ref.culinary_dish_stats(product) if _last_survival_ref != null else {}
+		if Survival.REMEDIES.has(product):
+			lines.append("Uso medicinal: pressione [R] com o item na barra de itens usáveis.")
+		elif not cs.is_empty():
+			var th := int(cs.get("thirst", 0))
+			var w_tag := (" · +%d Água" % th) if th > 0 else ""
+			lines.append("Nutrição +%d · Vigor +%d · Saúde +%d%s" % [int(cs.get("hunger", 0)), int(cs.get("stamina", 0)), int(cs.get("hp", 0)), w_tag])
+		elif Survival.MEAL_VALUES.has(product):
+			var mv: Array = Survival.MEAL_VALUES[product]
+			lines.append("Nutrição +%d · Vigor +%d · Saúde +%d · +15 Água" % [mv[0], mv[1], mv[2]])
 	return lines
 
 func _style_book_actions(actions: HBoxContainer) -> void:
@@ -2931,7 +3013,8 @@ func _refresh_station_panel() -> void:
 				can_u = false
 				break
 		var can_i: bool = _st_surv.has_ingredients(_st_me, r.get("ingredients", {})) and int(_st_surv.state.water) >= int(r.get("water", 0))
-		var row := button(_st_list_box, ("✓ " if (can_u and can_i) else "") + str(r.out), func() -> void:
+		var rec_label := "Chá antiveneno (Andiroba)" if str(r.id) == "cha_antiveneno_andiroba" else str(r.out)
+		var row := button(_st_list_box, ("✓ " if (can_u and can_i) else "") + rec_label, func() -> void:
 			_st_rec_id = str(r.id)
 			_staged_ings.clear()
 			_refresh_station_panel())
@@ -2959,7 +3042,8 @@ func _refresh_station_panel() -> void:
 	var rmeta := VBoxContainer.new()
 	rmeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_h.add_child(rmeta)
-	label(rmeta, str(selected_rec.out) + (" (×%d)" % int(selected_rec.get("qty", 1)) if int(selected_rec.get("qty", 1)) > 1 else ""), 22, Color("#3e210e"), true)
+	var sel_title := "Chá antiveneno (Andiroba)" if str(selected_rec.id) == "cha_antiveneno_andiroba" else str(selected_rec.out)
+	label(rmeta, sel_title + (" (×%d)" % int(selected_rec.get("qty", 1)) if int(selected_rec.get("qty", 1)) > 1 else ""), 22, Color("#3e210e"), true)
 	var st_info: Dictionary = selected_rec.get("stats", {})
 	if not st_info.is_empty():
 		label(rmeta, "+%d Nutrição · +%d Vigor · +%d Saúde · Tempo: %.1fs" % [int(st_info.get("hunger", 30)), int(st_info.get("stamina", 20)), int(st_info.get("hp", 10)), float(selected_rec.get("time", 4.5))], 13, Color("#4e3418"))
@@ -3186,7 +3270,8 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			ub.custom_minimum_size = Vector2(96, 34)
 
 	elif _ws_tab == "stations":
-		label(_ws_body, "Posicione a Fogueira, o Forno de barro e equipamentos em pontos secos · Gire com [R], [Q], Scroll ou clicando e arrastando.", 12, Color("#d4c39e"))
+		var ws_spot_hint := "Marco de construção selecionado · Clique em 'Construir aqui' para erguer diretamente neste ponto." if _ws_spot_key != "" else "Posicione a Fogueira, o Forno de barro e equipamentos em pontos secos · Gire com [R], [Q], Scroll ou clicando e arrastando."
+		label(_ws_body, ws_spot_hint, 12, Color("#f2d491") if _ws_spot_key != "" else Color("#d4c39e"))
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 10)
@@ -3243,8 +3328,10 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			label(vb, str(sd.name), 15, Color("#f5e3ba"), true)
 			label(vb, str(sd.desc), 11, Color("#d4c39e")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label(vb, _cost_str(survival, me, sd.get("cost", {})), 11, Color("#9be084") if afford else Color("#eb8b78"))
-			var pbtn := button(hb, "Posicionar", func() -> void:
-				if on_enter_placement.is_valid():
+			var pbtn := button(hb, "Construir aqui" if _ws_spot_key != "" else "Posicionar", func() -> void:
+				if _ws_spot_key != "" and on_build_station_at_spot.is_valid():
+					on_build_station_at_spot.call(sid, _ws_spot_key)
+				elif on_enter_placement.is_valid():
 					on_enter_placement.call(sid))
 			pbtn.disabled = not afford
 			pbtn.custom_minimum_size = Vector2(112, 34)

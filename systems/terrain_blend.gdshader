@@ -45,7 +45,7 @@ void fragment() {
 	float water = smoothstep(0.018, 0.07, min(tex.g, tex.b) - tex.r);
 	if (painted_river) {
 		vec2 banks = texture(bank_edges, vec2(0.5, UV.y)).rg;
-		float feather = 3.0 * TEXTURE_PIXEL_SIZE.x;
+		float feather = 4.0 * TEXTURE_PIXEL_SIZE.x;
 		water = smoothstep(banks.x - feather, banks.x + feather, UV.x)
 			* (1.0 - smoothstep(banks.y - feather, banks.y + feather, UV.x));
 		grass *= 1.0 - water;
@@ -66,11 +66,19 @@ void fragment() {
 		surface += vec3(0.063, 0.049, 0.018) * forest_sunlight * opening * patch * grass;
 	}
 	if (water > 0.0) {
-		float phase = p.y * 0.17 + sin(p.x * 0.035 + TIME * 0.55) + TIME * 1.2;
-		vec2 drift = vec2(sin(phase), cos(phase * 0.48)) * TEXTURE_PIXEL_SIZE * 0.85;
-		vec3 current = texture(TEXTURE, UV + drift).rgb;
-		float crests = smoothstep(0.82, 1.0, sin(phase)) * smoothstep(0.25, 0.95, sin(p.x * 0.06 + p.y * 0.027 - TIME * 0.64));
-		surface = mix(surface, current * vec3(0.77, 1.03, 1.15) + vec3(0.10, 0.16, 0.14) * crests, water);
+		float flow = TIME * 0.72;
+		float w1 = sin(p.x * 0.048 + p.y * 0.072 + flow) * cos(p.x * 0.031 - p.y * 0.055 + flow * 0.65);
+		float w2 = sin(p.x * 0.095 - p.y * 0.064 - flow * 0.85) * 0.5 + 0.5;
+		float edge_t = smoothstep(0.05, 0.85, water);
+		vec3 current = texture(TEXTURE, UV).rgb;
+		float bed_stone = smoothstep(0.30, 0.85, sin(p.x * 0.055 + p.y * 0.035) * cos(p.x * 0.038 - p.y * 0.062));
+		vec3 riverbed = mix(vec3(0.24, 0.27, 0.19), vec3(0.36, 0.33, 0.22), bed_stone);
+		vec3 translucent_base = mix(riverbed, current * vec3(0.80, 1.04, 1.08), 0.52 + 0.24 * edge_t);
+		float shimmer = smoothstep(0.58, 0.95, w1 * 0.5 + 0.5) * smoothstep(0.50, 0.95, w2);
+		float canopy_ref = smoothstep(-0.3, 0.8, sin(p.x * 0.015 + p.y * 0.011)) * 0.28;
+		vec3 water_tint = mix(translucent_base, translucent_base * vec3(0.92, 0.96, 0.86), canopy_ref);
+		vec3 sun_spark = mix(vec3(0.05, 0.11, 0.10), vec3(0.13, 0.16, 0.11), forest_sunlight);
+		surface = mix(surface, water_tint + sun_spark * shimmer, water);
 	}
 	COLOR = vec4(surface, alpha) * ground_modulate;
 }

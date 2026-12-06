@@ -10,7 +10,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 offset = (world_position - viewer + vec2(0.0, 40.0)) / vec2(36.0, 56.0);
-	float silhouette = 1.0 - smoothstep(0.73, 1.4, length(offset));
-	COLOR.a *= 1.0 - reveal * silhouette * 0.77;
+	vec2 offset = (world_position - viewer + vec2(0.0, 32.0)) / vec2(44.0, 62.0);
+	float silhouette = 1.0 - smoothstep(0.68, 1.45, length(offset));
+	COLOR.a *= 1.0 - reveal * silhouette * 0.86;
 }

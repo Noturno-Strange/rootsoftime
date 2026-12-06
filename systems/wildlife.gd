@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Survival = preload("res://systems/survival.gd")
+const Weather = preload("res://systems/weather.gd")
 
 const ANIM_FRAMES := {
 	"javali": ["javali_0", "javali_1", "javali_2", "javali_1"],
@@ -153,9 +154,8 @@ func _build_ambient_life() -> void:
 		ambient_motes.append(motes)
 
 func tick_ambient(_dt: float, now: float) -> void:
-	var WeatherCls := preload("res://systems/weather.gd")
-	var night := WeatherCls.is_night(now)
-	var rain := WeatherCls.raining(now)
+	var night := Weather.is_night(now)
+	var rain := Weather.raining(now)
 	for m: CPUParticles2D in ambient_motes:
 		if not is_instance_valid(m): continue
 		m.emitting = not rain
@@ -179,7 +179,7 @@ func _in_safe_zone(pt: Vector2, survival: RefCounted, anchors: Dictionary) -> bo
 func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictionary, indoor_check: Callable) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var now: float = float(survival.state.time)
-	var is_night := preload("res://systems/weather.gd").is_night(now)
+	var is_night := Weather.is_night(now)
 	var detect_mult := 0.75 if survival.life_stage() == 3 else 1.0
 
 	for ent: Dictionary in entities:
@@ -237,7 +237,7 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 		if bool(ent.hostile):
 			var season_mult := 1.0
 			if str(ent.species) in ["Jararaca", "Lacraia"]:
-				season_mult = 1.12 if preload("res://systems/weather.gd").season_index(now) == 0 else 0.88
+				season_mult = 1.12 if Weather.season_index(now) == 0 else 0.88
 			var aggro_range := (235.0 if ent.species == "Onça-pintada" else 125.0) * (1.22 if is_night else 1.0) * detect_mult * season_mult
 			if _in_safe_zone(pos, survival, anchors):
 				ent.windup = 0.0
@@ -292,10 +292,14 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 				if pos.distance_to(wander) > 6.0:
 					target_vel = (wander - pos).normalized() * float(ent.speed) * 0.35
 
-		ent.vel = target_vel
-		ent.pos = clamp_to_zone(pos + target_vel * dt, home)
-		if target_vel.length() > 5.0:
-			ent.anim_phase = float(ent.anim_phase) + target_vel.length() * dt * 0.115
+		if bool(ent.hostile) or ent.anim == "javali":
+			ent.vel = target_vel
+		else:
+			ent.vel = Vector2(ent.vel).move_toward(target_vel, 320.0 * dt)
+		var eff_vel: Vector2 = ent.vel
+		ent.pos = clamp_to_zone(pos + eff_vel * dt, home)
+		if eff_vel.length() > 5.0:
+			ent.anim_phase = float(ent.anim_phase) + eff_vel.length() * dt * (0.115 if ent.anim == "javali" else 0.155)
 		if not ent.alert and alert_now:
 			events.append({"kind": "alert", "species": ent.species, "pos": ent.pos})
 		ent.alert = alert_now
@@ -530,7 +534,7 @@ func sync_visuals(now: float) -> void:
 		var spr := holder.get_node("Sprite") as Sprite2D
 		var vel: Vector2 = ent.vel
 		var boar: bool = ent.anim == "javali"
-		if absf(vel.x) > (9.0 if boar else 3.0):
+		if absf(vel.x) > (9.0 if boar else 8.0):
 			spr.flip_h = vel.x < 0.0
 		var moving := vel.length() > 5.0
 		if boar:
