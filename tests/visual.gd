@@ -19,6 +19,11 @@ func snap(name: String) -> void:
 	var result := root.get_texture().get_image().save_jpg(destination.path_join(name + ".jpg"), 0.91)
 	if result != OK:
 		fail("snap " + name)
+	await process_frame
+
+func _wait_action_ready(peer_id: int = 1) -> void:
+	while Time.get_ticks_msec() - int(world.last_actions.get(peer_id, -1000)) < 250:
+		await process_frame
 
 func run() -> void:
 	world = preload("res://scenes/village.tscn").instantiate()
@@ -81,6 +86,7 @@ func run() -> void:
 	survivor.position = world.land.anchors["forest_book"] + Vector2(0, 18)
 	world.camera.reset_smoothing()
 	await create_timer(0.3).timeout
+	await _wait_action_ready()
 	if not world.perform(1, "forest_book", 0) or not bool(world.farm.state.book_found):
 		fail("discover forest book")
 	await snap("interior")
@@ -91,6 +97,7 @@ func run() -> void:
 	world.farm.hands[1] = "Copaíba"
 	world.camera.reset_smoothing()
 	await create_timer(0.3).timeout
+	await _wait_action_ready()
 	if not world.perform(1, "healer", 0) or world.farm.is_poisoned(1) or not world.hud.dialogue.visible:
 		fail("shaman cure")
 	await create_timer(0.1).timeout
@@ -104,6 +111,7 @@ func run() -> void:
 		world.farm.craft_tool_step(1)
 	world.hud.equip_tool(3)
 	survivor.position = world.land.anchors["pier"] + Vector2(-18, 0)
+	await _wait_action_ready()
 	world.perform(1, "pier", 3)
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
@@ -159,6 +167,7 @@ func run() -> void:
 	survivor.position = world.land.anchors["boar_tracks"] + Vector2(0, 30)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout
+	await _wait_action_ready()
 	if world.target != "boar_tracks" or not world.perform(1, "boar_tracks"):
 		fail("examinar pegadas no barreiro")
 	await snap("rastros")
@@ -235,6 +244,7 @@ func run() -> void:
 	survivor.position = world.land.anchors.costa_peixe + Vector2(-28, 12)
 	world.farm.add_item(1, "Lenha", false, false, 4)
 	world.farm.add_item(1, "Cipó", false, false, 2)
+	await _wait_action_ready()
 	if not world.perform(1, "costa_peixe", 0) or not world.farm.state.has("fish_pen"):
 		fail("construção do pesqueiro")
 	world.camera.reset_smoothing()
@@ -275,6 +285,7 @@ func run() -> void:
 		var portion: Dictionary = world.farm.state.hunting_drops[drop]
 		survivor.position = Vector2(portion.pos) + Vector2(0, 16)
 		var before: int = world.farm.inventory_total(1, portion.item)
+		await _wait_action_ready()
 		if not world.perform(1, drop) or world.farm.inventory_total(1, portion.item) != before + int(portion.qty):
 			fail("recolher carne no cenário")
 
