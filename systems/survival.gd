@@ -11,16 +11,16 @@ const INV_SLOTS := 12
 const USABLE_SLOTS := 4
 const MAX_STACK := 999999
 # O ID 2 fica reservado para saves que já guardavam Mudas nativas.
-const TOOL_NAMES := {0: "Mãos livres", 1: "Cuia de coco", 3: "Vara de pesca", 4: "Arco indígena"}
+const TOOL_NAMES := {0: "Mãos livres", 1: "Cuia amazônica", 3: "Vara de pesca", 4: "Arco indígena"}
 const TOOL_ICONS := {0: "hud_leaf", 1: "water_gourd", 3: "fishing_rod", 4: "hunting_bow"}
 const ACTION_DURATION := {
 	"build": 0.75, "pour": 0.60,
 	"harvest": 0.65, "fish": 0.85, "cook": 0.65, "pick": 0.52, "hunt": 0.55
 }
 
-# Ferramentas construídas progressivamente na Criação [B]
+# Ferramentas construídas progressivamente no Tronco de criação / Oficina [B]
 const TOOL_CRAFT_STEPS := [
-	{"name": "Cuia de coco", "unlocks": [1], "materials": {"Coco": 1}},
+	{"name": "Cuia amazônica", "unlocks": [1], "materials": {"Lenha": 1, "Argila": 1}},
 	{"name": "Vara de pesca", "unlocks": [3], "materials": {"Lenha": 1, "Barbante vegetal": 1, "Pedra": 1}},
 	{"name": "Arco indígena", "unlocks": [4], "materials": {"Lenha": 2, "Cipó": 1, "Pedra": 1}}
 ]
@@ -28,7 +28,7 @@ const TOOL_CRAFT_STEPS := [
 const BUILD_COSTS := {}
 
 const FISHING_REACH := 60.0
-const FISH_SPECIES := ["Piranha", "Tucunaré", "Tambaqui", "Pirarucu"]
+const FISH_SPECIES := ["Piranha", "Tucunaré", "Tambaqui", "Pirarucu", "Pacu", "Jaraqui", "Poraquê"]
 
 const GROVES := {
 	"acaizal": "Açaí",
@@ -98,8 +98,10 @@ const MEAL_VALUES := {
 	"Queijo coalho": [28, 18, 4],
 	"Peixe moqueado": [42, 22, 12],
 	"Caça moqueada": [48, 26, 16],
+	"Carne moqueada": [48, 26, 16],
 	"Pirarucu na brasa": [62, 34, 24],
 	"Macaxeira assada": [36, 18, 8],
+	"Mandioca assada": [36, 18, 8],
 	"Castanha torrada": [30, 20, 8],
 	"Farinha d'água": [28, 15, 5],
 	"Beiju de folha": [38, 22, 10],
@@ -112,10 +114,11 @@ const MEAL_VALUES := {
 	"Banana assada": [36, 24, 10]
 }
 const REMEDIES := {
-	"Chá antiveneno": {"cure_poison": true, "heal": 14, "stamina": 15},
+	"Chá antiveneno": {"cure_poison": true, "cure_illness": true, "heal": 14, "stamina": 15},
+	"Infusão de andiroba": {"cure_poison": true, "cure_illness": false, "heal": 16, "stamina": 14},
 	"Bálsamo de copaíba": {"cure_wound": true, "heal": 28, "stamina": 10},
-	"Infusão calmante": {"cure_wound": false, "heal": 16, "stamina": 38},
-	"Antídoto da floresta": {"cure_poison": true, "cure_wound": true, "heal": 45, "stamina": 30}
+	"Infusão calmante": {"cure_wound": false, "cure_illness": true, "heal": 16, "stamina": 38},
+	"Antídoto da floresta": {"cure_poison": true, "cure_wound": true, "cure_illness": true, "heal": 45, "stamina": 30}
 }
 
 const MEALS := [
@@ -143,15 +146,15 @@ const SHELTER_COSTS := [4, 10, 16, 24, 34]
 const SHELTER_MAT_GAINS := {
 	"Lenha": 1,
 	"Argila": 2,
-	"Material de abrigo": 2,
+	"Material de abrigo": 3,
 	"Barbante vegetal": 2,
-	"Pedra": 2,
+	"Pedra": 3,
 	"Palha de milho": 2,
 	"Resina de breu": 3
 }
 
 const INGREDIENT_ALIASES := {
-	"Peixe fresco": ["Peixe fresco", "Piranha", "Tucunaré", "Tambaqui", "Pirarucu"],
+	"Peixe fresco": ["Peixe fresco", "Piranha", "Tucunaré", "Tambaqui", "Pirarucu", "Pacu", "Jaraqui", "Poraquê"],
 	"Farinha de mandioca": ["Farinha de mandioca", "Farinha d'água"],
 	"Carne de caça": ["Carne de caça", "Carne suína", "Carne bovina"]
 }
@@ -170,9 +173,10 @@ const GATHER_SPOTS := {
 	"crop_amendoim": {"drops": [["Amendoim", 2]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Canteiro de amendoim"},
 	"crop_horta": {"drops": [["Couve", 2], ["Tomate", 2]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Horta de couve e tomate"},
 	"crop_temperos_1": {"drops": [["Alho", 2], ["Cebola", 2], ["Coentro", 1]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Canteiro de temperos"},
-	"crop_temperos_2": {"drops": [["Açafrão-da-terra", 2], ["Alho", 1], ["Cebola", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Açafrão e raízes"},
-	"crop_especiarias": {"drops": [["Canela", 2], ["Cravo", 2]], "bonus_utensil": "", "cd": 22.0, "label": "Canela e cravo"},
+	"crop_temperos_2": {"drops": [["Açafrão-da-terra", 2], ["Alho", 1], ["Cebola", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Açafrão-da-terra e raízes"},
+	"crop_especiarias": {"drops": [["Canela", 2], ["Cravo", 2]], "bonus_utensil": "", "cd": 22.0, "label": "Cravo-do-maranhão e casca-preciosa"},
 	"crop_mandioca": {"drops": [["Mandioca", 2]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Mandioca da várzea"},
+	"varzea_horta": {"drops": [["Couve", 2], ["Tomate", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Horta da várzea"},
 	"mandioca_clareira": {"drops": [["Mandioca", 2]], "cd": 22.0, "label": "Mandioca da clareira"},
 	"crop_pimenta": {"drops": [["Pimenta-de-cheiro", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Pimenteira-de-cheiro"},
 	"pedra_clareira": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Afloramento de pedra"},
@@ -184,16 +188,16 @@ const GATHER_SPOTS := {
 	"varzea_pedra_oeste": {"drops": [["Pedra", 3]], "bonus_utensil": "utensil_mattock", "cd": 20.0, "label": "Pedras da várzea"},
 	"cipo_clareira": {"drops": [["Cipó", 3]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Cipó-titica da mata"},
 	"cipo_igarape": {"drops": [["Cipó", 3]], "bonus_utensil": "utensil_knife", "cd": 20.0, "label": "Cipós ribeirinhos"},
-	"curral_vaca": {"drops": [["Leite", 2]], "req_utensil": "milk_bucket", "req_msg": "Produza o Balde de Ordenha na Criação [B] para ordenhar a vaca.", "cd": 20.0, "label": "Vaca leiteira"},
-	"curral_galinheiro": {"drops": [["Ovos", 2], ["Carne de galinha", 1]], "bonus_utensil": "", "cd": 20.0, "label": "Galinheiro rústico"},
-	"curral_boi": {"drops": [["Carne bovina", 2], ["Costela bovina", 2], ["Coalho animal", 1]], "req_utensil": "utensil_knife", "req_msg": "Produza Faca, Facão e Cutelo na Criação [B] para preparar cortes bovinos.", "cd": 26.0, "label": "Corte bovino do curral"},
+	"curral_vaca": {"drops": [["Leite", 2]], "req_utensil": "milk_bucket", "req_msg": "Produza o Balde de Ordenha na Oficina [B] para ordenhar a vaca.", "cd": 20.0, "label": "Vaca do curral"},
+	"curral_galinheiro": {"drops": [["Ovos", 2], ["Carne de galinha", 1]], "bonus_utensil": "", "cd": 20.0, "label": "Galinheiro do curral"},
+	"curral_boi": {"drops": [["Carne bovina", 2], ["Costela bovina", 2], ["Coalho animal", 1]], "req_utensil": "utensil_knife", "req_msg": "Produza Faca, Facão e Cutelo na Oficina [B] para preparar cortes bovinos.", "cd": 26.0, "label": "Boi do curral"},
 	"costa_coco_1": {"drops": [["Coco", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Coqueiro da foz"},
 	"costa_coco_2": {"drops": [["Coco", 2]], "bonus_utensil": "utensil_knife", "cd": 22.0, "label": "Coqueiro da foz"},
 	"costa_dende_1": {"drops": [["Dendê", 2]], "bonus_utensil": "utensil_knife", "cd": 24.0, "label": "Dendezeiro"},
 	"costa_dende_2": {"drops": [["Dendê", 2]], "bonus_utensil": "utensil_knife", "cd": 24.0, "label": "Dendezeiro"},
-	"costa_sal": {"drops": [["Sal", 3], ["Pedra", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Salina costeira"},
-	"costa_camarao": {"drops": [["Camarão fresco", 2]], "req_utensil": "fishing_net", "req_msg": "Produza a Rede de Pesca na Criação [B] para recolher camarão no covo.", "cd": 20.0, "label": "Covo de camarão"},
-	"costa_peixe": {"label": "Pesqueiro da foz"}
+	"costa_sal": {"drops": [["Sal", 3], ["Pedra", 1]], "bonus_utensil": "utensil_mattock", "cd": 22.0, "label": "Salina costeira da foz"},
+	"costa_camarao": {"drops": [["Camarão fresco", 2]], "req_utensil": "fishing_net", "req_msg": "Produza a Rede de Pesca na Oficina [B] para recolher camarão do matapi.", "cd": 20.0, "label": "Matapi de camarão"},
+	"costa_peixe": {"label": "Viveiro de peixes da foz"}
 }
 
 const VILLAGE_TRADES := {
@@ -228,38 +232,122 @@ const DAILY_ORDERS := [
 
 const NPC_NAMES := {
 	"healer": "Pajé Raoni",
-	"elder": "Anciã Yara",
-	"hunter_npc": "Caçador Cauã",
-	"craftsman": "Artesão Iuri"
+	"elder": "Anciã Jaci",
+	"hunter_npc": "Caçador Arari",
+	"craftsman": "Artesão Rudá"
 }
 
 const COMPENDIUM := {
-	"Açaí": ["Fruto de palmeira de várzea", "Rico em energia; prense com farinha d'água para fazer Tigela de Açaí."],
+	"Açaí": ["Fruto de palmeira de várzea", "Rico em energia; misture com farinha d'água no pilão para fazer Tigela de açaí."],
 	"Cupuaçu": ["Fruto aromático de terra firme", "Sua polpa cremosa rende doces e cremes nutritivos na panela de barro."],
 	"Castanha-do-pará": ["Semente da grande castanheira", "Pode ser comida crua ou torrada na fogueira/chapa."],
-	"Guaraná": ["Fruto energético amazônico", "Rale as sementes e ferva para preparar o Elixir de Guaraná."],
+	"Guaraná": ["Fruto energético amazônico", "Rale as sementes e ferva para preparar o Elixir de guaraná."],
 	"Banana-da-terra": ["Fruto das bananeiras da mata", "Nutritiva crua com [R] ou assada diretamente na brasa da fogueira."],
 	"Banana assada": ["Banana-da-terra assada na brasa", "Refeição simples de sobrevivência que aquece e recupera vigor."],
 	"Mel": ["Mel de abelhas nativas sem ferrão", "Doce nutritivo da mata; arraste para a barra de atalhos e consuma com [R] para recuperar vigor."],
-	"Argila": ["Barro úmido do igarapé", "Colhida nas margens do igarapé · essencial para moldar o Forno de barro na Criação [B]."],
+	"Argila": ["Barro úmido das margens", "Colhido perto dos igarapés; essencial para moldar o Forno de barro na Oficina [B]."],
 	"Pedra": ["Rocha firme da clareira e do igarapé", "Essencial para construir fornos, fogões, moinhos e ferramentas de pedra."],
 	"Cipó": ["Fibra resistente de árvores amazônicas", "Usado para amarrar ferramentas, baldes, tipitis e esteiras."],
-	"Mandioca": ["Raiz base da alimentação", "Asse na fogueira ou lave, rale, prense e peneire para goma, beiju e tucupi."],
-	"Jambu": ["Erva amazônica que adormece a boca", "Ingrediente essencial do Tacacá e de chás contra peçonha leve."],
-	"Pimenta-de-cheiro": ["Pimenta aromática de roçado", "Colhida no cenário, tempera o tambaqui para a caldeirada."],
+	"Mandioca": ["Raiz base da culinária indígena (brava e macaxeira)", "A macaxeira assa direto na brasa; a mandioca-brava é ralada e prensada no tipiti para retirar o ácido e render tucupi, goma e farinha d'água."],
+	"Jambu": ["Erva amazônica que adormece a boca", "Ingrediente essencial do Tacacá e de infusões calmantes."],
+	"Pimenta-de-cheiro": ["Pimenta aromática de roçado", "Colhida nos roçados da mata, tempera o tambaqui para a caldeirada."],
 	"Cará": ["Tubérculo rústico da mata", "Resistente na Cheia e na Vazante; sustenta bem em caminhadas longas."],
 	"Copaíba": ["Óleo-resina cicatrizante", "Ferva na fogueira ou leve ao Pajé para curar ferimentos e cortes."],
-	"Andiroba": ["Semente medicinal protetora", "Combate inflamações e compõe antídotos fortes contra peçonha."],
-	"Capim-santo": ["Erva calmante da clareira", "Sua infusão restaura rapidamente o fôlego após fugir ou caçar."],
+	"Andiroba": ["Semente medicinal protetora", "Combate inflamações e compõe preparados do Pajé contra picadas e febres."],
+	"Capim-santo": ["Erva calmante da clareira", "Sua infusão restaura o fôlego e alivia a Febre da Mata."],
 	"Pariri": ["Folha medicinal avermelhada", "Valorizada pelo Pajé Raoni para revigorar o sangue após picadas."],
+	"Tigela de açaí": ["Açaí batido com farinha d'água", "Alimento ribeirinho clássico; fornece energia sustentada para caminhar e remar."],
+	"Tacacá": ["Caldo quente de tucupi com goma e jambu", "Servido na cuia com camarão seco; aquece e revitaliza todo o corpo."],
+	"Caldeirada de tambaqui": ["Peixe amazônico cozido com cheiro-verde", "Prato farto dos rios amazônicos; repõe saúde, nutrição e hidratação."],
+	"Creme de cupuaçu": ["Polpa apurada de cupuaçu", "Sobremesa aromática da floresta rica em vigor."],
+	"Elixir de guaraná": ["Infusão energética de sementes raladas", "Bebida revigorante que devolve vigor rapidamente."],
+	"Peixe moqueado": ["Peixe assado lentamente no moquém", "Técnica tradicional indígena de assar sobre brasas e fumaça."],
+	"Pirarucu na brasa": ["Posta nobre do gigante dos rios", "Rende refeição altamente nutritiva na fogueira ou forno de barro."],
+	"Caça moqueada": ["Carne de caça selada no moquém", "Seca ao calor da brasa para sustentar expedições longas."],
+	"Carne moqueada": ["Carne preparada lentamente na brasa", "Preparo tradicional de defumação leve sem desperdício."],
+	"Macaxeira assada": ["Macaxeira assada diretamente na brasa", "Raiz mansa tostada na fogueira; alimento básico dos roçados."],
+	"Mandioca assada": ["Mandioca-mansa assada no forno ou brasa", "Raiz assada macia por dentro e dourada por fora."],
+	"Castanha torrada": ["Amêndoa da castanheira tostada na chapa", "Lanche leve e calórico que não estraga nas trilhas."],
+	"Farinha d'água": ["Farinha pubada e torrada em forno largo", "Acompanha peixes, caças, açaí e tacacá em toda a Amazônia."],
+	"Beiju de folha": ["Disco fino de goma na folha de bananeira", "Massa leve assada no forno de farinha ou chapa quente."],
+	"Tucupi fervido": ["Caldo amarelo extraído da mandioca-brava", "Depois de longa fervura que elimina toxinas, torna-se base ácida e aromática."],
+	"Queijo": ["Queijo artesanal prensado na forma", "Beneficiamento de leite coalhado na pastagem da várzea."],
+	"Queijo coalho": ["Queijo firme próprio para dourar na chapa", "Acompanha tapioca e baião de dois sem derreter."],
+	"Pamonha": ["Massa de milho verde cozida na própria palha", "Doce tradicional enrolado em trouxinhas amarradas com barbante."],
+	"Curau de milho": ["Creme doce de milho verde ralado", "Cozido lentamente com especiarias aromáticas."],
+	"Canjica": ["Milho branco cozido no leite com coco", "Alimento doce reconfortante após jornadas na mata."],
+	"Bolo de fubá": ["Bolo assado no forno de barro", "Feito com fubá moído na pedra e ovos do terreiro."],
+	"Pão de queijo": ["Bolinho assado de polvilho e queijo", "Polvilho extraído da mandioca e assado no forno de barro."],
+	"Feijão tropeiro": ["Feijão refogado com farinha e ovos", "Refeição encorpada para longos deslocamentos."],
+	"Feijoada": ["Cozido completo de feijão-preto", "Preparo lento rico em proteínas para trabalhos pesados."],
+	"Arroz carreteiro": ["Arroz cozido com carne-seca curada", "Prato farto pensado para viagens extensas."],
+	"Galinhada": ["Arroz dourado no açafrão-da-terra", "Cozido na panela de barro com ervas e temperos."],
+	"Baião de dois": ["Arroz e feijão-verde cozidos juntos", "Combinado ao queijo coalho e temperos pilados."],
+	"Vaca atolada": ["Costela cozida lentamente com mandioca", "Caldo encorpado pela raiz macia na panela de barro."],
+	"Tutu de feijão": ["Feijão batido e engrossado com farinha", "Textura cremosa finalizada com temperos refogados."],
+	"Moqueca de peixe": ["Peixe fresco cozido em leite de coco e dendê", "Prato perfumado da região costeira com tomate e coentro."],
+	"Acarajé": ["Bolinho de feijão-fradinho frito no dendê", "Recheado com camarão seco na tradição afro-brasileira."],
+	"Tapioca": ["Goma hidratada e peneirada na chapa", "Recheada com coco ralado e queijo coalho."],
+	"Cuscuz nordestino": ["Flocão de milho cozido no vapor", "Servido quente com manteiga batida."],
+	"Escondidinho de carne-seca": ["Purê de mandioca assado com carne-seca", "Montado em camadas e gratinado no forno de barro."],
+	"Doce de abóbora": ["Abóbora apurada no tacho de cobre", "Cozida com açúcar mascavo, coco e cravo."],
+	"Cocada": ["Doce de coco ralado apurado na calda", "Modelado em tabletes energéticos."],
+	"Pé de moleque": ["Amendoim torrado envolto em rapadura", "Doce crocante rico em energia imediata."],
+	"Bálsamo de copaíba": ["Óleo medicinal aquecido de copaíba", "Alivia ferimentos e ajuda a cicatrizar cortes feitos por garras na mata."],
+	"Infusão calmante": ["Chá morno de folhas de capim-santo", "Combate a Febre da Mata e restaura o fôlego."],
+	"Antídoto da floresta": ["Decocção concentrada preparada com saberes do Pajé", "Contém envenenamento severo, feridas e Febre da Mata em situações urgentes."],
+	"Chá antiveneno": ["Infusão medicinal de capim-santo e jambu", "Auxilia a conter febres e efeitos de picadas leves; casos graves exigem Antídoto ou o Pajé."],
+	"Infusão de andiroba": ["Preparado tradicional da semente de andiroba", "Alivia picadas leves e inflamações; picadas graves de serpentes exigem o Pajé."],
+	"Piranha": ["Peixe ágil de cardume nos igarapés", "Fisgada rápida na margem; pode ser assada na brasa como Peixe moqueado."],
+	"Tucunaré": ["Peixe esportivo de águas calmas", "Saboroso na brasa ou em moquecas amazônicas."],
 	"Tambaqui": ["Peixe nobre dos igarapés", "Excelente moqueado na folha de bananeira ou em caldeirada."],
 	"Pirarucu": ["Gigante das águas amazônicas", "Exige boa habilidade de pesca; rende porções muito nutritivas."],
-	"Javali": ["Espécie introduzida", "Na várzea, o grupo revolve a terra junto às palmeiras. Procure pegadas no barro perto da pastagem."],
+	"Pacu": ["Peixe arredondado das várzeas alagadas", "Alimenta-se de frutos na Cheia; ótimo assado na fogueira."],
+	"Jaraqui": ["Peixe prateado de cauda listrada", "Muito apreciado na culinária ribeirinha; rende Peixe moqueado."],
+	"Poraquê": ["Peixe-elétrico de águas rasas e paradas", "Evite nadar sobre ele para não levar choque; pode ser pescado com vara ou rede."],
+	"Javali": ["Espécie introduzida", "Na várzea, anda em bandos e revolve a terra junto às palmeiras. Procure pegadas no barro perto da pastagem."],
+	"Paca": ["Roedor noturno de pelagem pintada", "Vive perto de igarapés e matas úmidas; carne muito apreciada após o abate com arco."],
 	"Cutia": ["Roedor ágil da terra firme", "Espalha castanhas pela mata; presa arisca para quem já construiu o arco."],
+	"Tatu": ["Mamífero encouraçado de tocas secas", "Caminha entre folhas da terra firme e terrenos arenosos da foz."],
+	"Capivara": ["Maior roedor das margens amazônicas", "Frequenta a várzea e áreas alagáveis perto do igarapé."],
+	"Caititu": ["Porco-do-mato de colar claro", "Desloca-se pelo sub-bosque da terra firme; arisco à aproximação."],
+	"Queixada": ["Porco-do-mato de queixo branco", "Habita a floresta densa ao norte; exige cautela do caçador."],
+	"Anta": ["Maior mamífero terrestre da Amazônia", "Circula entre a várzea e os cursos d'água."],
+	"Veado": ["Veado-mateiro das bordas de pastagem", "Ágil e arisco; foge rapidamente ao avistar o sobrevivente."],
+	"Macaco-prego": ["Primata arborícola curioso", "Salta pelas copas das grandes árvores da terra firme."],
+	"Macaco-aranha": ["Primata ágil de braços longos", "Habita o dossel alto da floresta densa ao norte."],
+	"Bugio": ["Macaco de pelagem ruiva e canto grave", "Seu rugido ecoa ao amanhecer e no crepúsculo sobre as copas."],
+	"Preguiça": ["Mamífero lento das copas altas", "Passa o dia imóvel entre galhos de samaúmas e embaúbas."],
+	"Arara": ["Ave colorida em voo sobre a mata", "Cruza os céus da clareira à foz durante o dia claro."],
+	"Tucano": ["Ave de bico vibrante nas copas", "Procura frutos maduros nas árvores da mata e da várzea."],
+	"Papagaio": ["Ave verde barulhenta das copas", "Pousa em palmeiras e bordas de várzea em dias ensolarados."],
+	"Harpia": ["Maior águia das Américas", "Plana alto sobre a floresta densa ao norte observando o dossel."],
 	"Mutum": ["Ave de grande porte da floresta", "Caminha pelo sub-bosque; foge rápido ao menor barulho."],
+	"Jacamim": ["Ave terrestre de canto grave na mata", "Caminha pelo chão da terra firme em busca de sementes e insetos."],
+	"Boto-cor-de-rosa": ["Cetáceo lendário dos rios amazônicos", "Aflora suavemente nas águas doces do igarapé e da foz."],
+	"Ariranha": ["Lontra gigante dos rios amazônicos", "Patrulha as margens do igarapé e da várzea em busca de peixes."],
+	"Peixe-boi": ["Mamífero aquático dócil da foz", "Desliza calmamente nas águas largas e salobras da região costeira."],
+	"Tracajá": ["Quelônio amazônico de manchas amarelas", "Aquece-se nas margens e mergulha na água ao sentir passos."],
 	"Jararaca": ["Serpente peçonhenta camuflada", "Evite pisar perto! Seu bote injeta veneno que exige chá ou o Pajé."],
+	"Surucucu": ["Maior víbora peçonhenta das Américas", "Oculta-se na floresta densa ao norte; seu bote injeta veneno severo."],
+	"Cobra-coral": ["Serpente de anéis vermelhos, pretos e brancos", "Discreta sob a serrapilheira; mantenha distância para não ser picado."],
+	"Escorpião": ["Aracnídeo peçonhento de pedras e areia", "Mais ativo à noite e em rochas costeiras; sua picada envenena."],
 	"Lacraia": ["Artrópode peçonhento de troncos úmidos", "Rápida na estação da Cheia; afaste-se ou mantenha fogueiras acesas."],
-	"Onça-pintada": ["Predador topo da floresta", "Foge do clarão das fogueiras. Crianças devem correr para o abrigo!"]
+	"Aranha-armadeira": ["Aranha agressiva da mata e bananeiras", "Ergue as patas dianteiras antes do bote; causa envenenamento."],
+	"Abelhas": ["Abelhas nativas sem ferrão da mata", "Polinizam árvores frutíferas em torno de suas colmeias durante o dia."],
+	"Mosquitos": ["Nuvens de insetos das áreas alagadas", "Proliferam no crepúsculo e na Cheia; podem transmitir Febre da Mata longe da fumaça."],
+	"Formigas": ["Formigas cortadeiras do sub-bosque", "Carregam pedaços de folhas em trilhas organizadas pelo chão da floresta."],
+	"Borboletas": ["Borboletas azuis das clareiras iluminadas", "Sobrevoam flores e clareiras ensolaradas; recolhem-se na chuva e à noite."],
+	"Besouros": ["Besouros robustos da madeira caída", "Encontram-se junto a troncos musgosos e raízes úmidas."],
+	"Cupins": ["Insetos construtores de cupinzeiros", "Erguem montes de terra firme nas bordas da pastagem e várzea."],
+	"Sapos": ["Anfíbios robustos do barreiro e margens", "Mais ativos à noite e sob chuva da Cheia."],
+	"Rãs": ["Anfíbios ágeis de áreas alagadas", "Saltam entre vitórias-régias e arrozais úmidos."],
+	"Pererecas": ["Anfíbios arborícolas de ventosas nos dedos", "Coaxam nos arbustos ribeirinhos quando cai a noite."],
+	"Onça-pintada": ["Predador de topo da floresta", "Foge do clarão das fogueiras. Crianças devem correr para o abrigo!"],
+	"Onça-parda": ["Felino ágil da mata fechada ao norte", "Patrulha territórios densos longe da clareira; evite sem preparo."],
+	"Jaguatirica": ["Felino manchado de hábitos noturnos", "Caça pelas bordas de várzea especialmente após o anoitecer."],
+	"Jacaré-açu": ["Grande réptil predador dos igarapés e da foz", "Guarda margens alagadas; mantenha distância de suas mandíbulas."],
+	"Sucuri": ["Serpente constritora gigante da várzea", "Fica à espreita nas áreas alagáveis próximas ao igarapé."]
 }
 
 const COOK_XP_LEVELS := [0, 3, 8, 15, 25]
@@ -283,7 +371,7 @@ const MEAL_BUFF_SPECS := {
 		"name": "Agilidade Ribeirinha",
 		"duration": 120.0,
 		"special_duration": 150.0,
-		"desc": "+14% velocidade · -35% sede",
+		"desc": "+14% velocidade · -35% queda de hidratação",
 		"items": ["Moqueca de peixe", "Tacacá", "Caldeirada de tambaqui", "Acarajé", "Tapioca", "Cuscuz nordestino", "Pão de queijo", "Cocada", "Beiju de folha"]
 	}
 }
@@ -301,7 +389,7 @@ const QUESTS := [
 	{
 		"id": "q_first_fire", "track": "main", "npc": "",
 		"title": "Fogueira na Clareira",
-		"desc": "Abra a Criação [B], posicione uma fogueira (2× Lenha) e interaja [E] para acendê-la.",
+		"desc": "Abra a Oficina [B], posicione uma fogueira (2× Lenha) e interaja [E] para acendê-la.",
 		"icon": "campfire_lit", "goal_target": "wood_clareira",
 		"reward_items": {"Resina de breu": 2},
 		"reward_xp": {"lore_xp": 2},
@@ -337,7 +425,7 @@ const QUESTS := [
 	{
 		"id": "q_varzea_expedition", "track": "main", "npc": "",
 		"title": "Rumo à Várzea",
-		"desc": "Cruze a trilha leste até a borda do mapa para alcançar a Várzea dos Cultivos & Engenho.",
+		"desc": "Siga a trilha principal ao sul da clareira até a borda do mapa para alcançar a Várzea dos Cultivos & Engenho.",
 		"icon": "corn", "goal_target": "mata_to_varzea",
 		"reward_items": {"Milho verde": 2, "Mandioca": 2},
 		"reward_xp": {"cook_xp": 2, "lore_xp": 2},
@@ -355,7 +443,7 @@ const QUESTS := [
 	{
 		"id": "q_restored_home", "track": "main", "npc": "",
 		"title": "Lar Restaurado da Floresta",
-		"desc": "Reforme lentamente a antiga casa na bancada externa até o estágio 5 (Lar Restaurado).",
+		"desc": "Reforme aos poucos a antiga casa na Oficina [B] (aba Reforma da Casa) ou na bancada externa até o estágio 5 (Lar Restaurado).",
 		"icon": "cabin_restored", "goal_target": "shelter_work",
 		"reward_items": {"Antídoto da floresta": 2, "Elixir de guaraná": 2},
 		"reward_xp": {"lore_xp": 5, "cook_xp": 4},
@@ -371,8 +459,8 @@ const QUESTS := [
 		"reward_label": "+1× Antídoto da floresta, +2× Copaíba, +4 Saberes"
 	},
 	{
-		"id": "q_yara_culinary", "track": "village", "npc": "Anciã Yara",
-		"title": "Yara · Memória do Sabor",
+		"id": "q_yara_culinary", "track": "village", "npc": "Anciã Jaci",
+		"title": "Jaci · Memória do Sabor",
 		"desc": "Prepare ao menos 3 pratos ou receitas diferentes na fogueira ou estações culinárias.",
 		"icon": "feijoada_bowl", "goal_target": "elder",
 		"reward_items": {"Açúcar mascavo": 3, "Canela": 2},
@@ -380,8 +468,8 @@ const QUESTS := [
 		"reward_label": "+3× Açúcar mascavo, +2× Canela, +4 XP Culinária"
 	},
 	{
-		"id": "q_caua_hunt", "track": "village", "npc": "Caçador Cauã",
-		"title": "Cauã · Trilha do Caçador",
+		"id": "q_caua_hunt", "track": "village", "npc": "Caçador Arari",
+		"title": "Arari · Trilha do Caçador",
 		"desc": "Construa seu Arco indígena e atinja Nível 2 em Caça ou em Pesca.",
 		"icon": "hunting_bow", "goal_target": "hunter_npc",
 		"reward_items": {"Carne de caça": 2, "Tambaqui": 2},
@@ -389,9 +477,9 @@ const QUESTS := [
 		"reward_label": "+2× Carne de caça, +2× Tambaqui, +3 XP Caça"
 	},
 	{
-		"id": "q_iuri_craft", "track": "village", "npc": "Artesão Iuri",
-		"title": "Iuri · Oficina da Floresta",
-		"desc": "Produza 3 utensílios artesanais na Criação [B] e construa 2 estações culinárias.",
+		"id": "q_iuri_craft", "track": "village", "npc": "Artesão Rudá",
+		"title": "Rudá · Oficina da Floresta",
+		"desc": "Produza 3 utensílios artesanais na Oficina [B] e construa 2 estações culinárias.",
 		"icon": "clay_oven", "goal_target": "craftsman",
 		"reward_items": {"Material de abrigo": 4, "Lenha": 4},
 		"reward_xp": {"cook_xp": 3, "lore_xp": 2},
@@ -405,9 +493,9 @@ const ACHIEVEMENTS := [
 	{"id": "ach_first_dish", "title": "Primeira Brasa", "desc": "Preparou seu primeiro alimento ou prato típico.", "category": "Culinária", "icon": "tacaca_bowl"},
 	{"id": "ach_chef_5", "title": "Cozinheiro da Mata", "desc": "Preparou 5 receitas diferentes da cozinha amazônica e brasileira.", "category": "Culinária", "icon": "moquem_fish"},
 	{"id": "ach_chef_12", "title": "Mestre dos Sabores", "desc": "Preparou 12 receitas diferentes ao longo da jornada.", "category": "Culinária", "icon": "feijoada_bowl"},
-	{"id": "ach_builder_3", "title": "Mestre do Engenho", "desc": "Instalou 3 estações culinárias nos marcos integrados.", "category": "Construção", "icon": "panela_barro_prop"},
-	{"id": "ach_utensils_5", "title": "Artesão Completo", "desc": "Produziu 5 utensílios tradicionais na Criação [B].", "category": "Construção", "icon": "batedor_manteiga"},
-	{"id": "ach_shelter_3", "title": "Teto Firme", "desc": "Restaurou a casa abandonada até o estágio Paredes Rebocadas.", "category": "Abrigo", "icon": "cabin_stage_3"},
+	{"id": "ach_builder_3", "title": "Mestre do Engenho", "desc": "Construiu e posicionou 3 estações culinárias pela floresta.", "category": "Construção", "icon": "panela_barro_prop"},
+	{"id": "ach_utensils_5", "title": "Artesão Completo", "desc": "Produziu 5 utensílios tradicionais na Oficina [B].", "category": "Construção", "icon": "batedor_manteiga"},
+	{"id": "ach_shelter_3", "title": "Paredes Firmes", "desc": "Consolidou as paredes e a estrutura da casa abandonada (Estágio 3).", "category": "Abrigo", "icon": "cabin_stage_3"},
 	{"id": "ach_shelter_5", "title": "Lar da Floresta", "desc": "Concluiu todos os 5 estágios da reforma da casa.", "category": "Abrigo", "icon": "cabin_restored"},
 	{"id": "ach_zones_all", "title": "Caminhante das 3 Zonas", "desc": "Explorou a Clareira, a Várzea e a Foz dos Coqueirais.", "category": "Exploração", "icon": "coconut_palm"},
 	{"id": "ach_pirarucu", "title": "Gigante do Igarapé", "desc": "Catalogou e pescou ou cozinhou o lendário Pirarucu.", "category": "Exploração", "icon": "fishing_rod"},
@@ -445,7 +533,7 @@ func _default_woods() -> Dictionary:
 	return d
 
 func _default_vitals() -> Dictionary:
-	return {"hp": 80.0, "hunger": 100.0, "thirst": 85.0, "stamina": 80.0, "poison": 0.0, "wound": 0.0}
+	return {"hp": 80.0, "hunger": 100.0, "thirst": 85.0, "stamina": 80.0, "poison": 0.0, "wound": 0.0, "illness": 0.0}
 
 func _empty_inventory() -> Array:
 	var slots: Array = []
@@ -528,6 +616,8 @@ func ensure_peer(id: int) -> Dictionary:
 		state.vitals = vitals_map
 	elif not vitals_map[id].has("thirst"):
 		vitals_map[id]["thirst"] = 85.0
+	if not vitals_map[id].has("illness"):
+		vitals_map[id]["illness"] = 0.0
 	return vitals_map[id]
 
 static func item_icon(item_name: String, fallback: String = "roots") -> String:
@@ -1135,12 +1225,23 @@ func daily_order() -> Dictionary:
 	base["npc_name"] = str(NPC_NAMES.get(str(base.npc), str(base.npc)))
 	return base
 
+static func _is_fem(label: String) -> bool:
+	var low := label.to_lower()
+	for prefix: String in [
+		"panela", "moenda", "prensa", "peneira", "esteira", "fogueira",
+		"andiroba", "copaíba", "lenha", "resina", "argila", "castanha",
+		"banana", "erva", "pimenta", "mandioca", "couve", "abóbora"
+	]:
+		if low.begins_with(prefix):
+			return true
+	return false
+
 static func _daily_order_matches(hand: String, req_item: String) -> bool:
 	if hand == req_item:
 		return true
-	if req_item == "Carne moqueada" and hand == "Caça moqueada":
+	if (req_item == "Carne moqueada" and hand == "Caça moqueada") or (req_item == "Caça moqueada" and hand == "Carne moqueada"):
 		return true
-	if req_item == "Mandioca assada" and hand == "Macaxeira assada":
+	if (req_item == "Mandioca assada" and hand == "Macaxeira assada") or (req_item == "Macaxeira assada" and hand == "Mandioca assada"):
 		return true
 	return false
 
@@ -1179,7 +1280,7 @@ func _npc_context_prefix() -> String:
 		return "Sob a chuva da mata, "
 	if Weather.is_night(state.time):
 		return "Ao calor das brasas noturnas, "
-	return "Na claridade de hoje, "
+	return ""
 
 func mark_zone_visited(zone_name: String, id: int = 1) -> void:
 	if not (zone_name in ["mata", "varzea", "costa"]):
@@ -1410,9 +1511,12 @@ func is_poisoned(id: int) -> bool:
 func is_wounded(id: int) -> bool:
 	return float(ensure_peer(id).get("wound", 0.0)) > 0.0
 
+func is_ill(id: int) -> bool:
+	return float(ensure_peer(id).get("illness", 0.0)) > 0.0
+
 func unwell(id: int) -> bool:
 	var v := ensure_peer(id)
-	return float(v.get("poison", 0.0)) > 0.0 or float(v.get("wound", 0.0)) > 0.0 or float(v.get("hunger", 100.0)) < 20.0
+	return float(v.get("poison", 0.0)) > 0.0 or float(v.get("wound", 0.0)) > 0.0 or float(v.get("illness", 0.0)) > 0.0 or float(v.get("hunger", 100.0)) < 20.0
 
 func sore(id: int) -> bool:
 	var v := ensure_peer(id)
@@ -1471,13 +1575,26 @@ func near_any_lit_fire(pos: Vector2, anchors: Dictionary, radius: float = 175.0)
 			return true
 	return false
 
+func apply_illness(id: int, source: String = "Mosquitos") -> String:
+	var v := ensure_peer(id)
+	discover(source)
+	v["illness"] = minf(60.0, float(v.get("illness", 0.0)) + 28.0)
+	v.stamina = maxf(0.0, float(v.stamina) - 8.0)
+	return "Febre da Mata (%s)! Tome infusão calmante ou procure o Pajé Raoni." % source.to_lower()
+
 func apply_hazard_hit(id: int, species: String) -> String:
 	var v := ensure_peer(id)
 	discover(species)
-	if species in ["Jararaca", "Lacraia"]:
-		var dmg := 16.0 if species == "Jararaca" else 11.0
+	if species == "Poraquê":
+		v.hp = maxf(0.0, float(v.hp) - 10.0)
+		v.stamina = maxf(0.0, float(v.stamina) - 26.0)
+		if float(v.hp) <= 0.0:
+			return trigger_faint(id, false)
+		return "Descarga elétrica de poraquê! Saia da água rasa para recuperar o fôlego."
+	elif species in ["Jararaca", "Surucucu", "Cobra-coral", "Escorpião", "Lacraia", "Aranha-armadeira"]:
+		var dmg := 18.0 if species in ["Surucucu", "Cobra-coral"] else (16.0 if species == "Jararaca" else 11.0)
 		v.hp = maxf(0.0, float(v.hp) - dmg)
-		v.poison = minf(60.0, float(v.poison) + (28.0 if species == "Jararaca" else 18.0))
+		v.poison = minf(60.0, float(v.poison) + (32.0 if species in ["Surucucu", "Cobra-coral"] else (28.0 if species == "Jararaca" else 18.0)))
 		if float(v.hp) <= 0.0:
 			return trigger_faint(id, true)
 		return "Picada de %s! Veneno ativo — tome chá antiveneno ou procure o Pajé!" % species.to_lower()
@@ -1505,6 +1622,7 @@ func trigger_faint(id: int, by_poison: bool = false, by_hunger: bool = false) ->
 	v.stamina = float(max_stamina()) * 0.75
 	v.poison = 0.0
 	v.wound = 0.0
+	v["illness"] = 0.0
 	take_active_item(id)
 	if by_hunger:
 		return "Você desmaiou de fome e despertou no abrigo ao amanhecer · perdeu o que carregava."
@@ -1547,6 +1665,7 @@ func consume_hand(id: int) -> String:
 		var rem: Dictionary = REMEDIES[hand]
 		if bool(rem.get("cure_poison", false)): v.poison = 0.0
 		if bool(rem.get("cure_wound", false)): v.wound = 0.0
+		if bool(rem.get("cure_illness", false)): v["illness"] = 0.0
 		v.hp = minf(float(max_hp()), float(v.hp) + float(rem.get("heal", 15)) * mult)
 		v.stamina = minf(float(max_stamina()), float(v.stamina) + float(rem.get("stamina", 15)) * mult)
 		v["thirst"] = minf(100.0, float(v.get("thirst", 85.0)) + 28.0)
@@ -1639,6 +1758,7 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true, sprint
 			buffs.erase(bk)
 	state.buffs = buffs
 
+	var faint_reasons: Dictionary = {}
 	var metab_dt := minf(delta, 45.0)
 	var hunger_rate := 0.12 if life_stage() == 0 else 0.15
 	for pid: Variant in state.vitals.keys():
@@ -1651,21 +1771,30 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true, sprint
 		var near_fire: bool = warm_peers.has(pid)
 		var is_sprinting: bool = sprinting_peers.has(pid) or sprinting_peers.has(int(pid))
 		if not is_sprinting:
-			var stam_regen := (5.5 if near_fire else 2.2) * (1.40 if near_fire else 1.0) * (0.5 if float(v.wound) > 0.0 else 1.0) * (1.35 if b_kind == "vigor" else 1.0) * (1.25 if is_rested() else 1.0)
+			var stam_regen := (5.5 if near_fire else 2.2) * (1.40 if near_fire else 1.0) * (0.5 if float(v.wound) > 0.0 else 1.0) * (0.65 if float(v.get("illness", 0.0)) > 0.0 else 1.0) * (1.35 if b_kind == "vigor" else 1.0) * (1.25 if is_rested() else 1.0)
 			v.stamina = minf(float(max_stamina()), float(v.stamina) + metab_dt * stam_regen)
+		var was_poisoned := float(v.poison) > 0.0
 		if float(v.poison) > 0.0:
 			var pd := minf(float(v.poison), metab_dt * 1.2)
 			v.poison = maxf(0.0, float(v.poison) - pd)
-			v.hp = maxf(1.0, float(v.hp) - pd * 0.85)
+			v.hp = maxf(0.0, float(v.hp) - pd * 0.85)
+		if float(v.get("illness", 0.0)) > 0.0:
+			var idr := minf(float(v.illness), metab_dt * 0.75)
+			v["illness"] = maxf(0.0, float(v.illness) - idr)
+			v.hp = maxf(0.0, float(v.hp) - idr * 0.55)
 		if float(v.wound) > 0.0:
 			v.wound = maxf(0.0, float(v.wound) - metab_dt * (0.8 if near_fire else 0.35))
-		if b_kind == "fortitude" and float(v.poison) <= 0.0 and float(v.hunger) > 0.0:
+		if b_kind == "fortitude" and float(v.poison) <= 0.0 and float(v.get("illness", 0.0)) <= 0.0 and float(v.wound) <= 0.0 and float(v.hunger) > 0.0:
 			v.hp = minf(float(max_hp()), float(v.hp) + metab_dt * 0.8)
 		if float(v.hunger) <= 0.0:
 			v.hp = maxf(1.0, float(v.hp) - metab_dt * 0.6)
 			if allow_faint and float(v.hp) <= 1.0:
 				events.append(pid)
-		elif float(v.hunger) >= 65.0 and float(v.poison) <= 0.0:
+				faint_reasons[pid] = {"by_poison": false, "by_hunger": true}
+		elif allow_faint and float(v.hp) <= 0.0:
+			events.append(pid)
+			faint_reasons[pid] = {"by_poison": was_poisoned, "by_hunger": false}
+		elif float(v.hunger) >= 65.0 and float(v.poison) <= 0.0 and float(v.get("illness", 0.0)) <= 0.0 and float(v.wound) <= 0.0:
 			v.hp = minf(float(max_hp()), float(v.hp) + metab_dt * (1.4 if near_fire else 0.5))
 
 	var new_day := Weather.day_index(state.time)
@@ -1675,7 +1804,8 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true, sprint
 
 	var out: Array = []
 	for fainted: Variant in events:
-		out.append({"peer": fainted, "message": trigger_faint(int(fainted), false, true)})
+		var fr: Dictionary = faint_reasons.get(fainted, {})
+		out.append({"peer": fainted, "message": trigger_faint(int(fainted), bool(fr.get("by_poison", false)), bool(fr.get("by_hunger", true)))})
 	return out
 
 func _add_special_storage(item_name: String) -> void:
@@ -1739,12 +1869,19 @@ func can_tend(target: String) -> bool:
 func _pick_fish(special: bool) -> String:
 	var lvl := fish_level()
 	var cheia := Weather.season_index(state.time) == 0
-	var roll := ((int(state.get("fish_xp", 0)) + int(state.time)) % 10) + (2 if daily_event_id() == "fish_school" else 0)
-	if special and (lvl >= 2 or cheia or roll >= 6):
+	var roll := ((int(state.get("fish_xp", 0)) + int(state.time)) % 12) + (2 if daily_event_id() == "fish_school" else 0)
+	if special and (lvl >= 2 or cheia or roll >= 8):
 		return "Pirarucu"
-	if lvl >= 2 or roll >= 5:
+	var slot := roll % 12
+	if slot >= 10:
+		return "Poraquê"
+	if slot >= 8:
+		return "Pacu"
+	if slot >= 5:
 		return "Tambaqui"
-	if roll >= 3:
+	if slot >= 3:
+		return "Jaraqui"
+	if slot >= 1:
 		return "Tucunaré"
 	return "Piranha"
 
@@ -1818,7 +1955,10 @@ func craft_tool_step(id: int) -> Dictionary:
 		return {"ok": false, "unlocked": false, "msg": "Todas as ferramentas já foram construídas!"}
 	var step_cfg: Dictionary = TOOL_CRAFT_STEPS[st]
 	var materials: Dictionary = step_cfg.materials
-	if not consume_ingredients(id, materials):
+	var crafted := consume_ingredients(id, materials)
+	if not crafted and st == 0:
+		crafted = consume_ingredients(id, {"Coco": 1})
+	if not crafted:
 		return {"ok": false, "msg": "Separe os materiais para %s · %s" % [step_cfg.name, tool_materials(st)]}
 	for tool: int in step_cfg.unlocks:
 		unlock_tool(tool)
@@ -1832,7 +1972,8 @@ func tool_materials(stage: int) -> String:
 	var materials: Dictionary = TOOL_CRAFT_STEPS[stage].materials
 	for item: String in materials:
 		parts.append("%d× %s" % [materials[item], item])
-	return ", ".join(parts)
+	var base_txt := ", ".join(parts)
+	return (base_txt + " (ou 1× Coco)") if stage == 0 else base_txt
 
 func place_campfire(id: int, pos: Vector2, flip_h: bool = false) -> Dictionary:
 	if inventory_total(id, "Lenha") < 2:
@@ -1892,7 +2033,8 @@ func place_station(id: int, station_type: String, pos: Vector2, spot_id: String 
 	state.placed_stations = pmap
 	discover(str(sdef.name))
 	evaluate_progression(id)
-	return {"ok": true, "key": key, "msg": "%s instalado no cenário!" % str(sdef.name)}
+	var sname := str(sdef.name)
+	return {"ok": true, "key": key, "msg": "%s %s no cenário!" % [sname, "instalada" if _is_fem(sname) else "instalado"]}
 
 func recipes_for_station(station_type: String) -> Array:
 	var canonical := "forno_lenha" if station_type == "oven" or station_type == "clay_oven" else station_type
@@ -1940,7 +2082,7 @@ func start_station_recipe(id: int, station_key: String, recipe_id: String) -> Di
 				if str(ud.id) == str(uid):
 					uname = str(ud.name)
 					break
-			return {"ok": false, "msg": "Falta o utensílio: %s (produza na Criação [B])." % uname}
+			return {"ok": false, "msg": "Falta o utensílio: %s (produza na Oficina [B])." % uname}
 	var reqs: Dictionary = rec.get("ingredients", {})
 	if not has_ingredients(id, reqs):
 		return {"ok": false, "msg": "Faltam ingredientes na mochila para esta receita."}
@@ -2118,18 +2260,18 @@ func act(id: int, target: String, tool: int = 0) -> String:
 
 	if target == "costa_peixe":
 		if not state.has("fish_pen"):
-			if not consume_ingredients(id, {"Lenha": 4, "Cipó": 2}): return "Separe 4 lenhas e 2 cipós para cercar o pesqueiro."
+			if not consume_ingredients(id, {"Lenha": 4, "Cipó": 2}): return "Separe 4 lenhas e 2 cipós para cercar o viveiro de peixes."
 			state.fish_pen = []
-			return "Pesqueiro construído e vazio."
+			return "Viveiro de peixes construído e vazio."
 		var stock: Array = state.fish_pen
 		if hand in FISH_SPECIES or hand == "Peixe fresco":
 			stock.append([hand, bool(state.special_hands.get(id, false))])
 			take_active_item(id)
-			return "%s colocado no pesqueiro." % hand
-		if not hand.is_empty() or stock.is_empty(): return "Use as mãos livres para retirar um peixe." if not stock.is_empty() else "Pesqueiro vazio."
+			return "%s colocado no viveiro de peixes." % hand
+		if not hand.is_empty() or stock.is_empty(): return "Use as mãos livres para retirar um peixe." if not stock.is_empty() else "Viveiro de peixes vazio."
 		var fish: Array = stock.pop_front()
 		add_item(id, fish[0], fish[1])
-		return "Retirou %s do pesqueiro." % fish[0]
+		return "Retirou %s do viveiro de peixes." % fish[0]
 	if target == "boar_tracks":
 		if not state.book_found:
 			return "Dois sulcos fundos em cada pegada. O barro ainda está úmido."
@@ -2197,15 +2339,16 @@ func act(id: int, target: String, tool: int = 0) -> String:
 				take_active_item(id)
 				ps.lit = true
 				ps.fuel = minf(240.0, float(ps.get("fuel", 0.0)) + 120.0)
-				return "%s aceso com lenha." % str(sdef.name)
+				var sname := str(sdef.name)
+				return "%s %s com lenha." % [sname, "acesa" if _is_fem(sname) else "aceso"]
 		return ""
 
 	# Indigenous Village — Pajé & Villagers
 	if target == "healer":
 		state["village_visited"] = true
 		var v := ensure_peer(id)
-		var injured := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp())
-		var urgent := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.hp) < float(max_hp()) * 0.85
+		var injured := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.get("illness", 0.0)) > 0.0 or float(v.hp) < float(max_hp())
+		var urgent := float(v.poison) > 0.0 or float(v.wound) > 0.0 or float(v.get("illness", 0.0)) > 0.0 or float(v.hp) < float(max_hp()) * 0.85
 		if not urgent:
 			var h_ord := _try_complete_daily_order(id, "healer", hand)
 			if not h_ord.is_empty():
@@ -2219,20 +2362,24 @@ func act(id: int, target: String, tool: int = 0) -> String:
 			var had_affliction := injured
 			v.poison = 0.0
 			v.wound = 0.0
+			v["illness"] = 0.0
 			v.hp = float(max_hp())
 			v.stamina = float(max_stamina())
 			_check_growth_milestone()
 			if had_affliction:
 				evaluate_progression(id)
-				return "Pajé Raoni · Com %s preparei a cura espiritual e física. Veneno e feridas cessaram!" % hand.to_lower()
+				return "Pajé Raoni · Com %s preparei a cura espiritual e física. Veneno, febre e feridas cessaram!" % hand.to_lower()
 			add_item(id, "Antídoto da floresta", false, true)
 			discover("Antídoto da floresta")
 			evaluate_progression(id)
-			return "Pajé Raoni · Recebi sua %s e entreguei um Antídoto da Floresta para suas expedições!" % hand.to_lower()
+			var h_low := hand.to_lower()
+			var prep_h := ("suas " + h_low) if h_low.begins_with("ervas") else (("sua " if _is_fem(h_low) else "seu ") + h_low)
+			return "Pajé Raoni · Recebi %s e entreguei um Antídoto da floresta para suas expedições!" % prep_h
 		evaluate_progression(id)
 		if injured:
 			v.poison = 0.0
 			v.wound = 0.0
+			v["illness"] = 0.0
 			v.hp = maxf(float(v.hp), float(max_hp()) * 0.85)
 			v.stamina = maxf(float(v.stamina), float(max_stamina()) * 0.65)
 			return "Pajé Raoni · Tratei suas aflições e restaurei suas forças. Quando puder, traga ervas da mata para a aldeia."
@@ -2256,11 +2403,11 @@ func act(id: int, target: String, tool: int = 0) -> String:
 		var d_ord := daily_order()
 		if not bool(d_ord.done) and str(d_ord.npc) == "elder":
 			var ord_hint_e := " (coloque na barra de atalhos para entregar)" if inventory_total(id, str(d_ord.item)) > 0 else ""
-			return "Anciã Yara · %sEncomenda de hoje: estou preparando uma mesa especial e preciso de %s (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_e]
+			return "Anciã Jaci · %sEncomenda de hoje: estou preparando uma mesa especial e preciso de %s (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_e]
 		var qy := quest_progress("q_yara_culinary")
 		if not bool(qy.done):
-			return "Anciã Yara · %sMissão (Memória do Sabor %d/3): prepare 3 receitas diferentes na fogueira ou estações! Proteja o fogo com breu na Cheia." % [_npc_context_prefix(), int(qy.cur)]
-		return "Anciã Yara · %sNa Cheia as chuvas apagam o fogo aberto: escolha onde acender sua fogueira [B], proteja com breu-branco e restaure a casa." % _npc_context_prefix()
+			return "Anciã Jaci · %sMissão (Memória do Sabor %d/3): prepare 3 receitas diferentes na fogueira ou estações! Proteja o fogo com breu na Cheia." % [_npc_context_prefix(), int(qy.cur)]
+		return "Anciã Jaci · %sNa Cheia as chuvas apagam o fogo aberto: escolha onde acender sua fogueira [B], proteja com breu-branco e restaure a casa." % _npc_context_prefix()
 
 	if target == "hunter_npc":
 		state["village_visited"] = true
@@ -2269,17 +2416,17 @@ func act(id: int, target: String, tool: int = 0) -> String:
 			return c_ord
 		evaluate_progression(id)
 		if not has_tool(4):
-			return "Caçador Cauã · Você ainda não tem um arco! Reúna lenha, cipó e pedra e use o tronco perto da casa para construir seu Arco Indígena."
+			return "Caçador Arari · Você ainda não tem um arco! Reúna lenha, cipó e pedra e use o tronco perto da casa para construir seu Arco indígena."
 		if life_stage() == 0 and int(state.get("hunt_xp", 0)) < 3:
-			return "Caçador Cauã · Enquanto criança, não enfrente a onça! Use a luz da fogueira e treine seu arco nas cutias e mutuns da mata."
+			return "Caçador Arari · Enquanto for criança, não enfrente a onça! Use a luz da fogueira e treine seu arco nas cutias e mutuns da mata."
 		var d_ord := daily_order()
 		if not bool(d_ord.done) and str(d_ord.npc) == "hunter_npc":
 			var ord_hint_h := " (coloque na barra de atalhos para entregar)" if inventory_total(id, str(d_ord.item)) > 0 else ""
-			return "Caçador Cauã · %sEncomenda de hoje: traga %s para a vigília da aldeia (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_h]
+			return "Caçador Arari · %sEncomenda de hoje: traga %s para a vigília da aldeia (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_h]
 		var qc := quest_progress("q_caua_hunt")
 		if not bool(qc.done):
-			return "Caçador Cauã · %sMissão (Trilha do Caçador): seu nível de caça é %d · alcance Nv. 2 em Caça ou Pesca!" % [_npc_context_prefix(), hunt_level()]
-		return "Caçador Cauã · %sSeu nível de caça é %d. Equipe o arco e dispare com firmeza para obter carne de caça." % [_npc_context_prefix(), hunt_level()]
+			return "Caçador Arari · %sMissão (Trilha do Caçador): seu nível de caça é %d · alcance Nv. 2 em Caça ou Pesca!" % [_npc_context_prefix(), hunt_level()]
+		return "Caçador Arari · %sSeu nível de caça é %d. Equipe o arco e dispare com firmeza para obter carne de caça." % [_npc_context_prefix(), hunt_level()]
 
 	if target == "craftsman":
 		state["village_visited"] = true
@@ -2295,16 +2442,16 @@ func act(id: int, target: String, tool: int = 0) -> String:
 			state["village_trust"] = int(state.get("village_trust", 0)) + 1
 			discover(reward)
 			evaluate_progression(id)
-			return "Artesão Iuri · Bela comida! Troquei seu preparo por %d× %s." % [qty_r, reward.to_lower()]
+			return "Artesão Rudá · Bela comida! Troquei seu preparo por %d× %s." % [qty_r, reward.to_lower()]
 		evaluate_progression(id)
 		var d_ord := daily_order()
 		if not bool(d_ord.done) and str(d_ord.npc) == "craftsman":
 			var ord_hint_c := " (coloque na barra de atalhos para entregar)" if inventory_total(id, str(d_ord.item)) > 0 else ""
-			return "Artesão Iuri · %sEncomenda de hoje: preciso de %s para as obras da aldeia (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_c]
+			return "Artesão Rudá · %sEncomenda de hoje: preciso de %s para as obras da aldeia (%s)%s." % [_npc_context_prefix(), str(d_ord.item), str(d_ord.label), ord_hint_c]
 		var qi := quest_progress("q_iuri_craft")
 		if not bool(qi.done):
-			return "Artesão Iuri · %sMissão (Oficina %d/5): fabrique 3 utensílios na Criação [B] e construa 2 estações! Também troco pratos por materiais." % [_npc_context_prefix(), int(qi.cur)]
-		return "Artesão Iuri · Traga peixe moqueado, beiju, tigela de açaí ou castanha torrada para trocarmos por materiais de abrigo e resina."
+			return "Artesão Rudá · %sMissão (Oficina %d/5): fabrique 3 utensílios na Oficina [B] e construa 2 estações! Também troco pratos por materiais." % [_npc_context_prefix(), int(qi.cur)]
+		return "Artesão Rudá · Traga peixe moqueado, beiju, tigela de açaí ou castanha torrada para trocarmos por materiais de abrigo e resina."
 
 	# Water stream sources (igarapé e várzea)
 	if target == "stream_water" or target == "water_varzea":
@@ -2338,11 +2485,11 @@ func act(id: int, target: String, tool: int = 0) -> String:
 		spend_stamina(id, 4.0)
 		return "%s: colheu %s." % [str(gspec.get("label", target)), ", ".join(gained)]
 
-	if target == "pier":
+	if target == "pier" or target == "foz_pier":
 		if tool != 1 or not has_tool(1): return ""
 		if int(state.water) < water_capacity():
 			state.water = water_capacity()
-			return "Cuia abastecida nas águas limpas do lago."
+			return "Cuia abastecida na nascente de água doce da foz." if target == "foz_pier" else "Cuia abastecida nas águas limpas do igarapé."
 		return drink_stream_water(id, false)
 
 	# Biodiversity groves (Açaí, Castanha, Cupuaçu, Guaraná)
@@ -2360,9 +2507,10 @@ func act(id: int, target: String, tool: int = 0) -> String:
 		state.groves[target] = state.time + g_iv
 		discover(fruit)
 		spend_stamina(id, 4.0)
+		var picked_w := "colhida" if _is_fem(fruit) else "colhido"
 		if pick_qty > 1:
-			return "%s colhido (%d× · safra farta!)." % [fruit, inventory_count(id, fruit)]
-		return "%s colhido na floresta (×%d)." % [fruit, inventory_count(id, fruit)]
+			return "%s %s (%d× · safra farta!)." % [fruit, picked_w, inventory_count(id, fruit)]
+		return "%s %s na floresta (×%d)." % [fruit, picked_w, inventory_count(id, fruit)]
 
 	# Firewood, shelter materials, and breu resin
 	if WOOD_SPOTS.has(target):
@@ -2375,7 +2523,7 @@ func act(id: int, target: String, tool: int = 0) -> String:
 		state.woods[target] = state.time + WOOD_INTERVAL
 		discover(mat)
 		spend_stamina(id, 5.0)
-		return "%s recolhido (×%d)." % [mat, inventory_count(id, mat)]
+		return "%s %s (×%d)." % [mat, "recolhida" if _is_fem(mat) else "recolhido", inventory_count(id, mat)]
 
 	# Medicinal herbs
 	if HERB_SPOTS.has(target):
@@ -2387,7 +2535,7 @@ func act(id: int, target: String, tool: int = 0) -> String:
 		var h_iv := HERB_INTERVAL * (0.65 if Weather.season_index(state.time) == 0 else 1.0)
 		state.herbs[target] = state.time + h_iv
 		discover(herb)
-		return "%s colhida na mata (×%d)." % [herb, inventory_count(id, herb)]
+		return "%s %s na mata (×%d)." % [herb, "colhida" if _is_fem(herb) else "colhido", inventory_count(id, herb)]
 
 	# Processing & Cooking Stations
 	if recipes.has(target) and target != "campfire":
@@ -2507,7 +2655,7 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 			return "%s recompondo · %d s" % [str(gspec.get("label", target)), ceili(rem_g)]
 		var req_u := str(gspec.get("req_utensil", ""))
 		if req_u != "" and not has_utensil(req_u):
-			return str(gspec.get("req_msg", "Produza a ferramenta na Criação [B]"))
+			return str(gspec.get("req_msg", "Produza o utensílio na Oficina [B]"))
 		return ""
 	var grove_root := target.get_slice("/", 0)
 	if GROVES.has(grove_root):
@@ -2519,7 +2667,7 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 	if HERB_SPOTS.has(target):
 		var rem_h: float = float(state.herbs.get(target, 0.0)) - state.time
 		if rem_h > 0.0: return "Erva brotando na mata · %d s" % ceili(rem_h)
-	if target == "pier":
+	if target == "pier" or target == "foz_pier":
 		if not has_tool(1): return "Fabrique a cuia no tronco de criação para usar o trapiche"
 		if _tool != 1: return "Equipe a cuia para beber ou a vara para pescar" if has_tool(3) else "Equipe a cuia para beber"
 	if target == "table":
@@ -2548,9 +2696,11 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 		var stage := int(state.tool_craft_stage)
 		if stage >= TOOL_CRAFT_STEPS.size(): return "Ferramentas concluídas"
 		return "Fabricar %s · %s (para fazer barbante, equipe cipó)" % [TOOL_CRAFT_STEPS[stage].name, tool_materials(stage)]
+	if target == "home":
+		return "Entrar na casa abandonada" if int(state.get("shelter_stage", 0)) < 3 else "Entrar no abrigo"
 	if target == "costa_peixe":
-		if not state.has("fish_pen"): return "Construir pesqueiro · 4 lenhas e 2 cipós"
-		return "Colocar peixe equipado · mãos livres para retirar (%d)" % state.fish_pen.size()
+		if not state.has("fish_pen"): return "Construir viveiro de peixes · 4 lenhas e 2 cipós"
+		return "Colocar peixe equipado · [E com mãos livres] Retirar (%d)" % state.fish_pen.size()
 	if target.begins_with("spot_") and not state.get("placed_stations", {}).has(target):
 		return "Marco de construção · [E] Construir equipamento integrado aqui"
 	var reason := unavailable_reason(id, target, tool)
@@ -2565,7 +2715,7 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 		if st >= SHELTER_COSTS.size(): return "Abrigo restaurado"
 		if SHELTER_MAT_GAINS.has(hand):
 			return "Aplicar %s na reforma → %s (%d/%d)" % [hand.to_lower(), SHELTER_STAGES[st + 1], int(state.get("shelter_progress", 0)), SHELTER_COSTS[st]]
-		return "Painel de Reforma da Casa (%s · %d/%d)" % [SHELTER_STAGES[st + 1], int(state.get("shelter_progress", 0)), SHELTER_COSTS[st]]
+		return "Reformar abrigo (%s · %d/%d)" % [SHELTER_STAGES[st + 1], int(state.get("shelter_progress", 0)), SHELTER_COSTS[st]]
 	if state.campfires.has(target):
 		if state.jobs.has(target):
 			var j: Dictionary = state.jobs[target]
@@ -2577,7 +2727,7 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 		if hand == "Resina de breu": return "Aplicar resina de breu (proteger fogo da chuva)"
 		if hand == "Lenha": return "Alimentar fogueira com lenha"
 		if recipes["campfire"].has(hand): return "Preparar %s na fogueira" % str(recipes["campfire"][hand][0]).to_lower()
-		return "Abrir Painel da Fogueira · receitas & assados"
+		return "Preparar alimentos e receitas na fogueira"
 	if state.get("placed_stations", {}).has(target):
 		var ps: Dictionary = state.placed_stations[target]
 		var sdef := station_def(str(ps.get("type", "")))
@@ -2587,37 +2737,39 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 			return "Recolher %s pronto" % str(pj.product)
 		if hand == "Lenha" and bool(sdef.get("thermal", false)):
 			return "Abastecer %s com lenha" % str(sdef.get("name", "estação")).to_lower()
-		return "Usar %s · abrir painel de receitas" % str(sdef.get("name", target))
+		return "Preparar na %s" % str(sdef.get("name", target)).to_lower() if _is_fem(str(sdef.get("name", target))) else "Preparar no %s" % str(sdef.get("name", target)).to_lower()
 	var d_ord := daily_order()
 	if target in ["healer", "elder", "hunter_npc", "craftsman"] and not bool(d_ord.done) and str(d_ord.npc) == target and _daily_order_matches(hand, str(d_ord.item)):
-		if target != "healer" or (not is_poisoned(id) and not is_wounded(id) and float(ensure_peer(id).hp) >= float(max_hp()) * 0.85):
+		if target != "healer" or (not is_poisoned(id) and not is_wounded(id) and not is_ill(id) and float(ensure_peer(id).hp) >= float(max_hp()) * 0.85):
 			return "Entregar Encomenda do Dia: %s (%s)" % [hand, str(d_ord.label)]
 	if target == "healer":
 		if hand in HERBS or hand == "Ervas de cura":
 			return "Entregar %s ao Pajé Raoni (cura completa / antídoto)" % hand.to_lower()
-		if is_poisoned(id) or is_wounded(id) or float(ensure_peer(id).hp) < float(max_hp()):
+		if is_poisoned(id) or is_wounded(id) or is_ill(id) or float(ensure_peer(id).hp) < float(max_hp()):
 			return "Pedir tratamento urgente ao Pajé Raoni"
 		return "Conversar com o Pajé Raoni"
-	if target == "elder": return "Ouvir conselhos da Anciã Yara"
-	if target == "hunter_npc": return "Conversar com o Caçador Cauã"
+	if target == "elder": return "Ouvir conselhos da Anciã Jaci"
+	if target == "hunter_npc": return "Conversar com o Caçador Arari"
 	if target == "craftsman":
 		if VILLAGE_TRADES["craftsman"].has(hand):
 			return "Trocar %s por %s" % [hand, VILLAGE_TRADES["craftsman"][hand]]
-		return "Conversar com o Artesão Iuri (trocas indígenas)"
+		return "Conversar com o Artesão Rudá (trocas indígenas)"
 	if target == "stream_water" or target == "water_varzea":
 		if tool == 1 and has_tool(1) and int(state.water) < water_capacity():
 			return "Encher cuia no riacho · %d/%d" % [int(state.water), water_capacity()]
 		if has_tool(1) and int(state.water) < water_capacity():
 			return "Beber água e encher cuia no riacho"
 		return "Beber água fresca do riacho"
+	if target == "curral_vaca":
+		return "Ordenhar: Vaca do curral"
 	if GATHER_SPOTS.has(target):
 		return "Colher / Coletar: %s" % str(GATHER_SPOTS[target].get("label", target))
-	if target == "pier":
+	if target == "pier" or target == "foz_pier":
 		if tool == 1 and has_tool(1):
 			if int(state.water) < water_capacity():
-				return "Encher cuia no lago · %d/%d" % [int(state.water), water_capacity()]
-			return "Beber água fresca do lago"
-		return "Trapiche do igarapé"
+				return "Encher cuia no trapiche · %d/%d" % [int(state.water), water_capacity()]
+			return "Beber água fresca do trapiche"
+		return "Trapiche da foz" if target == "foz_pier" else "Trapiche do igarapé"
 	var grove_root := target.get_slice("/", 0)
 	if GROVES.has(grove_root):
 		return "Colher %s" % GROVES[grove_root]

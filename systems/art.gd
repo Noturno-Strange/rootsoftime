@@ -1,6 +1,7 @@
 extends RefCounted
 
 var textures: Dictionary = {}
+var _soft_dot_tex: ImageTexture
 
 const PNG_SHEETS := {
 	"home_furniture": preload("res://assets/home_furniture.png"),
@@ -28,7 +29,18 @@ const PNG_SHEETS := {
 	"utensils_icons": preload("res://assets/utensils_icons.png"),
 	"brazilian_ingredients_icons": preload("res://assets/brazilian_ingredients_icons.png"),
 	"stations_artisan_props": preload("res://assets/stations_artisan_props.png"),
-	"stations_thermal_props": preload("res://assets/stations_thermal_props.png")
+	"stations_thermal_props": preload("res://assets/stations_thermal_props.png"),
+	"fauna_predators": preload("res://assets/fauna_predators.png"),
+	"fauna_game_1": preload("res://assets/fauna_game_1.png"),
+	"fauna_game_2": preload("res://assets/fauna_game_2.png"),
+	"fauna_arboreal": preload("res://assets/fauna_arboreal.png"),
+	"fauna_birds": preload("res://assets/fauna_birds.png"),
+	"fauna_aquatic": preload("res://assets/fauna_aquatic.png"),
+	"fauna_venomous": preload("res://assets/fauna_venomous.png"),
+	"fauna_small": preload("res://assets/fauna_small.png"),
+	"fauna_fish_extra": preload("res://assets/fauna_fish_extra.png"),
+	"scenery_structures": preload("res://assets/scenery_structures.png"),
+	"amazon_fixes": preload("res://assets/amazon_fixes.png")
 }
 
 func _init() -> void:
@@ -57,9 +69,25 @@ func paint(s: Sprite2D, key: String, height: float) -> void:
 	s.offset = Vector2(-tex.get_width() * 0.5, -tex.get_height())
 	s.scale = Vector2.ONE * height / tex.get_height()
 
+func soft_dot_texture() -> ImageTexture:
+	if _soft_dot_tex:
+		return _soft_dot_tex
+	var sz := 16
+	var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
+	var center := Vector2((sz - 1) * 0.5, (sz - 1) * 0.5)
+	var rad := sz * 0.48
+	for y in range(sz):
+		for x in range(sz):
+			var d := Vector2(x, y).distance_to(center) / rad
+			if d < 1.0:
+				var a := pow(1.0 - d, 1.8)
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	_soft_dot_tex = ImageTexture.create_from_image(img)
+	return _soft_dot_tex
+
 func ground_shadow(width: float, depth: float) -> Sprite2D:
 	var shade := Sprite2D.new()
 	shade.texture = preload("res://assets/shade.png")
 	shade.scale = Vector2(width * 1.38, depth * 0.88) / shade.texture.get_size()
-	shade.position = Vector2(maxf(18.0, width * 0.44), depth * 0.06)
+	shade.position = Vector2(clampf(width * 0.34, 4.0, 22.0), depth * 0.06)
 	return shade

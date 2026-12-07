@@ -13,22 +13,44 @@ const ANIM_FRAMES := {
 }
 
 const SPAWNS := [
-	{"id": "snake_1", "species": "Jararaca", "anim": "jararaca", "height": 32.0, "home": Vector2(1280, 620), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
-	{"id": "snake_2", "species": "Jararaca", "anim": "jararaca", "height": 32.0, "home": Vector2(880, 1460), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
-	{"id": "centipede_1", "species": "Lacraia", "anim": "lacraia", "height": 26.0, "home": Vector2(1560, 960), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
-	{"id": "centipede_2", "species": "Lacraia", "anim": "lacraia", "height": 26.0, "home": Vector2(7250, 385), "radius": 95.0, "speed": 80.0, "hostile": true, "hp": 1},
+	{"id": "snake_1", "species": "Jararaca", "anim": "jararaca", "height": 22.0, "home": Vector2(1280, 620), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
+	{"id": "snake_2", "species": "Jararaca", "anim": "jararaca", "height": 22.0, "home": Vector2(880, 1460), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
+	{"id": "centipede_1", "species": "Lacraia", "anim": "lacraia", "height": 15.0, "home": Vector2(1560, 960), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
+	{"id": "centipede_2", "species": "Lacraia", "anim": "lacraia", "height": 15.0, "home": Vector2(7250, 385), "radius": 95.0, "speed": 80.0, "hostile": true, "hp": 1},
 	{"id": "jaguar_1", "species": "Onça-pintada", "anim": "onca", "height": 66.0, "home": Vector2(1420, 1520), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
 	{"id": "prey_1", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(980, 920), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
 	{"id": "prey_2", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(1740, 1080), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
-	{"id": "prey_3", "species": "Paca", "anim": "cutia", "height": 34.0, "home": Vector2(10055, 1080), "radius": 110.0, "speed": 98.0, "hostile": false, "hp": 1},
+	{"id": "prey_3", "species": "Paca", "anim": "paca", "height": 34.0, "home": Vector2(10055, 1080), "radius": 110.0, "speed": 98.0, "hostile": false, "hp": 1},
 	{"id": "prey_varzea_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(6650, 620), "radius": 145.0, "speed": 90.0, "hostile": false, "hp": 1},
 	{"id": "prey_varzea_2", "species": "Cutia", "anim": "cutia", "height": 32.0, "home": Vector2(7380, 1460), "radius": 150.0, "speed": 94.0, "hostile": false, "hp": 1},
 	{"id": "prey_costa_2", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(10522, 822), "radius": 100.0, "speed": 94.0, "hostile": false, "hp": 1},
 	{"id": "prey_costa_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(10180, 820), "radius": 145.0, "speed": 92.0, "hostile": false, "hp": 1},
 	{"id": "javali_1", "species": "Javali", "anim": "javali", "height": 45.0, "home": Vector2(6907, 1395), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
 	{"id": "javali_2", "species": "Javali", "anim": "javali", "height": 42.0, "home": Vector2(6980, 1357), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
-	{"id": "javali_3", "species": "Javali", "anim": "javali", "height": 37.0, "home": Vector2(7020, 1428), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"}
+	{"id": "javali_3", "species": "Javali", "anim": "javali", "height": 37.0, "home": Vector2(7020, 1428), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
+	# Predadores adicionais
+	{"id": "onca_parda_1", "species": "Onça-parda", "anim": "onca_parda", "height": 62.0, "home": Vector2(1060, 260), "radius": 200.0, "speed": 130.0, "hostile": true, "hp": 4},
+	{"id": "jaguatirica_1", "species": "Jaguatirica", "anim": "jaguatirica", "height": 42.0, "home": Vector2(6480, 320), "radius": 170.0, "speed": 118.0, "hostile": true, "hp": 2},
+	{"id": "jacare_1", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(2245, 1495), "radius": 110.0, "speed": 84.0, "hostile": true, "hp": 3},
+	{"id": "jacare_2", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(10890, 1180), "radius": 95.0, "speed": 82.0, "hostile": true, "hp": 3},
+	{"id": "sucuri_1", "species": "Sucuri", "anim": "sucuri", "height": 64.0, "home": Vector2(7890, 1120), "radius": 120.0, "speed": 76.0, "hostile": true, "hp": 3},
+	# Caça adicional e ave terrestre
+	{"id": "tatu_1", "species": "Tatu", "anim": "tatu", "height": 26.0, "home": Vector2(10380, 580), "radius": 115.0, "speed": 82.0, "hostile": false, "hp": 1},
+	{"id": "capivara_1", "species": "Capivara", "anim": "capivara", "height": 46.0, "home": Vector2(7820, 960), "radius": 135.0, "speed": 88.0, "hostile": false, "hp": 2},
+	{"id": "caititu_1", "species": "Caititu", "anim": "caititu", "height": 38.0, "home": Vector2(540, 1240), "radius": 140.0, "speed": 94.0, "hostile": false, "hp": 2},
+	{"id": "queixada_1", "species": "Queixada", "anim": "queixada", "height": 42.0, "home": Vector2(1380, 280), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 2},
+	{"id": "anta_1", "species": "Anta", "anim": "anta", "height": 64.0, "home": Vector2(6560, 980), "radius": 160.0, "speed": 92.0, "hostile": false, "hp": 3},
+	{"id": "veado_1", "species": "Veado", "anim": "veado", "height": 68.0, "home": Vector2(6460, 1180), "radius": 175.0, "speed": 112.0, "hostile": false, "hp": 2},
+	{"id": "jacamim_1", "species": "Jacamim", "anim": "jacamim", "height": 34.0, "home": Vector2(1140, 1180), "radius": 130.0, "speed": 90.0, "hostile": false, "hp": 1},
+	# Peçonhentos adicionais
+	{"id": "surucucu_1", "species": "Surucucu", "anim": "surucucu", "height": 26.0, "home": Vector2(1540, 270), "radius": 100.0, "speed": 72.0, "hostile": true, "hp": 2},
+	{"id": "coral_1", "species": "Cobra-coral", "anim": "cobra_coral", "height": 22.0, "home": Vector2(1180, 1660), "radius": 90.0, "speed": 66.0, "hostile": true, "hp": 1},
+	{"id": "scorpion_1", "species": "Escorpião", "anim": "escorpiao", "height": 18.0, "home": Vector2(10420, 460), "radius": 85.0, "speed": 62.0, "hostile": true, "hp": 1},
+	{"id": "armadeira_1", "species": "Aranha-armadeira", "anim": "aranha_armadeira", "height": 20.0, "home": Vector2(340, 1040), "radius": 85.0, "speed": 76.0, "hostile": true, "hp": 1}
 ]
+
+const VENOMOUS_SPECIES := ["Jararaca", "Surucucu", "Cobra-coral", "Escorpião", "Lacraia", "Aranha-armadeira"]
+const PREDATOR_SPECIES := ["Onça-pintada", "Onça-parda", "Jaguatirica", "Jacaré-açu", "Sucuri"]
 
 # Trechos pelo pasto e borda da mata, terminando no ponto de lama de cada animal.
 const BOAR_ROUTE := [
@@ -54,9 +76,16 @@ var nodes: Dictionary = {}
 var alert_badges: Dictionary = {}
 var drop_nodes: Dictionary = {}
 var ambient_layer: Node2D
+var water_life_layer: Node2D
 var ambient_motes: Array[CPUParticles2D] = []
-var flying_birds: Array[Dictionary] = []
-var butterflies: Array[Dictionary] = []
+var ambient_fauna: Array[Dictionary] = []
+var mosquito_clouds: Array[Dictionary] = []
+var electric_eels: Array[Dictionary] = []
+var ant_trails: Array[Dictionary] = []
+var _eel_cooldowns: Dictionary = {}
+var _mosquito_exposure: Dictionary = {}
+var _ambient_observers: Dictionary = {}
+var _display_critter_nodes: Array[Node2D] = []
 var art_ref: RefCounted
 
 static func clamp_to_zone(pt: Vector2, home: Vector2) -> Vector2:
@@ -66,6 +95,11 @@ static func clamp_to_zone(pt: Vector2, home: Vector2) -> Vector2:
 		return pt.clamp(Vector2(6090, 160), Vector2(8020, 1690))
 	return pt.clamp(Vector2(110, 210), Vector2(2760, 2060))
 
+static func _zone_of(pt: Vector2) -> int:
+	if pt.x >= 9600.0: return 2
+	if pt.x >= 6000.0: return 1
+	return 0
+
 func build(display: Node2D, art: RefCounted) -> void:
 	art_ref = art
 	for k: String in nodes:
@@ -74,20 +108,35 @@ func build(display: Node2D, art: RefCounted) -> void:
 	for holder: Node2D in drop_nodes.values():
 		if is_instance_valid(holder):
 			holder.queue_free()
+	for dnode: Node2D in _display_critter_nodes:
+		if is_instance_valid(dnode):
+			dnode.queue_free()
+	_display_critter_nodes.clear()
 	if is_instance_valid(ambient_layer):
 		ambient_layer.queue_free()
+	if is_instance_valid(water_life_layer):
+		water_life_layer.queue_free()
 	entities.clear()
 	nodes.clear()
 	alert_badges.clear()
 	drop_nodes.clear()
-	flying_birds.clear()
-	butterflies.clear()
 	ambient_motes.clear()
+	ambient_fauna.clear()
+	mosquito_clouds.clear()
+	electric_eels.clear()
+	ant_trails.clear()
+	_eel_cooldowns.clear()
+	_mosquito_exposure.clear()
+	_ambient_observers.clear()
+
+	water_life_layer = Node2D.new()
+	water_life_layer.z_index = -1
+	display.add_child(water_life_layer)
 
 	ambient_layer = Node2D.new()
 	ambient_layer.z_index = 45
 	display.add_child(ambient_layer)
-	_build_ambient_life()
+	_build_ambient_life(display, art)
 	for cfg: Dictionary in SPAWNS:
 		var ent := cfg.duplicate(true)
 		ent["pos"] = cfg.home
@@ -108,14 +157,12 @@ func build(display: Node2D, art: RefCounted) -> void:
 		var holder := Node2D.new()
 		holder.position = cfg.home
 		display.add_child(holder)
-		var sh_w := float(cfg.height) * (1.55 if cfg.anim == "onca" else 1.05)
+		var sh_w := float(cfg.height) * (1.55 if str(cfg.anim).begins_with("onca") or cfg.anim == "jaguatirica" else 1.05)
 		holder.add_child(art.ground_shadow(sh_w, maxf(8.0, float(cfg.height) * 0.28)))
-		var first_frame: String = ANIM_FRAMES[cfg.anim][0]
+		var first_frame: String = ANIM_FRAMES[cfg.anim][0] if ANIM_FRAMES.has(cfg.anim) else str(cfg.anim)
 		var spr: Sprite2D = art.sprite(first_frame, float(cfg.height))
 		spr.name = "Sprite"
 		ent["frame_key"] = first_frame
-		if cfg.species == "Paca":
-			spr.modulate = Color("#9e724d")
 		holder.add_child(spr)
 
 		var badge := Label.new()
@@ -131,12 +178,48 @@ func build(display: Node2D, art: RefCounted) -> void:
 		nodes[cfg.id] = holder
 		alert_badges[cfg.id] = badge
 
-func _build_ambient_life() -> void:
+func _add_ambient_critter(parent: Node2D, art: RefCounted, species: String, tex_key: String, home: Vector2, height: float, mode: String, amp: Vector2, speed: float, tint: Color = Color.WHITE, shadow: bool = false, water_ripple: bool = false) -> void:
+	var holder := Node2D.new()
+	holder.position = home
+	if shadow:
+		holder.add_child(art.ground_shadow(height * 0.95, maxf(5.0, height * 0.24)))
+	if water_ripple:
+		var rip := Polygon2D.new()
+		var pts := PackedVector2Array()
+		for ri in range(16):
+			var ang := float(ri) * TAU / 16.0
+			pts.append(Vector2(cos(ang) * height * 0.62, sin(ang) * height * 0.19 - 2.0))
+		rip.polygon = pts
+		rip.color = Color("#9ed2c8", 0.34)
+		rip.z_index = -1
+		holder.add_child(rip)
+	var spr: Sprite2D = art.sprite(tex_key, height)
+	spr.name = "Sprite"
+	spr.modulate = tint
+	holder.add_child(spr)
+	parent.add_child(holder)
+	if parent != ambient_layer and parent != water_life_layer:
+		_display_critter_nodes.append(holder)
+	ambient_fauna.append({
+		"species": species,
+		"node": holder,
+		"sprite": spr,
+		"home": home,
+		"pos": home,
+		"mode": mode,
+		"amp": amp,
+		"speed": speed,
+		"base_tint": tint,
+		"zone": _zone_of(home)
+	})
+
+func _build_ambient_life(display: Node2D, art: RefCounted) -> void:
 	for mote_pos: Vector2 in [
 		Vector2(450, 500), Vector2(1280, 820), Vector2(2150, 520),
 		Vector2(6980, 740), Vector2(7420, 1080), Vector2(10280, 720)
 	]:
 		var motes := CPUParticles2D.new()
+		motes.texture = art.soft_dot_texture()
 		motes.position = mote_pos
 		motes.amount = 10
 		motes.lifetime = 4.2
@@ -153,20 +236,210 @@ func _build_ambient_life() -> void:
 		ambient_layer.add_child(motes)
 		ambient_motes.append(motes)
 
-func tick_ambient(_dt: float, now: float) -> void:
+	# 1. Arborícolas (nas copas das grandes árvores)
+	_add_ambient_critter(ambient_layer, art, "Macaco-prego", "macaco_prego", Vector2(1020, 310), 32.0, "canopy", Vector2(26, 9), 1.4)
+	_add_ambient_critter(ambient_layer, art, "Macaco-aranha", "macaco_aranha", Vector2(1515, 195), 34.0, "canopy", Vector2(32, 12), 1.7)
+	_add_ambient_critter(ambient_layer, art, "Bugio", "bugio", Vector2(6310, 410), 34.0, "canopy", Vector2(14, 5), 0.7)
+	_add_ambient_critter(ambient_layer, art, "Preguiça", "preguica", Vector2(910, 130), 30.0, "sloth", Vector2(4, 2), 0.22)
+
+	# 2. Aves em voo e copas (recolhem à noite e sob temporal)
+	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(740, 420), 26.0, "fly", Vector2(360, 110), 0.42)
+	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(7050, 470), 26.0, "fly", Vector2(320, 120), 0.38)
+	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(10420, 420), 26.0, "fly", Vector2(280, 100), 0.40)
+	_add_ambient_critter(ambient_layer, art, "Tucano", "tucano", Vector2(215, 1620), 22.0, "perch_day", Vector2(10, 4), 1.1)
+	_add_ambient_critter(ambient_layer, art, "Papagaio", "papagaio", Vector2(7620, 340), 20.0, "perch_day", Vector2(12, 4), 1.3)
+	_add_ambient_critter(ambient_layer, art, "Papagaio", "papagaio", Vector2(10240, 310), 20.0, "perch_day", Vector2(12, 4), 1.2)
+	_add_ambient_critter(ambient_layer, art, "Harpia", "harpia", Vector2(1250, 210), 38.0, "fly", Vector2(420, 95), 0.28)
+
+	# 3. Aquáticos (igarapé, várzea e foz)
+	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(2360, 1265), 62.0, "swim_arc", Vector2(65, 24), 0.65, Color(1.0, 0.94, 0.96, 0.98), false, true)
+	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(11340, 620), 62.0, "swim_arc", Vector2(55, 26), 0.58, Color(1.0, 0.94, 0.96, 0.98), false, true)
+	_add_ambient_critter(display, art, "Ariranha", "ariranha", Vector2(2042, 1185), 36.0, "crawl", Vector2(12, 8), 0.55, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Ariranha", "ariranha", Vector2(7985, 760), 38.0, "crawl", Vector2(8, 20), 0.52, Color.WHITE, true)
+	_add_ambient_critter(water_life_layer, art, "Peixe-boi", "peixe_boi", Vector2(11340, 845), 72.0, "swim", Vector2(36, 42), 0.30, Color(0.90, 0.97, 0.96, 0.92), false, true)
+	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(2330, 1410), 24.0, "turtle", Vector2(18, 10), 0.45, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(8005, 960), 24.0, "turtle", Vector2(12, 10), 0.42, Color.WHITE, true)
+
+	# 4. Peixes translúcidos nadando sob a água (incluindo Poraquê que dá choque se pisado/nadado)
+	for fish_cfg: Array in [
+		["Pirarucu", "item_pirarucu", Vector2(2430, 1235), 40.0, Vector2(45, 22), 0.42],
+		["Tambaqui", "item_tambaqui", Vector2(2375, 1300), 24.0, Vector2(32, 18), 0.72],
+		["Tucunaré", "item_tucunare", Vector2(8115, 620), 22.0, Vector2(14, 42), 0.85],
+		["Piranha", "item_piranha", Vector2(2405, 1185), 17.0, Vector2(24, 16), 1.05],
+		["Pacu", "item_pacu", Vector2(8110, 1050), 20.0, Vector2(14, 38), 0.76],
+		["Jaraqui", "item_jaraqui", Vector2(11310, 745), 19.0, Vector2(28, 24), 0.95],
+		["Poraquê", "item_poraque", Vector2(2420, 1420), 28.0, Vector2(24, 20), 0.54],
+		["Poraquê", "item_poraque", Vector2(8142, 920), 28.0, Vector2(14, 30), 0.50]
+	]:
+		_add_ambient_critter(water_life_layer, art, fish_cfg[0], fish_cfg[1], fish_cfg[2], fish_cfg[3], "underwater", fish_cfg[4], fish_cfg[5], Color(0.76, 0.95, 0.92, 0.78))
+		if fish_cfg[0] == "Poraquê":
+			electric_eels.append(ambient_fauna.back())
+
+	# 5. Anfíbios (Sapos, Rãs, Pererecas — ativos perto de água e barro, mais visíveis à noite/chuva)
+	_add_ambient_critter(display, art, "Sapos", "sapo", Vector2(6910, 1445), 11.0, "amphibian", Vector2(12, 6), 1.4, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Sapos", "sapo", Vector2(2055, 1410), 11.0, "amphibian", Vector2(10, 6), 1.3, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Rãs", "ra", Vector2(7925, 625), 10.0, "amphibian", Vector2(10, 6), 1.8, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Rãs", "ra", Vector2(2075, 1345), 10.0, "amphibian", Vector2(10, 6), 1.6, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Pererecas", "perereca", Vector2(1890, 1135), 9.5, "amphibian", Vector2(8, 8), 2.1, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Pererecas", "perereca", Vector2(7935, 1020), 9.5, "amphibian", Vector2(8, 8), 2.0, Color.WHITE, true)
+
+	# 6. Insetos (Borboletas, Abelhas/Colmeia, Mosquitos, Formigas, Besouros, Cupins/Cupinzeiro)
+	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(560, 560), 11.5, "butterfly", Vector2(68, 32), 1.4)
+	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(6850, 640), 11.5, "butterfly", Vector2(72, 36), 1.3, Color("#ffd97d"))
+	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(10220, 640), 11.5, "butterfly", Vector2(62, 28), 1.5)
+	_add_ambient_critter(display, art, "Abelhas", "colmeia", Vector2(310, 1620), 28.0, "static_day_bees", Vector2.ZERO, 1.0, Color.WHITE, false)
+	_add_ambient_critter(display, art, "Abelhas", "colmeia", Vector2(6580, 610), 28.0, "static_day_bees", Vector2.ZERO, 1.0, Color.WHITE, false)
+	_add_ambient_critter(display, art, "Besouros", "besouro", Vector2(960, 750), 12.0, "crawl", Vector2(22, 8), 0.7, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Besouros", "besouro", Vector2(7120, 1435), 12.0, "crawl", Vector2(18, 8), 0.65, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Cupins", "cupinzeiro", Vector2(6320, 1430), 34.0, "static", Vector2.ZERO, 0.0, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Cupins", "cupinzeiro", Vector2(1380, 1480), 36.0, "static", Vector2.ZERO, 0.0, Color.WHITE, true)
+
+	# Nuvens de mosquitos (áreas alagáveis / barreiro — mais ativas na Cheia e crepúsculo/noite)
+	for mpos: Vector2 in [Vector2(6970, 1350), Vector2(7960, 780), Vector2(2280, 1470)]:
+		var mcloud := CPUParticles2D.new()
+		mcloud.texture = art.soft_dot_texture()
+		mcloud.position = mpos
+		mcloud.amount = 14
+		mcloud.lifetime = 1.6
+		mcloud.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		mcloud.emission_sphere_radius = 22.0
+		mcloud.direction = Vector2(0.0, -1.0)
+		mcloud.spread = 180.0
+		mcloud.gravity = Vector2.ZERO
+		mcloud.initial_velocity_min = 6.0
+		mcloud.initial_velocity_max = 16.0
+		mcloud.scale_amount_min = 1.2
+		mcloud.scale_amount_max = 2.0
+		mcloud.color = Color("#242018", 0.65)
+		ambient_layer.add_child(mcloud)
+		mosquito_clouds.append({"pos": mpos, "node": mcloud, "zone": _zone_of(mpos)})
+
+	# Formigas cortadeiras carregando folhas no chão da mata
+	for apath: Array in [[Vector2(675, 760), Vector2(745, 745)], [Vector2(1425, 815), Vector2(1495, 800)]]:
+		var holder := Node2D.new()
+		holder.position = apath[0]
+		display.add_child(holder)
+		_display_critter_nodes.append(holder)
+		var dots: Array[Polygon2D] = []
+		for ai in range(5):
+			var ant := Polygon2D.new()
+			ant.polygon = PackedVector2Array([Vector2(-2.2, -1.2), Vector2(2.2, -1.2), Vector2(2.2, 1.2), Vector2(-2.2, 1.2)])
+			ant.color = Color("#3a1b10")
+			var leaf := Polygon2D.new()
+			leaf.polygon = PackedVector2Array([Vector2(-1.5, -4.0), Vector2(2.5, -2.5), Vector2(0.5, -0.5)])
+			leaf.color = Color("#5f9c38")
+			ant.add_child(leaf)
+			holder.add_child(ant)
+			dots.append(ant)
+		ant_trails.append({"start": apath[0], "end": apath[1], "node": holder, "ants": dots, "zone": _zone_of(apath[0])})
+
+func tick_ambient(_dt: float, now: float, active_zones: Array = []) -> void:
 	var night := Weather.is_night(now)
 	var rain := Weather.raining(now)
+	var cheia := Weather.season_index(now) == 0
 	for m: CPUParticles2D in ambient_motes:
 		if not is_instance_valid(m): continue
 		m.emitting = not rain
 		if night:
 			m.scale_amount_min = 2.0
-			m.scale_amount_max = 3.6
-			m.color = Color(0.78, 1.0, 0.46, 0.72 + 0.18 * sin(now * 3.0))
+			m.scale_amount_max = 2.4
+			m.color = Color(0.92, 1.0, 0.44, 0.72)
 		else:
 			m.scale_amount_min = 1.2
 			m.scale_amount_max = 2.4
 			m.color = Color("#fff3b0", 0.34)
+
+	for af: Dictionary in ambient_fauna:
+		var node: Node2D = af.node
+		if not is_instance_valid(node): continue
+		if not active_zones.is_empty() and not (int(af.zone) in active_zones):
+			if node.visible: node.visible = false
+			continue
+		var mode: String = af.mode
+		var spr: Sprite2D = af.sprite
+		var home: Vector2 = af.home
+		var amp: Vector2 = af.amp
+		var spd: float = af.speed
+		var ph := now * spd + float(str(af.species).hash() % 13)
+		if mode in ["fly", "perch_day", "butterfly", "static_day_bees"]:
+			var show_day := not night and not rain
+			node.visible = show_day
+			if not show_day: continue
+		else:
+			node.visible = true
+
+		if mode == "fly":
+			var nx := home.x + cos(ph) * amp.x
+			var ny := home.y + sin(ph * 1.3) * amp.y
+			var dx := nx - node.position.x
+			node.position = Vector2(nx, ny)
+			af.pos = node.position
+			if absf(dx) > 0.05: spr.flip_h = dx < 0.0
+			spr.position.y = -48.0 + sin(now * 6.5 + ph) * 3.0
+		elif mode == "butterfly":
+			var nx := home.x + sin(ph) * amp.x
+			var ny := home.y + cos(ph * 1.7) * amp.y
+			var dx := nx - node.position.x
+			node.position = Vector2(nx, ny)
+			af.pos = node.position
+			if absf(dx) > 0.05: spr.flip_h = dx < 0.0
+			spr.scale.x = absf(spr.scale.y) * (0.55 + 0.45 * absf(sin(now * 9.0 + ph)))
+		elif mode in ["canopy", "sloth", "perch_day"]:
+			var nx := home.x + sin(ph) * amp.x
+			var ny := home.y + cos(ph * 0.8) * amp.y
+			var dx := nx - node.position.x
+			node.position = Vector2(nx, ny)
+			af.pos = node.position
+			if absf(dx) > 0.02 and mode != "sloth": spr.flip_h = dx < 0.0
+		elif mode in ["swim", "swim_arc", "underwater"]:
+			var nx := home.x + sin(ph) * amp.x
+			var ny := home.y + cos(ph * 0.7) * amp.y
+			var dx := nx - node.position.x
+			node.position = Vector2(nx, ny)
+			af.pos = node.position
+			if absf(dx) > 0.03: spr.flip_h = dx < 0.0
+			if mode == "swim_arc":
+				spr.position.y = -maxf(0.0, sin(ph * 2.2)) * 8.0
+				spr.modulate.a = 0.72 + 0.28 * maxf(0.0, sin(ph * 2.2))
+		elif mode == "amphibian":
+			var hop := maxf(0.0, sin(ph * 2.5))
+			var nx := home.x + sin(ph * 0.5) * amp.x
+			var ny := home.y + cos(ph * 0.5) * amp.y
+			node.position = Vector2(nx, ny)
+			af.pos = node.position
+			spr.position.y = -hop * (6.0 if (night or rain or cheia) else 2.5)
+		elif mode == "crawl":
+			var nx := home.x + sin(ph) * amp.x
+			var ny := home.y + cos(ph * 1.1) * amp.y
+			var dx := nx - node.position.x
+			node.position = Vector2(nx, ny)
+			af.pos = node.position
+			if absf(dx) > 0.02: spr.flip_h = dx < 0.0
+		elif mode == "turtle":
+			var nx := home.x + sin(ph) * amp.x
+			var ny := home.y + cos(ph * 0.9) * amp.y
+			var dx := nx - node.position.x
+			node.position = Vector2(nx, ny)
+			af.pos = node.position
+			if absf(dx) > 0.02: spr.flip_h = dx < 0.0
+
+	for mc: Dictionary in mosquito_clouds:
+		var mnode: CPUParticles2D = mc.node
+		if not is_instance_valid(mnode): continue
+		var in_z := active_zones.is_empty() or (int(mc.zone) in active_zones)
+		mnode.emitting = in_z and (night or rain or Weather.minute_of_day(now) >= 990)
+
+	for at: Dictionary in ant_trails:
+		var anode: Node2D = at.node
+		if not is_instance_valid(anode): continue
+		var in_z := active_zones.is_empty() or (int(at.zone) in active_zones)
+		anode.visible = in_z and not rain
+		if not anode.visible: continue
+		var delta_v: Vector2 = Vector2(at.end) - Vector2(at.start)
+		var ants: Array = at.ants
+		for ai in range(ants.size()):
+			var u := fposmod(now * 0.22 + float(ai) * 0.2, 1.0)
+			(ants[ai] as Polygon2D).position = delta_v * u
 
 func _in_safe_zone(pt: Vector2, survival: RefCounted, anchors: Dictionary) -> bool:
 	for sz: Array in SAFE_ZONES:
@@ -181,6 +454,11 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 	var now: float = float(survival.state.time)
 	var is_night := Weather.is_night(now)
 	var detect_mult := 0.75 if survival.life_stage() == 3 else 1.0
+	var active_zones := []
+	for pid: int in actors:
+		var z := _zone_of(actors[pid].position)
+		if not (z in active_zones):
+			active_zones.append(z)
 
 	for ent: Dictionary in entities:
 		var id_str: String = ent.id
@@ -199,6 +477,10 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 		ent.cooldown = maxf(0.0, float(ent.cooldown) - dt)
 		ent["hit_flash"] = maxf(0.0, float(ent.get("hit_flash", 0.0)) - dt)
 
+		var ez := _zone_of(ent.home)
+		if not active_zones.is_empty() and not (ez in active_zones):
+			continue
+
 		var pos: Vector2 = ent.pos
 		var home: Vector2 = ent.home
 		var nearest_peer := -1
@@ -213,7 +495,8 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 				nearest_peer = pid
 				nearest_pos = ppos
 
-		if ent.anim == "javali" and survival.state.book_found and not "Javali" in survival.state.book:
+		var sp_name := str(ent.species)
+		if survival.state.book_found and not sp_name in survival.state.book:
 			var previous: Dictionary = ent.get("observers", {})
 			var watching := {}
 			for peer: int in actors:
@@ -223,8 +506,8 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 					continue
 				var duration := float(previous.get(peer, 0.0)) + dt
 				if duration >= OBSERVATION_SECONDS:
-					survival.discover("Javali")
-					events.append({"kind": "sighting", "peer": peer, "pos": pos})
+					survival.discover(sp_name)
+					events.append({"kind": "sighting", "peer": peer, "species": sp_name, "pos": pos})
 					break
 				watching[peer] = duration
 			ent.observers = watching
@@ -236,39 +519,42 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 
 		if bool(ent.hostile):
 			var season_mult := 1.0
-			if str(ent.species) in ["Jararaca", "Lacraia"]:
+			if sp_name in VENOMOUS_SPECIES:
 				season_mult = 1.12 if Weather.season_index(now) == 0 else 0.88
-			var aggro_range := (235.0 if ent.species == "Onça-pintada" else 125.0) * (1.22 if is_night else 1.0) * detect_mult * season_mult
+			var base_aggro := 235.0 if sp_name in ["Onça-pintada", "Onça-parda"] else (175.0 if sp_name in PREDATOR_SPECIES else 125.0)
+			if sp_name in ["Jaguatirica", "Escorpião"]:
+				base_aggro *= (1.28 if is_night else 0.82)
+			var aggro_range := base_aggro * (1.22 if is_night else 1.0) * detect_mult * season_mult
 			if _in_safe_zone(pos, survival, anchors):
 				ent.windup = 0.0
 				target_vel = (home - pos).normalized() * float(ent.speed) * 1.25
-			elif nearest_peer != -1 and is_night and ent.species == "Onça-pintada" and str(survival.hands.get(nearest_peer, "")) == "Resina de breu" and nearest_dist < 105.0:
+			elif nearest_peer != -1 and is_night and sp_name in ["Onça-pintada", "Onça-parda", "Jaguatirica"] and str(survival.hands.get(nearest_peer, "")) == "Resina de breu" and nearest_dist < 105.0:
 				ent.windup = 0.0
 				alert_now = true
 				target_vel = (pos - nearest_pos).normalized() * float(ent.speed) * 0.72
 			elif nearest_peer != -1 and nearest_dist < aggro_range and not _in_safe_zone(nearest_pos, survival, anchors):
 				alert_now = true
 				var chase_dir := (nearest_pos - pos).normalized()
-				var bite_reach := 40.0 if ent.species == "Onça-pintada" else 30.0
+				var bite_reach := 40.0 if sp_name in ["Onça-pintada", "Onça-parda"] else 30.0
 				if float(ent.get("windup", 0.0)) > 0.0:
 					ent.windup = maxf(0.0, float(ent.windup) - dt)
 					target_vel = -chase_dir * float(ent.speed) * 0.25
 					if float(ent.windup) <= 0.0:
 						if nearest_dist <= bite_reach * 1.45:
 							ent.cooldown = 3.2
-							var msg: String = survival.apply_hazard_hit(nearest_peer, str(ent.species))
-							events.append({"kind": "bite", "peer": nearest_peer, "species": ent.species, "pos": pos, "message": msg})
+							var msg: String = survival.apply_hazard_hit(nearest_peer, sp_name)
+							events.append({"kind": "bite", "peer": nearest_peer, "species": sp_name, "pos": pos, "message": msg})
 						else:
 							ent.cooldown = 1.2
-							events.append({"kind": "dodge", "peer": nearest_peer, "species": ent.species, "pos": pos})
+							events.append({"kind": "dodge", "peer": nearest_peer, "species": sp_name, "pos": pos})
 				else:
 					if pos.distance_to(home) < float(ent.radius) * 1.65:
 						target_vel = chase_dir * float(ent.speed)
 					else:
 						target_vel = (home - pos).normalized() * float(ent.speed) * 0.8
 					if nearest_dist <= bite_reach and float(ent.cooldown) <= 0.0:
-						ent.windup = 0.55 if ent.species == "Onça-pintada" else 0.48
-						events.append({"kind": "telegraph", "peer": nearest_peer, "species": ent.species, "pos": pos})
+						ent.windup = 0.55 if sp_name in ["Onça-pintada", "Onça-parda"] else 0.48
+						events.append({"kind": "telegraph", "peer": nearest_peer, "species": sp_name, "pos": pos})
 			else:
 				ent.windup = 0.0
 				var phase := now * 0.65 + float(id_str.hash() % 17)
@@ -297,15 +583,68 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 		else:
 			ent.vel = Vector2(ent.vel).move_toward(target_vel, 320.0 * dt)
 		var eff_vel: Vector2 = ent.vel
-		ent.pos = clamp_to_zone(pos + eff_vel * dt, home)
+		var next_pos: Vector2 = clamp_to_zone(pos + eff_vel * dt, home)
+		if bool(ent.hostile) and nearest_peer != -1 and next_pos.distance_to(nearest_pos) < 26.0:
+			var sep_dir := (next_pos - nearest_pos).normalized()
+			if sep_dir == Vector2.ZERO: sep_dir = Vector2.RIGHT
+			next_pos = clamp_to_zone(nearest_pos + sep_dir * 26.0, home)
+		ent.pos = next_pos
 		if eff_vel.length() > 5.0:
 			ent.anim_phase = float(ent.anim_phase) + eff_vel.length() * dt * (0.115 if ent.anim == "javali" else 0.155)
 		if not ent.alert and alert_now:
-			events.append({"kind": "alert", "species": ent.species, "pos": ent.pos})
+			events.append({"kind": "alert", "species": sp_name, "pos": ent.pos})
 		ent.alert = alert_now
 
-	tick_ambient(dt, now)
-	sync_visuals(now)
+	tick_ambient(dt, now, active_zones)
+
+	# Observação passiva da fauna ambiental pelo Livro + riscos ambientais (Poraquê e Mosquitos)
+	for pid: int in actors:
+		var observer = actors[pid]
+		var ppos: Vector2 = observer.position
+		if indoor_check.call("home", ppos): continue
+		if survival.state.book_found and observer.velocity.length() <= 5.0 and not observer.sleeping:
+			for af: Dictionary in ambient_fauna:
+				var asp := str(af.species)
+				if asp in survival.state.book or not (int(af.zone) in active_zones):
+					continue
+				if ppos.distance_to(Vector2(af.pos)) <= 185.0:
+					var key := "%d:%s" % [pid, asp]
+					var dur := float(_ambient_observers.get(key, 0.0)) + dt
+					if dur >= 1.5:
+						_ambient_observers.erase(key)
+						survival.discover(asp)
+						events.append({"kind": "sighting", "peer": pid, "species": asp, "pos": Vector2(af.pos)})
+					else:
+						_ambient_observers[key] = dur
+
+		# Choque de Poraquê na água rasa
+		if observer.get("swimming") == true:
+			for eel: Dictionary in electric_eels:
+				if ppos.distance_to(Vector2(eel.pos)) <= 26.0 and now >= float(_eel_cooldowns.get(pid, 0.0)):
+					_eel_cooldowns[pid] = now + 6.0
+					var emsg: String = survival.apply_hazard_hit(pid, "Poraquê")
+					events.append({"kind": "bite", "peer": pid, "species": "Poraquê", "pos": ppos, "message": emsg})
+					break
+
+		# Mosquitos transmitem Febre da Mata ao entardecer/Cheia longe de fumaça de fogueira
+		var near_cloud := false
+		for mc: Dictionary in mosquito_clouds:
+			var mnode: CPUParticles2D = mc.node
+			if is_instance_valid(mnode) and mnode.emitting and ppos.distance_to(Vector2(mc.pos)) <= 48.0:
+				near_cloud = true
+				break
+		if near_cloud and not survival.near_any_lit_fire(ppos, anchors, 185.0):
+			var exp_t := float(_mosquito_exposure.get(pid, 0.0)) + dt
+			if exp_t >= 2.0:
+				_mosquito_exposure[pid] = 0.0
+				var mmsg: String = survival.apply_illness(pid, "Mosquitos")
+				events.append({"kind": "illness", "peer": pid, "species": "Mosquitos", "pos": ppos, "message": mmsg})
+			else:
+				_mosquito_exposure[pid] = exp_t
+		else:
+			_mosquito_exposure[pid] = 0.0
+
+	sync_visuals(now, active_zones)
 	return events
 
 func boar_velocity(ent: Dictionary, observer: Vector2, distance: float, spook_range: float, dt: float) -> Vector2:
@@ -398,7 +737,9 @@ func shoot_arrow(shooter_id: int, origin: Vector2, aim_dir: Vector2, survival: R
 	struck.hp_cur = int(struck.hp_cur) - power
 	if int(struck.hp_cur) > 0:
 		struck.pos = clamp_to_zone(Vector2(struck.pos) + direction * 22.0, struck.home)
-		return {"fired": true, "hit": true, "end": impact, "message": "Você atingiu %s. O animal ainda está de pé." % str(struck.species).to_lower()}
+		var sp_l := str(struck.species).to_lower()
+		var art_w := "a " if (sp_l.ends_with("a") or sp_l.begins_with("onça") or sp_l == "sucuri" or sp_l == "harpia" or sp_l == "jararaca" or sp_l == "surucucu" or sp_l == "lacraia" or sp_l == "aranha-armadeira") else "o "
+		return {"fired": true, "hit": true, "end": impact, "message": "Você atingiu %s%s. O animal ainda está de pé." % [art_w, sp_l]}
 
 	struck.respawn_at = now + RESPAWN_TIME
 	struck.alert = false
@@ -482,32 +823,89 @@ func sync_drops(survival: RefCounted, display: Node2D) -> void:
 		holder.set_meta("item", drop.item)
 		holder.position = drop.pos
 
-func serialize_net() -> Array:
+func serialize_net(active_zones: Array = []) -> Array:
 	var out := []
-	for ent: Dictionary in entities:
-		out.append([ent.pos, ent.vel, float(ent.respawn_at), bool(ent.alert), float(ent.anim_phase)])
+	for i in range(entities.size()):
+		var ent: Dictionary = entities[i]
+		if not active_zones.is_empty() and not (_zone_of(ent.home) in active_zones):
+			continue
+		out.append([i, Vector2(roundi(ent.pos.x), roundi(ent.pos.y)), Vector2(roundi(ent.vel.x), roundi(ent.vel.y)), float(ent.respawn_at), bool(ent.alert), float(ent.anim_phase)])
 	return out
 
 func apply_net(snapshot: Array, now: float) -> void:
-	for i in range(mini(entities.size(), snapshot.size())):
+	for i in range(snapshot.size()):
 		var row: Array = snapshot[i]
-		var ent := entities[i]
-		var position: Vector2 = row[0]
-		var respawned := float(ent.respawn_at) > 0.0 and float(row[2]) <= now and float(ent.respawn_at) != float(row[2])
+		var idx := int(row[0]) if row.size() >= 6 else i
+		if idx < 0 or idx >= entities.size():
+			continue
+		var r_off := 1 if row.size() >= 6 else 0
+		var ent := entities[idx]
+		var position: Vector2 = row[r_off]
+		var vel_v: Vector2 = row[r_off + 1]
+		var resp_v: float = float(row[r_off + 2])
+		var alert_v: bool = bool(row[r_off + 3])
+		var respawned := float(ent.respawn_at) > 0.0 and resp_v <= now and float(ent.respawn_at) != resp_v
 		if ent.anim == "javali":
 			if not ent.has("net_pos") or Vector2(ent.pos).distance_to(position) > 150.0 or respawned:
 				ent.pos = position
-				ent.vel = row[1]
-				if row.size() > 4: ent.anim_phase = row[4]
+				ent.vel = vel_v
+				if row.size() > r_off + 4: ent.anim_phase = row[r_off + 4]
 			ent.net_pos = position
-			ent.net_vel = row[1]
+			ent.net_vel = vel_v
 			ent.net_prediction = 0.0
 		else:
 			ent.pos = position
-			ent.vel = row[1]
-			if row.size() > 4: ent.anim_phase = row[4]
-		ent.respawn_at = row[2]
-		ent.alert = row[3]
+			ent.vel = vel_v
+			if row.size() > r_off + 4: ent.anim_phase = row[r_off + 4]
+		ent.respawn_at = resp_v
+		ent.alert = alert_v
+
+func serialize_net_packed(active_zones: Array = []) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in range(entities.size()):
+		var ent: Dictionary = entities[i]
+		if not active_zones.is_empty() and not (_zone_of(ent.home) in active_zones):
+			continue
+		var phase_bits := roundi(fposmod(float(ent.anim_phase), 1000.0) * 100.0) << 1
+		var flags := (1 if bool(ent.alert) else 0) | phase_bits
+		out.append(i)
+		out.append(roundi(ent.pos.x))
+		out.append(roundi(ent.pos.y))
+		out.append(roundi(ent.vel.x))
+		out.append(roundi(ent.vel.y))
+		out.append(roundi(float(ent.respawn_at) * 10.0))
+		out.append(flags)
+	return out
+
+func apply_net_packed(packed: PackedInt32Array, now: float) -> void:
+	var count := packed.size() - 6
+	var k := 0
+	while k < count:
+		var idx := int(packed[k])
+		if idx >= 0 and idx < entities.size():
+			var ent: Dictionary = entities[idx]
+			var position := Vector2(float(packed[k + 1]), float(packed[k + 2]))
+			var vel_v := Vector2(float(packed[k + 3]), float(packed[k + 4]))
+			var resp_v := float(packed[k + 5]) * 0.1
+			var flags := int(packed[k + 6])
+			var alert_v := (flags & 1) != 0
+			var phase_v := float(flags >> 1) * 0.01
+			var respawned := float(ent.respawn_at) > 0.0 and resp_v <= now and float(ent.respawn_at) != resp_v
+			if ent.anim == "javali":
+				if not ent.has("net_pos") or Vector2(ent.pos).distance_to(position) > 150.0 or respawned:
+					ent.pos = position
+					ent.vel = vel_v
+					ent.anim_phase = phase_v
+				ent.net_pos = position
+				ent.net_vel = vel_v
+				ent.net_prediction = 0.0
+			else:
+				ent.pos = position
+				ent.vel = vel_v
+				ent.anim_phase = phase_v
+			ent.respawn_at = resp_v
+			ent.alert = alert_v
+		k += 7
 
 func advance_remote(dt: float) -> void:
 	for ent: Dictionary in entities:
@@ -523,10 +921,13 @@ func advance_remote(dt: float) -> void:
 		if vel.length() > 5.0:
 			ent.anim_phase = float(ent.anim_phase) + vel.length() * dt * 0.115
 
-func sync_visuals(now: float) -> void:
+func sync_visuals(now: float, active_zones: Array = []) -> void:
 	for ent: Dictionary in entities:
 		var holder: Node2D = nodes.get(ent.id)
 		if not holder: continue
+		if not active_zones.is_empty() and not (_zone_of(ent.home) in active_zones):
+			if holder.visible: holder.visible = false
+			continue
 		var alive := float(ent.respawn_at) <= now
 		holder.visible = alive
 		if not alive: continue
@@ -540,25 +941,29 @@ func sync_visuals(now: float) -> void:
 		if boar:
 			moving = vel.length() > (6.0 if ent.get("walking", false) else 13.0)
 			ent.walking = moving
-		var seq: Array = ANIM_FRAMES[ent.anim]
-		var frame_idx := int(ent.anim_phase) % seq.size() if moving else 0
-		var desired_key: String = "javali_3" if ent.anim == "javali" and not moving else seq[frame_idx]
-		if ent.get("frame_key", "") != desired_key and art_ref != null:
-			var height := float(ent.height)
-			if boar:
-				var reference: Texture2D = art_ref.textures["javali_0"]
-				var frame: Texture2D = art_ref.textures[desired_key]
-				height *= float(frame.get_height()) / float(reference.get_height())
-			art_ref.paint(spr, desired_key, height)
-			ent["frame_key"] = desired_key
-		spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 1.2 if moving and not boar else 0.0
-		var base_tint := Color("#9e724d") if str(ent.species) == "Paca" else Color.WHITE
+		if ANIM_FRAMES.has(ent.anim):
+			var seq: Array = ANIM_FRAMES[ent.anim]
+			var frame_idx := int(ent.anim_phase) % seq.size() if moving else 0
+			var desired_key: String = "javali_3" if ent.anim == "javali" and not moving else seq[frame_idx]
+			if ent.get("frame_key", "") != desired_key and art_ref != null:
+				var height := float(ent.height)
+				if boar:
+					var reference: Texture2D = art_ref.textures["javali_0"]
+					var frame: Texture2D = art_ref.textures[desired_key]
+					height *= float(frame.get_height()) / float(reference.get_height())
+				art_ref.paint(spr, desired_key, height)
+				ent["frame_key"] = desired_key
+			spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 1.2 if moving and not boar else 0.0
+		else:
+			var gait := sin(float(ent.anim_phase) * PI * 0.5)
+			spr.position.y = -absf(gait) * 1.4 if moving else 0.0
+			spr.rotation = (gait * 0.035) if moving else 0.0
 		if float(ent.get("hit_flash", 0.0)) > 0.0:
 			spr.modulate = Color(1.5, 1.4, 1.15)
 		elif float(ent.get("windup", 0.0)) > 0.0:
-			spr.modulate = Color(1.35, 0.72, 0.62)
+			spr.modulate = Color(1.22, 1.08, 0.88)
 		else:
-			spr.modulate = base_tint
+			spr.modulate = Color.WHITE
 		var badge: Label = alert_badges.get(ent.id)
 		if badge:
 			badge.visible = bool(ent.alert)

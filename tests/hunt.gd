@@ -31,10 +31,13 @@ func run() -> void:
 		var zone := layout.zone_for_point(home)
 		distribution[zone] += 1
 		check(not layout.in_water(home), "%s nasce em terra firme" % animal.id)
-	check(distribution == {"mata": 6, "varzea": 6, "costa": 3}, "Fauna terrestre distribuída nas três zonas")
+	check(distribution == {"mata": 14, "varzea": 11, "costa": 6}, "Fauna terrestre distribuída nas três zonas (%s)" % str(distribution))
+	for af: Dictionary in wildlife.ambient_fauna:
+		if af.mode in ["swim_arc", "underwater"] or str(af.species) == "Peixe-boi":
+			check(layout.in_water(af.home), "%s aquático nasce na água" % str(af.species))
 	layout.soil_layer.free()
 
-	var boar: Dictionary = wildlife.entities.back()
+	var boar: Dictionary = wildlife.entities.filter(func(animal: Dictionary) -> bool: return animal.species == "Javali").back()
 	var paca: Dictionary = wildlife.entities.filter(func(animal: Dictionary) -> bool: return animal.species == "Paca")[0]
 	var cutia: Dictionary = wildlife.entities.filter(func(animal: Dictionary) -> bool: return animal.species == "Cutia")[0]
 	var jaguar: Dictionary = wildlife.entities.filter(func(animal: Dictionary) -> bool: return animal.species == "Onça-pintada")[0]

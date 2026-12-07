@@ -140,8 +140,12 @@ func run() -> void:
 	await snap("nado")
 	survivor.swimming = false
 	survivor.pose(Vector2.ZERO, 0.05, "")
-	# 5B. Saída da trilha leste até a borda da Zona 1 (sem portal)
-	survivor.position = Vector2(2660, 495)
+	# 5B. Ponte sobre o igarapé e saída da trilha sul até a borda da Zona 1 (sem portal)
+	survivor.position = Vector2(1772, 528)
+	world.camera.reset_smoothing()
+	await create_timer(0.25).timeout
+	await snap("ponte_igarape")
+	survivor.position = Vector2(1460, 2060)
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
 	await snap("trilha_borda")
@@ -180,8 +184,8 @@ func run() -> void:
 		await snap("rastros_chuva" if minute == 870 else "rastros_noite")
 	world.farm.state.time = tracks_time
 
-	# 5D. Zona 3 — Foz dos Coqueirais & Margem costeira
-	survivor.position = Vector2(10690, 745)
+	# 5D. Zona 3 — Foz dos Coqueirais & Margem costeira + Trapiche da Foz
+	survivor.position = Vector2(11020, 755)
 	world.land.refresh(world.farm)
 	world.camera.reset_smoothing()
 	await create_timer(0.35).timeout

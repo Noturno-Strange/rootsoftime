@@ -1,8 +1,8 @@
 extends RefCounted
 var clips: Dictionary = {}
 
-const KEYS := ["wood","grain","water","meal","bird","coin","mill","step","unlock","care","voice","harvest","seed","sizzle","herb","heal","tool","blocked","fish","confirm","fail","discover","chop","animal","faint","festival","bell","fire","hiss","bow","hurt"]
-const FREQS := {"wood":165.0,"grain":430.0,"water":780.0,"meal":530.0,"bird":2100.0,"coin":1080.0,"mill":95.0,"step":72.0,"unlock":392.0,"care":440.0,"voice":235.0,"harvest":540.0,"seed":620.0,"sizzle":880.0,"herb":660.0,"heal":330.0,"tool":740.0,"blocked":140.0,"fish":490.0,"confirm":523.25,"fail":165.0,"discover":587.33,"chop":145.0,"animal":310.0,"faint":220.0,"festival":523.25,"bell":698.46,"fire":280.0,"hiss":1650.0,"bow":360.0,"hurt":190.0}
+const KEYS := ["wood","grain","water","meal","bird","frog","coin","mill","step","unlock","care","voice","harvest","seed","sizzle","herb","heal","tool","blocked","fish","confirm","fail","discover","chop","animal","faint","festival","bell","fire","hiss","bow","hurt"]
+const FREQS := {"wood":165.0,"grain":430.0,"water":780.0,"meal":530.0,"bird":2100.0,"frog":520.0,"coin":1080.0,"mill":95.0,"step":72.0,"unlock":392.0,"care":440.0,"voice":235.0,"harvest":540.0,"seed":620.0,"sizzle":880.0,"herb":660.0,"heal":330.0,"tool":740.0,"blocked":140.0,"fish":490.0,"confirm":523.25,"fail":165.0,"discover":587.33,"chop":145.0,"animal":310.0,"faint":220.0,"festival":523.25,"bell":698.46,"fire":280.0,"hiss":1650.0,"bow":360.0,"hurt":190.0}
 
 func _init() -> void:
 	for key: String in KEYS:
@@ -40,6 +40,9 @@ func _init() -> void:
 				tone = sin(TAU * (620.0 + 180.0 * sin(t * 45.0)) * t) * exp(-fmod(t, 0.07) * 18.0) * 0.6
 			elif key == "fish":
 				tone = sin(TAU * (380.0 + 260.0 * sin(t * 16.0)) * t) * exp(-t * 6.0) + 0.35 * sin(TAU * 920.0 * t) * exp(-t * 12.0)
+			elif key == "frog":
+				var chirp := fmod(t, 0.16)
+				tone = sin(TAU * (520.0 + 210.0 * chirp / 0.16) * t) * sin(PI * clampf(chirp / 0.16, 0.0, 1.0)) * 0.72
 			elif key == "animal":
 				tone = sin(TAU * (f + 90.0 * sin(t * 14.0)) * t) * (0.7 + 0.3 * sin(t * 30.0))
 			elif key == "fail":
@@ -70,7 +73,7 @@ func play(world: Node2D, pos: Vector2, key: String, volume: float) -> void:
 	if not clips.has(key): key = "wood"
 	var sound := AudioStreamPlayer2D.new()
 	sound.position = pos
-	sound.bus = "Ambiente" if key == "bird" else "Efeitos"
+	sound.bus = "Ambiente" if key in ["bird", "frog"] else "Efeitos"
 	sound.stream = clips[key]
 	sound.volume_db = volume
 	sound.pitch_scale = randf_range(0.94, 1.06)

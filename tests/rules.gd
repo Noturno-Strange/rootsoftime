@@ -369,7 +369,7 @@ func run() -> void:
 	observation.state.book_found = true
 	var observer = world.actors[1]
 	var observer_start: Vector2 = observer.position
-	var boar: Dictionary = world.wildlife.entities.back()
+	var boar: Dictionary = world.wildlife.entities.filter(func(e: Dictionary) -> bool: return e.species == "Javali").back()
 	observer.position = Vector2(boar.home) + Vector2(158, 0)
 	var isolated := {1: observer}
 	var indoor := Callable(world.land, "inside_building")
@@ -829,21 +829,21 @@ func run() -> void:
 	# 21. Iteração Evolutiva #3: Encomenda Diária da Aldeia, Respeito e Diálogos Contextuais
 	var vo := Survival.new()
 	var ord0 := vo.daily_order()
-	check(str(ord0.npc) == "elder" and str(ord0.item) == "Banana assada" and not bool(ord0.done), "Dia 1 inicia com Encomenda Diária da Anciã Yara (Banana assada)")
+	check(str(ord0.npc) == "elder" and str(ord0.item) == "Banana assada" and not bool(ord0.done), "Dia 1 inicia com Encomenda Diária da Anciã Jaci (Banana assada)")
 	vo.hands[1] = "Banana assada"
 	var ord0_msg := vo.act(1, "elder")
-	check("Anciã Yara" in ord0_msg and bool(vo.daily_order().done) and int(vo.state.village_trust) == 2 and vo.inventory_total(1, "Resina de breu") >= 2, "Entregar Encomenda do Dia recompensa mochila, sobe Respeito e marca dia concluído")
+	check("Anciã Jaci" in ord0_msg and bool(vo.daily_order().done) and int(vo.state.village_trust) == 2 and vo.inventory_total(1, "Resina de breu") >= 2, "Entregar Encomenda do Dia recompensa mochila, sobe Respeito e marca dia concluído")
 	vo.hands[1] = "Banana assada"
 	var rep_msg := vo.act(1, "elder")
 	check(not ("Gratidão" in rep_msg) and int(vo.state.village_trust) == 2, "Encomenda Diária não pode ser repetida no mesmo dia")
 	vo.state.time = Weather.SECONDS_PER_DAY + 20.0
 	var ord1 := vo.daily_order()
-	check(str(ord1.npc) == "craftsman" and str(ord1.item) == "Argila" and not bool(ord1.done), "Dia seguinte alterna Encomenda para Artesão Iuri (Argila)")
+	check(str(ord1.npc) == "craftsman" and str(ord1.item) == "Argila" and not bool(ord1.done), "Dia seguinte alterna Encomenda para Artesão Rudá (Argila)")
 	vo.state.village_trust = 9
 	check(vo.village_trust_level() == 3, "Respeito da Aldeia alcança Nv. 3 com 9 pontos")
 	vo.hands[1] = "Beiju de folha"
 	var tr_msg := vo.act(1, "craftsman")
-	check("2× material de abrigo" in tr_msg and vo.inventory_total(1, "Material de abrigo") >= 2, "Respeito Nv. 3 concede +1 bônus nas trocas com Artesão Iuri")
+	check("2× material de abrigo" in tr_msg and vo.inventory_total(1, "Material de abrigo") >= 2, "Respeito Nv. 3 concede +1 bônus nas trocas com Artesão Rudá")
 	check(Save.write(vo, 2), "Save v16 grava vínculo e encomenda da aldeia")
 	var rec_vo := Save.recover(Survival.new().state, 2)
 	check(int(rec_vo.get("village_trust", 0)) >= 9 and int(rec_vo.get("daily_order_done_day", -1)) == 0, "Save.recover preserva village_trust e daily_order_done_day")
@@ -1000,7 +1000,7 @@ func run() -> void:
 	for sk: String in all_spot_keys:
 		if not world.land.anchors.has(sk):
 			missing_map_spots.append(sk)
-	check(missing_map_spots.is_empty(), "Todos os 60 pontos de coleta do jogo existem no cenário (%s)" % str(missing_map_spots))
+	check(missing_map_spots.is_empty(), "Todos os %d pontos de coleta do jogo existem no cenário (%s)" % [all_spot_keys.size(), str(missing_map_spots)])
 
 	var missing_tex := []
 	for qdef: Dictionary in Survival.QUESTS:
@@ -1174,7 +1174,7 @@ func run() -> void:
 		for recipe: Dictionary in full.culinary[group]:
 			check(run_recipe_real.call(recipe), "Jornada completa: preparar " + str(recipe.out))
 
-	# Todas as 4 trocas com o Artesão Iuri
+	# Todas as 4 trocas com o Artesão Rudá
 	var trades_ok := 0
 	for trade_in: String in Survival.VILLAGE_TRADES["craftsman"]:
 		if full.inventory_total(1, trade_in) < 1:
@@ -1194,7 +1194,7 @@ func run() -> void:
 		if "Troquei" in tr_res:
 			trades_ok += 1
 	full.select_usable_slot(1, -1)
-	check(trades_ok == Survival.VILLAGE_TRADES["craftsman"].size(), "Jornada completa: todas as %d trocas indígenas realizadas com Iuri (ok=%d)" % [Survival.VILLAGE_TRADES["craftsman"].size(), trades_ok])
+	check(trades_ok == Survival.VILLAGE_TRADES["craftsman"].size(), "Jornada completa: todas as %d trocas indígenas realizadas com Rudá (ok=%d)" % [Survival.VILLAGE_TRADES["craftsman"].size(), trades_ok])
 
 	# Concluir TODAS as 8 Encomendas Diárias avançando 8 dias consecutivos para frente
 	var orders_ok := 0
@@ -1265,6 +1265,40 @@ func run() -> void:
 			incomplete_a.append(str(a_chk.id))
 	check(incomplete_q.is_empty(), "Jornada completa: TODAS as 12 missões concluídas (pendentes=%s)" % str(incomplete_q))
 	check(incomplete_a.is_empty(), "Jornada completa: TODAS as 16 conquistas desbloqueadas (pendentes=%s)" % str(incomplete_a))
+
+	# 27. Biodiversidade completa (49 espécies em 9 categorias), ponte, trapiche da foz e Febre da Mata
+	for fish_sp: String in ["Pacu", "Jaraqui", "Poraquê"]:
+		check(Survival.FISH_SPECIES.has(fish_sp) and Survival.item_icons.has(fish_sp) and s.recipes["campfire"].has(fish_sp), "Peixe amazônico completo: " + fish_sp)
+	var ill_test := Survival.new()
+	var ill_msg := ill_test.apply_illness(1, "Mosquitos")
+	check("Febre da Mata" in ill_msg and ill_test.is_ill(1) and ill_test.unwell(1), "Mosquitos aplicam Febre da Mata")
+	var hp_pre_ill := float(ill_test.ensure_peer(1).hp)
+	ill_test.tick(4.0, [], false)
+	check(float(ill_test.ensure_peer(1).hp) < hp_pre_ill, "Febre da Mata drena saúde ao longo do tempo")
+	ill_test.hands[1] = "Infusão calmante"
+	ill_test.consume_hand(1)
+	check(not ill_test.is_ill(1), "Infusão calmante cura Febre da Mata")
+	ill_test.apply_illness(1, "Mosquitos")
+	ill_test.hands[1] = "Copaíba"
+	ill_test.act(1, "healer")
+	check(not ill_test.is_ill(1), "Pajé Raoni também cura Febre da Mata")
+	check(not world.land.in_water(Vector2(1772, 525)), "Ponte rústica sobre o igarapé mantém travessia seca")
+	check(world.land.in_water(Vector2(1772, 320)), "Igarapé contínuo ao norte contém água")
+	check(not world.land.in_water(Vector2(11355, 698)) and world.land.fishing_cast(Vector2(11355, 698), false) != Vector2.ZERO, "Trapiche da foz permite pescar sobre a água costeira")
+	check(Layout.ZONE_EXITS["mata_to_varzea"].pos.y > 2000.0 and Layout.ZONE_EXITS["varzea_to_mata"].pos.y < 100.0, "Conexão geográfica sul (Zona 1) ↔ norte (Zona 2)")
+	var all_49_species := [
+		"Onça-pintada", "Onça-parda", "Jaguatirica", "Jacaré-açu", "Sucuri",
+		"Paca", "Cutia", "Tatu", "Capivara", "Caititu", "Queixada", "Anta", "Veado",
+		"Macaco-prego", "Macaco-aranha", "Bugio", "Preguiça",
+		"Arara", "Tucano", "Papagaio", "Harpia", "Mutum", "Jacamim",
+		"Boto-cor-de-rosa", "Ariranha", "Peixe-boi", "Tracajá",
+		"Pirarucu", "Tambaqui", "Tucunaré", "Piranha", "Pacu", "Jaraqui", "Poraquê",
+		"Jararaca", "Surucucu", "Cobra-coral", "Escorpião", "Lacraia", "Aranha-armadeira",
+		"Abelhas", "Mosquitos", "Formigas", "Borboletas", "Besouros", "Cupins",
+		"Sapos", "Rãs", "Pererecas"
+	]
+	for req_sp: String in all_49_species:
+		check(Survival.COMPENDIUM.has(req_sp), "Compêndio registra espécie amazônica: " + req_sp)
 
 	print("%d verificações amazônicas, %d falhas." % [checks, failures])
 	world.queue_free()

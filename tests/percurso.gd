@@ -6,7 +6,7 @@ const OUT := "res://reports/validacao/"
 const NAMES := ["clareira", "interior", "mata_igarape", "aldeia", "varzea", "foz"]
 const POINTS := [
 	Vector2(468, 534), Vector2(4668, 714), Vector2(2104, 1285),
-	Vector2(2250, 588), Vector2(7920, 715), Vector2(10690, 745)
+	Vector2(2335, 558), Vector2(7920, 715), Vector2(11005, 748)
 ]
 const KEYS := [KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP]
 const SEGMENT := 10.0

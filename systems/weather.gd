@@ -1,7 +1,7 @@
 extends CPUParticles2D
 
 func _ready() -> void:
-	amount = 140
+	amount = 240
 	lifetime = 0.85
 	preprocess = 0.85
 	emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -13,9 +13,9 @@ func _ready() -> void:
 	gravity = Vector2(-16, 110)
 	scale_amount_min = 0.85
 	scale_amount_max = 1.15
-	var img := Image.create_empty(3, 15, false, Image.FORMAT_RGBA8)
-	for y in range(14):
-		img.set_pixel(2 - int(y / 6.0), y, Color(0.76, 0.88, 0.94, 0.48))
+	var img := Image.create_empty(3, 18, false, Image.FORMAT_RGBA8)
+	for y in range(17):
+		img.set_pixel(2 - clampi(int(y / 6.0), 0, 2), y, Color(0.82, 0.92, 0.98, 0.64))
 	texture = ImageTexture.create_from_image(img)
 	emitting = false
 	local_coords = false

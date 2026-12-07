@@ -29,21 +29,20 @@ A partir dessa descoberta:
 
 O mapa representa um recorte rico e coeso da Amazônia brasileira, interligado por trilhas naturais, pontes de tronco e margens de igarapé:
 
-1. **Clareira da Casa Abandonada (Abrigo Central):**
-   - Antiga casa de madeira/taipa parcialmente arruinada no início da jornada.
-   - Espaço para fogueira de chão, tronco de criação, forno de barro de argila e pequenos canteiros agroflorestais (roçado de cará, pimenta e ervas).
-   - Mesa do **Livro da Floresta** no interior protegido da chuva.
-2. **Mata de Terra Firme (Exploração e Coleta):**
-   - Floresta densa com castanheiras, açaizeiros, cupuaçuzeiros, pupunheiras, guaranazeiros, buritizeiros e ervas de sub-bosque.
-   - Presença de fauna silvestre (cutias, pacas, queixadas, aves) e perigos naturais (jararacas, surucucus, lacraias gigantes, espinheiros).
-3. **Igarapé e Várzea (Água, Pesca e Barro):**
-   - Curso d'água amazônico com píer rústico/margem de pesca (pirarucu jovem, tambaqui, tucunaré, piranha), água potável para beber e abastecer a cuia/cabaça d'água no riacho e no lago, argila para o forno de barro e fibras ribeirinhas (cipó-titica, palha).
-4. **Aldeia Indígena:**
-   - Malocas tradicionais integradas à floresta, terreiro comunitário e horta medicinal.
-   - **Pajé:** recebe ervas medicinais, prepara antídotos e emplastros, cura envenenamentos graves e ensina conhecimentos ancestrais de plantas e receitas.
-   - **Moradores / Artesãos Indígenas:** trocam materiais artesanais (arcos, zarabatanas/lanças de caça, cestos trançados, cerâmica) por alimentos preparados, frutos e recursos coletados com respeito.
-5. **Mata Profunda / Igapó Escuro (Zonas de Alto Risco):**
-   - Áreas mais afastadas com ervas raras, resinas, frutos valiosos e predadores/peçonhentos mais perigosos (onça-pintada territorial, serpentes peçonhentas, enxames), exigindo fogueiras de acampamento, furtividade ou habilidade de caça evoluída.
+1. **Zona 1 — Clareira e Igarapé:**
+   - Floresta densa ao norte com árvores de grande porte, clareira central com a casa abandonada (restauração progressiva do abrigo em 5 estágios) e área ampla ao redor para fogueiras, fornos, bancadas e equipamentos culinários.
+   - Mesa do **Livro da Floresta** no interior protegido da chuva, guardando receitas e o compêndio das **50 espécies da fauna amazônica** distribuídas entre 9 grupos ecológicos (predadores, caça, arborícolas, aves, aquáticos, peixes, peçonhentos, insetos e anfíbios).
+   - **Igarapé contínuo** na região leste (de norte a sul), com trapiche de pesca, canoa, margens de barro/argila/pedras e **ponte rústica de madeira** conectando a clareira à **Aldeia Indígena** na margem oposta.
+   - **Aldeia Indígena:** malocas tradicionais, terreiro comunitário, fogueira central e espaço medicinal do **Pajé** (cura de envenenamento, ferimentos e **Febre da Mata** com ervas medicinais).
+   - Trilha principal ao sul conectando diretamente à segunda zona.
+2. **Zona 2 — Várzea e Engenho:**
+   - Região plana e aberta atravessada pela trilha central entre a primeira e a terceira zona, com cultivos e coleta de mandioca, milho, arroz, cana-de-açúcar e hortaliças nos dois lados da trilha.
+   - Pastagem natural no sudoeste com animais circulando livremente próxima ao barreiro, área ampla no sudeste para equipamentos de beneficiamento (engenho, casa de farinha, forno) e margens alagáveis do igarapé reagindo ao ciclo dinâmico de cheia e vazante.
+3. **Zona 3 — Foz e Coqueirais:**
+   - Transição costeira com coqueirais e dendezeiros a oeste, coleta de coco, dendê, amendoim e especiarias, terrenos arenosos e alargamento do rio até a foz ao sudeste.
+   - Trapiche rústico na foz (`foz_pier`) para pesca de peixes (incluindo pacu, jaraqui e poraquê) e camarões, área de cercados para peixes e salina de extração e secagem de sal ao sul.
+4. **Sobrevivência Dinâmica e Clima:**
+   - Fome, sede, calor, energia, saúde, envenenamento, ferimento e **Febre da Mata** (transmitida por enxames de mosquitos ou exposição prolongada em áreas úmidas, curada com remédios caseiros ou atendimento do Pajé).
 
 ---
 

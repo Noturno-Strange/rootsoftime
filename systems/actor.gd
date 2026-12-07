@@ -16,6 +16,7 @@ var appearance := 0
 var life_stage := 0
 var poisoned := false
 var wounded := false
+var ill := false
 var activity := ""
 var action_time := 0.0
 var action_duration := 0.65
@@ -104,11 +105,11 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		idle_time += delta
 
 	if shadow_sprite and shadow_sprite.texture:
-		var sx := 44.0 * ratio
-		var sy := 11.5 * ratio
+		var sx := 52.0 * ratio
+		var sy := 15.5 * ratio
 		shadow_sprite.scale = Vector2(sx, sy) / shadow_sprite.texture.get_size()
-		shadow_sprite.position = Vector2(18.0 * ratio, 3.0) if sunlit else Vector2(14.0 * ratio, 1.0)
-		shadow_sprite.modulate = Color(0.18, 0.14, 0.09, 0.88 if sunlit else 0.82)
+		shadow_sprite.position = Vector2(18.0 * ratio, 3.0) if sunlit else Vector2(14.0 * ratio, 2.0)
+		shadow_sprite.modulate = Color(0.06, 0.05, 0.04, 1.0)
 
 	var frame_idx := int(step) % 4 if moving else 1
 	if swimming and moving:
@@ -174,6 +175,8 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		base_mod = base_mod.lerp(Color(1.22, 1.15, 0.96), 0.82)
 	if poisoned:
 		base_mod = base_mod.lerp(Color("#8be36b"), 0.38)
+	elif ill:
+		base_mod = base_mod.lerp(Color("#86c8ff"), 0.32)
 	elif wounded:
 		base_mod = base_mod.lerp(Color("#ff9b87"), 0.30)
 	figure.modulate = base_mod

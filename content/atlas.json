@@ -203,11 +203,11 @@
     304
   ],
   "hen": [
-    "craft",
-    2,
-    344,
-    195,
-    237
+    "amazon_fixes",
+    728,
+    492,
+    274,
+    340
   ],
   "eggs": [
     "craft",
@@ -217,11 +217,11 @@
     202
   ],
   "cow": [
-    "craft",
-    658,
-    344,
-    315,
-    257
+    "amazon_fixes",
+    16,
+    492,
+    340,
+    282
   ],
   "milk": [
     "craft",
@@ -665,18 +665,18 @@
     298
   ],
   "gardener": [
-    "aldeia",
-    4,
-    412,
-    165,
-    400
+    "amazon_fixes",
+    1253,
+    16,
+    267,
+    460
   ],
   "weaver": [
-    "aldeia",
-    412,
-    412,
-    195,
-    400
+    "amazon_fixes",
+    1038,
+    16,
+    199,
+    460
   ],
   "cook": [
     "aldeia",
@@ -2611,11 +2611,11 @@
     151
   ],
   "coconut_palm": [
-    "brazilian_culinary",
-    1081,
-    279,
-    154,
-    225
+    "amazon_fixes",
+    16,
+    16,
+    310,
+    374
   ],
   "pumpkin_patch": [
     "brazilian_culinary",
@@ -2786,11 +2786,11 @@
     360
   ],
   "sea_salt_rock": [
-    "costa_props",
-    420,
-    52,
-    360,
-    296
+    "amazon_fixes",
+    343,
+    16,
+    340,
+    221
   ],
   "shrimp_trap": [
     "costa_props",
@@ -4340,11 +4340,11 @@
     239
   ],
   "especiarias_colhidas": [
-    "atlas_cultivos_amazonia",
-    312,
-    316,
-    288,
-    279
+    "amazon_fixes",
+    699,
+    16,
+    323,
+    340
   ],
   "feijao_verde_roca": [
     "atlas_cultivos_amazonia",
@@ -4429,5 +4429,313 @@
     280,
     395,
     220
+  ],
+  "onca_parda": [
+    "fauna_predators",
+    8,
+    8,
+    260,
+    170
+  ],
+  "jaguatirica": [
+    "fauna_predators",
+    276,
+    8,
+    260,
+    144
+  ],
+  "jacare_acu": [
+    "fauna_predators",
+    8,
+    186,
+    260,
+    193
+  ],
+  "sucuri": [
+    "fauna_predators",
+    276,
+    186,
+    260,
+    170
+  ],
+  "paca": [
+    "fauna_game_1",
+    8,
+    8,
+    260,
+    188
+  ],
+  "tatu": [
+    "fauna_game_1",
+    276,
+    8,
+    260,
+    175
+  ],
+  "capivara": [
+    "fauna_game_1",
+    8,
+    204,
+    260,
+    194
+  ],
+  "caititu": [
+    "fauna_game_1",
+    276,
+    204,
+    260,
+    210
+  ],
+  "queixada": [
+    "fauna_game_2",
+    8,
+    8,
+    260,
+    192
+  ],
+  "anta": [
+    "fauna_game_2",
+    276,
+    8,
+    260,
+    190
+  ],
+  "veado": [
+    "fauna_game_2",
+    8,
+    208,
+    236,
+    260
+  ],
+  "jacamim": [
+    "fauna_game_2",
+    252,
+    208,
+    226,
+    260
+  ],
+  "macaco_prego": [
+    "fauna_arboreal",
+    8,
+    8,
+    260,
+    224
+  ],
+  "macaco_aranha": [
+    "fauna_arboreal",
+    276,
+    8,
+    255,
+    260
+  ],
+  "bugio": [
+    "fauna_arboreal",
+    8,
+    276,
+    260,
+    239
+  ],
+  "preguica": [
+    "fauna_arboreal",
+    276,
+    276,
+    260,
+    233
+  ],
+  "arara": [
+    "fauna_birds",
+    8,
+    8,
+    255,
+    260
+  ],
+  "tucano": [
+    "fauna_birds",
+    271,
+    8,
+    223,
+    260
+  ],
+  "papagaio": [
+    "fauna_birds",
+    8,
+    276,
+    161,
+    260
+  ],
+  "harpia": [
+    "fauna_birds",
+    177,
+    276,
+    260,
+    211
+  ],
+  "boto_rosa": [
+    "fauna_aquatic",
+    8,
+    8,
+    260,
+    199
+  ],
+  "ariranha": [
+    "fauna_aquatic",
+    276,
+    8,
+    260,
+    181
+  ],
+  "peixe_boi": [
+    "fauna_aquatic",
+    8,
+    215,
+    260,
+    178
+  ],
+  "tracaja": [
+    "fauna_aquatic",
+    276,
+    215,
+    260,
+    182
+  ],
+  "surucucu": [
+    "fauna_venomous",
+    8,
+    8,
+    260,
+    200
+  ],
+  "cobra_coral": [
+    "fauna_venomous",
+    276,
+    8,
+    260,
+    207
+  ],
+  "escorpiao": [
+    "fauna_venomous",
+    8,
+    223,
+    260,
+    248
+  ],
+  "aranha_armadeira": [
+    "fauna_venomous",
+    276,
+    223,
+    260,
+    243
+  ],
+  "sapo": [
+    "fauna_small",
+    8,
+    8,
+    260,
+    215
+  ],
+  "ra": [
+    "fauna_small",
+    276,
+    8,
+    260,
+    212
+  ],
+  "perereca": [
+    "fauna_small",
+    544,
+    8,
+    260,
+    212
+  ],
+  "borboleta_azul": [
+    "fauna_small",
+    8,
+    231,
+    260,
+    235
+  ],
+  "besouro": [
+    "fauna_small",
+    276,
+    231,
+    260,
+    174
+  ],
+  "cupinzeiro": [
+    "fauna_small",
+    544,
+    231,
+    260,
+    200
+  ],
+  "item_pacu": [
+    "fauna_fish_extra",
+    8,
+    8,
+    260,
+    178
+  ],
+  "item_jaraqui": [
+    "fauna_fish_extra",
+    276,
+    8,
+    260,
+    136
+  ],
+  "item_poraque": [
+    "fauna_fish_extra",
+    8,
+    194,
+    260,
+    172
+  ],
+  "colmeia": [
+    "fauna_fish_extra",
+    276,
+    194,
+    240,
+    260
+  ],
+  "wooden_bridge": [
+    "scenery_structures",
+    8,
+    8,
+    360,
+    274
+  ],
+  "foz_pier": [
+    "scenery_structures",
+    376,
+    8,
+    360,
+    259
+  ],
+  "salt_drying_beds": [
+    "scenery_structures",
+    8,
+    290,
+    360,
+    240
+  ],
+  "paje_herb_space": [
+    "scenery_structures",
+    376,
+    290,
+    337,
+    360
+  ],
+  "bull_pasture": [
+    "amazon_fixes",
+    372,
+    492,
+    340,
+    278
+  ],
+  "pasture_fence": [
+    "amazon_fixes",
+    1018,
+    492,
+    340,
+    306
   ]
 }

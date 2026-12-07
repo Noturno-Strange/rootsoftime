@@ -86,6 +86,7 @@ var sunbeams_rect: ColorRect
 var sunbeams_mat: ShaderMaterial
 var _last_beam_step := -1
 var _last_beam_twilight := -1
+var _last_flood_season := -1
 
 func _ready() -> void:
 	test_mode = "--test" in OS.get_cmdline_user_args()
@@ -126,13 +127,23 @@ func _ready() -> void:
 	placement_rig.add_child(placement_ghost)
 
 	placement_hint_lbl = Label.new()
-	placement_hint_lbl.text = "↻ [R / Scroll / Arrastar]"
-	placement_hint_lbl.custom_minimum_size.x = 210
+	placement_hint_lbl.text = "↻ [R / Roda do mouse / Arrastar]"
+	placement_hint_lbl.custom_minimum_size.x = 240
 	placement_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	placement_hint_lbl.add_theme_font_size_override("font_size", 12)
 	placement_hint_lbl.add_theme_color_override("font_color", Color("#fff3c4"))
 	placement_hint_lbl.add_theme_color_override("font_outline_color", Color("#1a120a"))
-	placement_hint_lbl.add_theme_constant_override("outline_size", 3)
+	placement_hint_lbl.add_theme_constant_override("outline_size", 2)
+	var ph_sb := StyleBoxFlat.new()
+	ph_sb.bg_color = Color(0.11, 0.08, 0.05, 0.90)
+	ph_sb.border_color = Color("#8e6c3f")
+	ph_sb.set_border_width_all(1)
+	ph_sb.set_corner_radius_all(5)
+	ph_sb.content_margin_left = 8
+	ph_sb.content_margin_right = 8
+	ph_sb.content_margin_top = 3
+	ph_sb.content_margin_bottom = 3
+	placement_hint_lbl.add_theme_stylebox_override("normal", ph_sb)
 	placement_rig.add_child(placement_hint_lbl)
 
 	add_child(camera)
@@ -150,10 +161,20 @@ func _ready() -> void:
 
 	hud.base.add_child(goal_pin)
 	goal_pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	goal_pin.add_theme_font_size_override("font_size", 21)
+	goal_pin.add_theme_font_size_override("font_size", 18)
 	goal_pin.add_theme_color_override("font_color", Color("#ffe588"))
 	goal_pin.add_theme_color_override("font_outline_color", Color("#16100a"))
-	goal_pin.add_theme_constant_override("outline_size", 5)
+	goal_pin.add_theme_constant_override("outline_size", 4)
+	var pin_sb := StyleBoxFlat.new()
+	pin_sb.bg_color = Color(0.09, 0.07, 0.05, 0.80)
+	pin_sb.border_color = Color(0.83, 0.67, 0.38, 0.85)
+	pin_sb.set_border_width_all(1)
+	pin_sb.set_corner_radius_all(6)
+	pin_sb.content_margin_left = 7
+	pin_sb.content_margin_right = 7
+	pin_sb.content_margin_top = 2
+	pin_sb.content_margin_bottom = 2
+	goal_pin.add_theme_stylebox_override("normal", pin_sb)
 
 	land.soil_layer.add_child(highlight)
 	highlight.width = 2.5
@@ -201,7 +222,7 @@ func _ready() -> void:
 
 	hud.manual_save_requested.connect(func() -> void:
 		if connected:
-			hud.status("No cooperativo P2P, o par anfitrião grava o estado da floresta.")
+			hud.status("No modo cooperativo, o anfitrião grava o estado da floresta.")
 			return
 		if test_mode or Save.write(farm):
 			hud.status("Livro da Floresta · progresso salvo!")
@@ -427,7 +448,7 @@ func _ready() -> void:
 	spawn(1)
 	camera.position = Layout.SPAWN
 	camera.reset_smoothing()
-	hud.net_status("Individual · P2P para até %d sobreviventes" % MAX_PLAYERS, false)
+	hud.net_status("Individual · sala cooperativa para até %d sobreviventes" % MAX_PLAYERS, false)
 	if not bool(farm.state.get("book_found", false)):
 		hud.status("Você está sozinho na floresta. Explore a casa abandonada ao norte para achar o Livro.")
 	else:
@@ -524,32 +545,32 @@ func host_game() -> void:
 	room_secret = "RootsOfTime:3:" + hud.pin.text
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_server(PORT, MAX_PLAYERS - 1) != OK:
-		hud.net_status("Não foi possível abrir a porta P2P UDP %d." % PORT, false)
+		hud.net_status("Não foi possível abrir a porta UDP %d da sala." % PORT, false)
 		return
 	multiplayer.multiplayer_peer = peer
 	online = true
-	hud.net_status("Sessão P2P ativa · UDP %d" % PORT, true)
+	hud.net_status("Sala cooperativa ativa · UDP %d" % PORT, true)
 
 func join_game(address: String) -> void:
 	if online or joining or address.is_empty(): return
 	room_secret = "RootsOfTime:3:" + hud.pin.text
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client(address, PORT) != OK:
-		hud.net_status("Endereço P2P inválido.", false)
+		hud.net_status("Endereço da sala inválido.", false)
 		return
 	if not test_mode and not Save.write(farm):
 		hud.net_status("Falha ao guardar sua floresta local.", false)
 		return
 	multiplayer.multiplayer_peer = peer
 	joining = true
-	hud.net_status("Conectando via P2P…", true)
+	hud.net_status("Conectando à sala cooperativa…", true)
 
 func joined() -> void:
 	joining = false
 	connected = true
 	online = true
 	choose_survivor.rpc_id(1, hud.avatar)
-	hud.net_status("Conectado à floresta compartilhada (P2P)", true)
+	hud.net_status("Conectado à floresta compartilhada", true)
 
 func leave_game() -> void:
 	var restore := connected or joining
@@ -577,7 +598,7 @@ func leave_game() -> void:
 
 func failed() -> void:
 	leave_game()
-	hud.net_status("Conexão P2P encerrada.", false)
+	hud.net_status("Conexão cooperativa encerrada.", false)
 
 func peer_in(id: int) -> void:
 	if multiplayer.is_server():
@@ -651,9 +672,15 @@ func start_new_game() -> void:
 	camera.position = Layout.SPAWN
 	camera.reset_smoothing()
 	hud.equip_tool(0)
+	placement_active = false
+	_announced_event_day = -1
+	rain_warned_day = -1
 	hud.page.hide()
 	hud.storage_page.hide()
 	hud.close_inventory()
+	if hud.station_page: hud.close_station_panel()
+	if hud.workshop_page: hud.close_workshop()
+	if hud.avatar_picker: hud.avatar_picker.hide()
 	hud.dialogue.hide()
 	land.refresh(farm)
 	_update_env()
@@ -759,6 +786,7 @@ func _input(event: InputEvent) -> void:
 			elif hud.avatar_picker and hud.avatar_picker.visible: hud.close_avatar_picker()
 			elif hud.inventory_page.visible: hud.close_inventory()
 			elif hud.storage_page.visible: hud.close_storage()
+			elif not hud.page.visible and not bool(farm.state.book_found): hud.enter_village(5)
 			else: hud.toggle()
 			get_viewport().set_input_as_handled()
 		elif not modal_open and event.keycode in [interact_key, KEY_F, KEY_SPACE]:
@@ -1037,8 +1065,8 @@ func show_arrow_shot(id: int, from_pt: Vector2, to_pt: Vector2, hit: bool, msg: 
 
 func _placement_status_text() -> String:
 	var orient := "Esquerda" if placement_flip else "Direita"
-	var label_name := "Fogueira" if placement_kind == "campfire" else str(farm.station_def(placement_kind).name)
-	return "Posicione %s em ponto seco · [R / Q / Scroll / Arrastar] Girar (%s) · [Clique / E] Construir · [Esc / Botão Direito] Cancelar" % [label_name, orient]
+	var label_name := "a Fogueira" if placement_kind == "campfire" else str(farm.station_def(placement_kind).name)
+	return "Posicione %s em solo seco · [R / Q / Roda do mouse / Arrastar] Girar · Direção: %s · [Clique / E] Construir · [Esc / Botão Direito] Cancelar" % [label_name, orient]
 
 func enter_placement_mode(kind: String) -> void:
 	var me := multiplayer.get_unique_id()
@@ -1258,6 +1286,7 @@ func _cross_cabin_door(peer: int, dest: Vector2) -> void:
 func _spawn_foot_dust(pos: Vector2) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var puff := CPUParticles2D.new()
+	puff.texture = art.soft_dot_texture()
 	puff.position = pos + Vector2(0, 2)
 	puff.one_shot = true
 	puff.amount = 4
@@ -1334,9 +1363,9 @@ func fish_from_shore(id: int, tool: int) -> bool:
 
 func fishing_has_priority(id: int, method: String) -> bool:
 	if method.is_empty(): return false
-	if target.is_empty() or target in ["pier", "stream_water", "water_varzea"]: return true
+	if target.is_empty() or target in ["pier", "foz_pier", "stream_water", "water_varzea"]: return true
 	var job: Dictionary = farm.state.jobs.get(farm.fishing_job_key(id), {})
-	return job.get("method") == method or ((method == "rod" or method == "net") and target != "costa_peixe" and not target.begins_with("campfire_") and not target.begins_with("st_") and not target.begins_with("spot_"))
+	return job.get("method") == method or ((method == "rod" or method == "net") and target != "costa_peixe" and not target.begins_with("campfire_") and not target.begins_with("camp_") and not target.begins_with("st_") and not target.begins_with("spot_"))
 
 func use_target() -> void:
 	if joining: return
@@ -1450,7 +1479,10 @@ func perform(id: int, key: String, tool: int = 0) -> bool:
 	if not actors.has(id): return false
 	if farm.state.hunting_drops.has(key): return perform_collect_drop(id, key)
 	if not land.anchors.has(key): return false
-	if key == "pier" and tool == 3:
+	if key == "home" and not land.inside_building("home", actors[id].position) and actors[id].position.distance_to(land.anchors["home"]) <= 74.0:
+		_cross_cabin_door(id, Layout.HOME_ENTRY)
+		return true
+	if (key == "pier" or key == "foz_pier") and tool == 3:
 		return actors[id].position.distance_to(land.anchors[key]) <= 68.0 and fish_from_shore(id, tool)
 	if key in Layout.HOME_INDOOR and not land.inside_building("home", actors[id].position): return false
 	var reach := 44.0 if (Survival.HERB_SPOTS.has(key) or Survival.WOOD_SPOTS.has(key)) else (74.0 if land.residents.has(key) else 68.0)
@@ -1476,7 +1508,7 @@ func perform(id: int, key: String, tool: int = 0) -> bool:
 		kind = "discover" if not knew_boar and "Javali" in farm.state.book else "observe"
 	elif key == "forest_book":
 		kind = "discover"
-		if not test_mode and not connected:
+		if not connected and (not test_mode or OS.get_user_data_dir().begins_with("/tmp/")):
 			Save.write(farm)
 	elif key in ["stream_water", "water_varzea"] or "água fresca" in text or "abastecida" in text:
 		kind = "water"
@@ -1515,17 +1547,28 @@ func spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
 	var now_ms := Time.get_ticks_msec()
 	if text == _last_float_msg and (now_ms - _last_float_ms) < 650:
 		return
+	var y_bump := -22.0 if (now_ms - _last_float_ms) < 420 else 0.0
 	_last_float_msg = text
 	_last_float_ms = now_ms
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.position = pos - Vector2(75, 0)
-	lbl.custom_minimum_size.x = 150
+	lbl.position = pos - Vector2(82, -y_bump)
+	lbl.custom_minimum_size.x = 164
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 14)
 	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_color_override("font_outline_color", Color("#22170e"))
-	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_color_override("font_outline_color", Color("#1b130a"))
+	lbl.add_theme_constant_override("outline_size", 2)
+	var fl_sb := StyleBoxFlat.new()
+	fl_sb.bg_color = Color(0.10, 0.08, 0.05, 0.88)
+	fl_sb.border_color = Color("#8e6c3f", 0.85)
+	fl_sb.set_border_width_all(1)
+	fl_sb.set_corner_radius_all(5)
+	fl_sb.content_margin_left = 7
+	fl_sb.content_margin_right = 7
+	fl_sb.content_margin_top = 2
+	fl_sb.content_margin_bottom = 2
+	lbl.add_theme_stylebox_override("normal", fl_sb)
 	lbl.z_index = 50
 	add_child(lbl)
 	var tw := lbl.create_tween().set_parallel(true)
@@ -1587,7 +1630,8 @@ func feedback(id: int, key: String, message: String, kind: String, cast: Vector2
 			spawn_float_text(spot - Vector2(0, 52), "Novo saber registrado!", Color("#ffef9e"))
 		elif kind == "unlock":
 			add_trauma(0.14)
-			spawn_float_text(spot - Vector2(0, 54), "Construído!", Color("#d8f59c"))
+			if not ("fogueira" in message.to_lower() and "acesa" in message.to_lower()):
+				spawn_float_text(spot - Vector2(0, 54), "Construído!", Color("#d8f59c"))
 		elif kind == "heal":
 			spawn_float_text(spot - Vector2(0, 52), "Saúde & Vigor!", Color("#b4f09c"))
 		elif kind == "hurt":
@@ -1599,6 +1643,7 @@ func feedback(id: int, key: String, message: String, kind: String, cast: Vector2
 
 	if DisplayServer.get_name() != "headless":
 		var dust := CPUParticles2D.new()
+		dust.texture = art.soft_dot_texture()
 		dust.position = spot - Vector2(0, 16)
 		dust.one_shot = true
 		dust.amount = 12
@@ -1654,7 +1699,7 @@ func receive_world(s: Dictionary, hands_map: Dictionary) -> void:
 		hud.refresh_storage(farm, multiplayer.get_unique_id())
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func receive(positions: Dictionary, styles: Dictionary, fauna_snap: Array, clock: float) -> void:
+func receive(positions: Dictionary, styles: Dictionary, fauna_snap: PackedInt32Array, clock: float) -> void:
 	if not connected: return
 	farm.state.time = clock
 	for id: int in positions:
@@ -1670,7 +1715,7 @@ func receive(positions: Dictionary, styles: Dictionary, fauna_snap: Array, clock
 				actors[peer].appearance = styles[peer]
 				actors[peer].facing_key = ""
 	destinations = positions
-	wildlife.apply_net(fauna_snap, clock)
+	wildlife.apply_net_packed(fauna_snap, clock)
 
 @rpc("any_peer", "call_remote", "reliable")
 func choose_survivor(index: int) -> void:
@@ -1732,6 +1777,7 @@ func _physics_process(dt: float) -> void:
 			avatar.life_stage = farm.life_stage()
 			avatar.poisoned = farm.is_poisoned(peer)
 			avatar.wounded = farm.is_wounded(peer)
+			avatar.ill = farm.is_ill(peer)
 			avatar.sunlit = land.inside_building("home", avatar.position) and not Weather.is_night(farm.state.time) and not Weather.raining(farm.state.time) and Rect2(4348, 668, 130, 88).has_point(avatar.position)
 			var old := avatar.position
 			avatar.position = avatar.position.lerp(destinations[peer], 1.0 - exp(-19.0 * dt))
@@ -1749,6 +1795,7 @@ func _physics_process(dt: float) -> void:
 			avatar.life_stage = farm.life_stage()
 			avatar.poisoned = farm.is_poisoned(peer)
 			avatar.wounded = farm.is_wounded(peer)
+			avatar.ill = farm.is_ill(peer)
 			avatar.sunlit = land.inside_building("home", avatar.position) and not Weather.is_night(farm.state.time) and not Weather.raining(farm.state.time) and Rect2(4348, 668, 130, 88).has_point(avatar.position)
 			if avatar.sleeping:
 				avatar.pose(Vector2.ZERO, dt, "")
@@ -1806,15 +1853,22 @@ func _physics_process(dt: float) -> void:
 				if ev.kind == "sighting":
 					dirty = true
 					var observer := int(ev.peer)
-					var message := "Você observou um javali na várzea e o registrou no Livro da Floresta."
+					var sp_obs := str(ev.get("species", "Javali"))
+					var message := "Você observou %s e registrou no Livro da Floresta." % sp_obs.to_lower()
 					if observer == multiplayer.get_unique_id():
 						feedback(observer, "boar_sighting", message, "discover")
 					elif online:
 						feedback.rpc_id(observer, observer, "boar_sighting", message, "discover")
+				elif ev.kind == "illness":
+					dirty = true
+					var ill_peer := int(ev.peer)
+					feedback(ill_peer, "", str(ev.message), "hurt")
+					if online:
+						feedback.rpc(ill_peer, "", str(ev.message), "hurt")
 				elif ev.kind == "alert":
-					sound.play(self, ev.pos, "hiss" if ev.species in ["Jararaca", "Lacraia"] else "animal", -11)
+					sound.play(self, ev.pos, "hiss" if ev.species in Wildlife.VENOMOUS_SPECIES else "animal", -11)
 				elif ev.kind == "telegraph":
-					sound.play(self, ev.pos, "hiss" if ev.species in ["Jararaca", "Lacraia"] else "animal", -9)
+					sound.play(self, ev.pos, "hiss" if ev.species in Wildlife.VENOMOUS_SPECIES else "animal", -9)
 					if actors.has(int(ev.peer)) and multiplayer.get_unique_id() == int(ev.peer):
 						spawn_float_text(Vector2(ev.pos) - Vector2(0, 42), "⚠ Cuidado!", Color("#ff9d5c"))
 				elif ev.kind == "dodge":
@@ -1826,6 +1880,12 @@ func _physics_process(dt: float) -> void:
 					var victim: int = int(ev.peer)
 					if "desmaiou" in str(ev.message) or "despertou" in str(ev.message):
 						actors[victim].position = land.anchors.healer + Vector2(-28, 22) if "Pajé" in str(ev.message) else Layout.HOME_PORCH
+					elif actors.has(victim):
+						var vpos: Vector2 = actors[victim].position
+						var ppos: Vector2 = Vector2(ev.get("pos", vpos))
+						var away := (vpos - ppos).normalized() if vpos.distance_to(ppos) > 0.1 else Vector2.LEFT
+						var kbox: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", vpos) else land.zone_bounds(vpos)
+						actors[victim].position = (vpos + away * 28.0).clamp(kbox.position, kbox.end)
 					feedback(victim, "", str(ev.message), "hurt")
 					if online:
 						feedback.rpc(victim, "", str(ev.message), "hurt")
@@ -1844,10 +1904,14 @@ func _physics_process(dt: float) -> void:
 			if online and multiplayer.get_peers().size() > 0:
 				var positions := {}
 				var styles := {}
+				var active_zones: Array[int] = []
 				for peer: int in actors:
 					positions[peer] = actors[peer].position
 					styles[peer] = actors[peer].appearance
-				receive.rpc(positions, styles, wildlife.serialize_net(), farm.state.time)
+					var z := Wildlife._zone_of(actors[peer].position)
+					if not active_zones.has(z):
+						active_zones.append(z)
+				receive.rpc(positions, styles, wildlife.serialize_net_packed(active_zones), farm.state.time)
 				if dirty or state_timer > 0.75:
 					receive_world.rpc(farm.state, farm.hands)
 					dirty = false
@@ -1900,7 +1964,10 @@ func _physics_process(dt: float) -> void:
 	var season_idx := Weather.season_index(farm.state.time)
 	var is_night := Weather.is_night(farm.state.time)
 	var is_raining := Weather.raining(farm.state.time)
-	ambience.update_mood(season_idx, is_night, is_raining, in_home)
+	if season_idx != _last_flood_season:
+		_last_flood_season = season_idx
+		RenderingServer.global_shader_parameter_set("flood_level", 1.0 if season_idx == 0 else 0.0)
+	ambience.update_mood(season_idx, is_night, is_raining, in_home, "mata" if in_home else cur_zone)
 
 	weather.position = camera.position - Vector2(0, 200)
 	var today := Weather.day_index(farm.state.time)
@@ -1967,7 +2034,9 @@ func _physics_process(dt: float) -> void:
 				placement_arrow.scale.x = -1.0 if placement_flip else 1.0
 				placement_arrow.color = Color("#ffe580", 0.94) if ok_place else Color("#ff8f88", 0.94)
 			if placement_hint_lbl:
-				placement_hint_lbl.position = Vector2(-105.0, -g_h - 26.0)
+				placement_hint_lbl.text = "✓ Posicionar · [R/Q] Girar · [Clique/E]" if ok_place else "✕ Local inválido (água, trilha ou obstáculo)"
+				placement_hint_lbl.add_theme_color_override("font_color", Color("#b8f5c4") if ok_place else Color("#ffb0a8"))
+				placement_hint_lbl.position = Vector2(-130.0, -g_h - 38.0)
 
 	var drop := wildlife.nearest_drop(farm, viewer)
 	target = land.nearest(viewer) if drop.is_empty() else drop
@@ -1983,6 +2052,10 @@ func _physics_process(dt: float) -> void:
 			sound.play(self, viewer, "festival" if str(toast_info.get("kind", "")) == "achievement" else "unlock", -6.0)
 
 	update_goal(id)
+	hud.current_zone_label = "Casa" if in_home else (
+		("Aldeia" if viewer.x > 4250.0 else "Clareira") if land.zone_for_point(viewer) == "mata"
+		else ("Várzea" if land.zone_for_point(viewer) == "varzea" else "Foz")
+	)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))
 	var method := shore_method(id, hud.tool_id)
 	var override_hint := ""
@@ -1992,7 +2065,7 @@ func _physics_process(dt: float) -> void:
 		override_hint = "[%s] %s" % [OS.get_keycode_string(interact_key), farm.fishing_prompt(id, method)]
 	elif target.is_empty() and hud.tool_id == 4 and farm.has_tool(4):
 		override_hint = "Saia da água para usar o arco" if land.in_water(viewer) else "Clique para disparar o arco"
-	elif (target.is_empty() or target == "pier") and hud.tool_id == 3 and farm.has_tool(3):
+	elif (target.is_empty() or target == "pier" or target == "foz_pier") and hud.tool_id == 3 and farm.has_tool(3):
 		override_hint = "Chegue à margem para lançar a vara"
 	if not override_hint.is_empty():
 		if hud.hint.text != override_hint:
@@ -2045,23 +2118,24 @@ func _physics_process(dt: float) -> void:
 				_last_beam_twilight = tw_step
 				var sun_f := float(sun_step) / 24.0
 				var tw_f := float(tw_step) / 12.0
-				var beam_int := (0.22 + 0.14 * sun_f) * (1.0 + 0.28 * tw_f)
+				var beam_int := (0.28 + 0.16 * sun_f) * (1.0 + 0.30 * tw_f)
 				var bcol := Vector3(1.0, 0.90, 0.62).lerp(Vector3(1.0, 0.76, 0.40), tw_f)
 				sunbeams_mat.set_shader_parameter("intensity", beam_int)
 				sunbeams_mat.set_shader_parameter("beam_color", bcol)
 			sunbeams_mat.set_shader_parameter("cam_center", camera.get_screen_center_position())
 			sunbeams_mat.set_shader_parameter("view_world_size", get_viewport_rect().size / camera.zoom)
 	if twilight_w > 0.01 and not is_raining:
-		day_tint = day_tint.lerp(Color("#f0c48e"), twilight_w * 0.55)
+		day_tint = day_tint.lerp(Color("#f5a962"), twilight_w * 0.68)
 	if is_raining and not in_home:
-		day_tint = Color("#c4d8d2")
-	var night_tint := Color("#5d746e") if not farm.near_any_lit_fire(viewer, land.anchors, 220.0) else Color("#9c8d74")
+		day_tint = Color("#92ada9")
+	var night_tint := Color("#33444c") if not farm.near_any_lit_fire(viewer, land.anchors, 240.0) else Color("#9c8668")
 	tint.color = day_tint.lerp(night_tint, night_factor if not in_home else night_factor * 0.35)
 
 	birds -= dt
 	if birds < 0.0:
 		birds = randf_range(6.5, 13.0)
-		sound.play(self, camera.position + Vector2(randf_range(-280, 280), -120), "bird", -23)
+		var amb_sfx := "frog" if (is_night or is_raining) else "bird"
+		sound.play(self, camera.position + Vector2(randf_range(-280, 280), -120), amb_sfx, -23)
 
 	crackle_timer -= dt
 	if crackle_timer < 0.0:
@@ -2091,6 +2165,9 @@ func update_goal(id: int) -> void:
 	elif farm.is_poisoned(id):
 		goal = "healer"
 		caption = "Envenenado! Busque o Pajé Raoni na aldeia a leste (ou use chá)"
+	elif farm.is_ill(id):
+		goal = "healer"
+		caption = "Febre da Mata! Tome infusão calmante ou procure o Pajé na aldeia"
 	elif farm.is_wounded(id):
 		goal = "healer"
 		caption = "Ferido! Trate-se com copaíba ou procure o Pajé na aldeia"
@@ -2156,15 +2233,42 @@ func update_goal(id: int) -> void:
 					world_anchor = Layout.ZONE_EXITS["costa_to_varzea"].pos
 
 	var point: Vector2 = get_canvas_transform() * world_anchor
-	var safe := point.clamp(Vector2(20, 92), get_viewport_rect().size - Vector2(48, 90))
+	var vp := get_viewport_rect().size
+	var pin_w := maxf(136.0, goal_pin.size.x + 22.0)
+	var safe := point.clamp(Vector2(24, 92), vp - Vector2(pin_w, 108))
 	var direction := point - safe
-	var pin_txt: String = "◆" if direction.length() < 1.0 else str(["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][posmod(roundi(direction.angle() / (PI / 4.0)), 8)])
+	var offscreen := direction.length() >= 1.0
+	if offscreen:
+		# Mantém o marcador fora do painel de barras/missão (canto sup. esquerdo) e da barra de menu (sup. direito)
+		if safe.x < 605.0 and safe.y < 338.0:
+			safe.y = 346.0
+		if safe.x > vp.x - 490.0 and safe.y < 88.0:
+			safe.y = 92.0
+	var pin_sb_cur := goal_pin.get_theme_stylebox("normal") as StyleBoxFlat
+	if pin_sb_cur:
+		pin_sb_cur.bg_color.a = 0.82 if offscreen else 0.0
+		pin_sb_cur.border_color.a = 0.85 if offscreen else 0.0
+	var arrow: String = str(["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][posmod(roundi(direction.angle() / (PI / 4.0)), 8)])
+	var short_tag := ""
+	if offscreen:
+		if target_in_home or goal == "home":
+			short_tag = "Casa"
+		elif goal == "healer":
+			short_tag = "Pajé"
+		elif world_anchor == Layout.ZONE_EXITS["mata_to_varzea"].pos or world_anchor == Layout.ZONE_EXITS["costa_to_varzea"].pos:
+			short_tag = "Várzea"
+		elif world_anchor == Layout.ZONE_EXITS["varzea_to_mata"].pos:
+			short_tag = "Clareira"
+		elif world_anchor == Layout.ZONE_EXITS["varzea_to_costa"].pos:
+			short_tag = "Foz"
+	var pin_txt: String = "◆" if not offscreen else (("◆ %s %s" % [arrow, short_tag]) if short_tag != "" else ("◆ " + arrow))
 	if goal_pin.text != pin_txt:
 		goal_pin.text = pin_txt
 	goal_pin.position = safe + Vector2(0, 3.0 * sin(farm.state.time * 3.0))
 	var near_self := goal == "self"
 	var near_target := actors.has(id) and land.zone_for_point(world_anchor) == pzone and player_pos.distance_to(world_anchor) < 68.0 and direction.length() < 1.0
-	goal_pin.visible = not hud.page.visible and not hud.dialogue.visible and not near_self and not near_target
+	var modal_up := hud.cover.visible or hud.is_intro_open() or hud.page.visible or hud.dialogue.visible or hud.station_page.visible or hud.workshop_page.visible or hud.inventory_page.visible or hud.storage_page.visible or (hud.avatar_picker != null and hud.avatar_picker.visible)
+	goal_pin.visible = not modal_up and not near_self and not near_target
 	var dest_txt := "◆  " + caption
 	if hud.destination.text != dest_txt:
 		hud.destination.text = dest_txt
