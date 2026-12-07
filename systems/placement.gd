@@ -3,6 +3,8 @@ extends RefCounted
 const Survival = preload("res://systems/survival.gd")
 const Weather = preload("res://systems/weather.gd")
 const WIND_SHADER = preload("res://systems/wind_sway.gdshader")
+const PAINTERLY_SHADER = preload("res://systems/painterly_grounding.gdshader")
+const SILHOUETTE_SHADOW_SHADER = preload("res://systems/silhouette_shadow.gdshader")
 # Limites das margens amostrados das pinturas, em linhas de 400 unidades.
 var riverbanks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/riverbanks.json"))
 const HOME_INDOOR := ["table", "bed", "forest_book"]
@@ -207,11 +209,41 @@ func _make_paddy_texture() -> ImageTexture:
 	paddy_tex = ImageTexture.create_from_image(img)
 	return paddy_tex
 
+var water_shadow_tex: ImageTexture
+
+func _make_water_shadow_texture() -> ImageTexture:
+	if water_shadow_tex:
+		return water_shadow_tex
+	var w := 128
+	var h := 64
+	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	var c := Vector2(w * 0.5, h * 0.5)
+	for y in range(h):
+		for x in range(w):
+			var p := (Vector2(x, y) - c) / Vector2(w * 0.48, h * 0.46)
+			var d := p.length()
+			if d < 1.0:
+				var a := pow(1.0 - d, 1.9) * 0.36
+				img.set_pixel(x, y, Color(0.02, 0.06, 0.06, a))
+	water_shadow_tex = ImageTexture.create_from_image(img)
+	return water_shadow_tex
+
 func _add_pier_water_shadow(pts: PackedVector2Array) -> void:
-	var sh_poly := Polygon2D.new()
-	sh_poly.polygon = pts
-	sh_poly.color = Color(0.03, 0.08, 0.08, 0.28)
-	soil_layer.add_child(sh_poly)
+	if pts.size() < 3:
+		return
+	var center := Vector2.ZERO
+	for p: Vector2 in pts:
+		center += p
+	center /= float(pts.size())
+	var axis := pts[1] - pts[0]
+	var length := axis.length() * 1.18
+	var width := (pts[3] - pts[0]).length() * 1.55
+	var sh := Sprite2D.new()
+	sh.texture = _make_water_shadow_texture()
+	sh.position = center + Vector2(6.0, 8.0)
+	sh.rotation = axis.angle()
+	sh.scale = Vector2(length / 128.0, width / 64.0)
+	soil_layer.add_child(sh)
 
 func _make_moss_texture() -> ImageTexture:
 	if moss_tex: return moss_tex
@@ -246,59 +278,75 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 	var sprite_width := height * tex.get_width() / tex.get_height()
 	var is_tree := key in ["samauma", "buriti", "acai_tree", "castanha_tree", "pequi_tree", "cupuacu_maduro", "banana", "mango", "acerola_tree", "coconut_palm", "dende_palm"]
 	var is_bush := key in ["tropical_bush_1", "tropical_bush_2", "heliconia_clump", "fallen_mossy_log", "mossy_boulder_1", "mossy_boulder_2", "sea_salt_rock", "especiarias_colhidas", "pasture_fence"]
+	var is_building := key in ["village_hut", "cabin_stage_0", "cabin_stage_1", "cabin_stage_2", "cabin_stage_3", "cabin_stage_4", "cabin_stage_5"]
 	var is_fire := key in ["campfire_lit", "campfire_unlit"]
 	if is_tree:
 		var moss := Sprite2D.new()
 		moss.texture = _make_moss_texture()
-		moss.position = pos + Vector2(0, 4)
-		moss.scale = Vector2(sprite_width / 72.0, maxf(0.55, height / 210.0))
+		moss.position = pos + Vector2(0, 3)
+		moss.scale = Vector2(maxf(0.65, sprite_width / 96.0), maxf(0.45, height / 240.0))
+		moss.modulate = Color(0.75, 0.82, 0.65, 0.85)
 		soil_layer.add_child(moss)
+	elif is_building:
+		var apron := Sprite2D.new()
+		apron.texture = _make_moss_texture()
+		apron.position = pos + Vector2(0, 4)
+		apron.scale = Vector2(sprite_width / 82.0, maxf(0.65, height / 210.0))
+		apron.modulate = Color(0.46, 0.38, 0.24, 0.65)
+		soil_layer.add_child(apron)
+	var use_silhouette := key not in ["fishing_rod", "hunting_bow", "home_bed", "pier_deck", "lily_pad_cluster_1", "lily_pad_cluster_2", "grass_tuft", "build_stake", "wooden_canoe"] and not is_fire and not (site_key in HOME_INDOOR)
+	if use_silhouette:
+		var cast: Sprite2D = art.sprite(key, height)
+		cast.name = "CastShadow"
+		cast.z_index = -1
+		var smat := ShaderMaterial.new()
+		smat.shader = SILHOUETTE_SHADOW_SHADER
+		smat.set_shader_parameter("sprite_h", float(tex.get_height()))
+		smat.set_shader_parameter("skew_x", 0.52 if is_building else (0.58 if is_tree else 0.48))
+		smat.set_shader_parameter("squash_y", 0.30 if is_building else (0.35 if is_tree else 0.32))
+		smat.set_shader_parameter("shadow_opacity", 0.38 if is_building else (0.34 if is_tree else 0.30))
+		cast.material = smat
+		node.add_child(cast)
 	if key == "build_stake":
 		for st_off: Vector2 in [Vector2(-13, -3), Vector2(15, -3), Vector2(-15, -23), Vector2(15, -23)]:
 			var sst: Sprite2D = art.ground_shadow(11.0, 4.5)
 			sst.position = st_off + Vector2(4.0, 1.0)
 			sst.modulate = Color(0.06, 0.05, 0.03, 0.85)
 			node.add_child(sst)
-	elif key not in ["fishing_rod", "hunting_bow", "home_bed", "pier_deck", "lily_pad_cluster_1", "lily_pad_cluster_2", "grass_tuft"] and not is_fire:
-		var sh_w := sprite_width * (0.78 if is_tree else (0.86 if is_bush else 0.96))
-		var sh_d := maxf(7.0, height * (0.17 if (is_tree or is_bush) else 0.24))
+	elif key not in ["fishing_rod", "hunting_bow", "home_bed", "pier_deck", "lily_pad_cluster_1", "lily_pad_cluster_2", "grass_tuft", "fish_drying_rack", "pasture_fence"] and not is_fire:
+		# Sombra de oclusão de contato justa à base/raízes (sem oval gigante flutuante)
+		var sh_w := sprite_width * (0.34 if is_tree else (0.68 if is_building else (0.58 if is_bush else 0.72)))
+		var sh_d := maxf(6.0, height * (0.09 if is_tree else (0.14 if is_building else 0.14)))
 		if key == "indigenous_totem":
-			sh_w = 64.0
-			sh_d = 17.0
+			sh_w = 40.0
+			sh_d = 12.0
 		var sh: Sprite2D = art.ground_shadow(sh_w, sh_d)
 		sh.name = "Shadow"
+		sh.position = Vector2(3.0, 1.0)
 		if key == "fallen_mossy_log":
-			sh.position = Vector2(10.0, -14.0)
-			sh.scale *= Vector2(0.84, 0.68)
-			sh.modulate = Color(0.08, 0.09, 0.06, 0.72)
+			sh.position = Vector2(4.0, -4.0)
+			sh.scale *= Vector2(0.84, 0.56)
+			sh.modulate = Color(0.06, 0.08, 0.04, 0.56)
 		elif is_tree or is_bush:
-			sh.modulate = Color(0.10, 0.12, 0.07, 0.76)
-		elif key == "indigenous_totem":
-			sh.position = Vector2(24.0, -1.0)
-			sh.modulate = Color(0.06, 0.05, 0.04, 0.96)
-		elif key == "fish_drying_rack":
-			sh.scale *= Vector2(1.26, 1.22)
-			sh.position += Vector2(8.0, -1.0)
-			sh.modulate = Color(0.05, 0.04, 0.03, 0.90)
+			sh.modulate = Color(0.06, 0.09, 0.04, 0.58)
+		elif is_building:
+			sh.position = Vector2(4.0, 2.0)
+			sh.modulate = Color(0.07, 0.06, 0.04, 0.62)
 		elif key == "wooden_canoe":
-			sh.position += Vector2(10.0, -2.0)
-			sh.scale *= Vector2(0.98, 0.94)
-			sh.modulate = Color(0.02, 0.06, 0.07, 0.64)
-		elif key == "shrimp_trap":
-			sh.position += Vector2(8.0, -1.0)
-			sh.scale *= Vector2(1.05, 1.15)
-			sh.modulate = Color(0.08, 0.06, 0.04, 0.75)
+			sh.position = Vector2(8.0, -1.0)
+			sh.scale *= Vector2(0.95, 0.88)
+			sh.modulate = Color(0.02, 0.06, 0.07, 0.58)
 		elif site_key in HOME_INDOOR:
-			sh.position += Vector2(10.0, 1.0)
-			sh.scale *= Vector2(1.20, 1.48)
-			sh.modulate = Color(0.04, 0.03, 0.02, 0.98)
+			sh.position = Vector2(6.0, 1.0)
+			sh.scale *= Vector2(1.08, 1.18)
+			sh.modulate = Color(0.04, 0.03, 0.02, 0.88)
 		else:
-			sh.modulate = Color(0.08, 0.09, 0.06, 0.76)
+			sh.modulate = Color(0.06, 0.08, 0.04, 0.52)
 		node.add_child(sh)
 	var illustration: Sprite2D = art.sprite(key, height)
 	illustration.name = "Illustration"
 	if is_tree or is_bush:
-		illustration.modulate = Color(0.95, 0.98, 0.93)
+		illustration.modulate = Color(0.95, 0.98, 0.92)
 	if key in ["samauma", "buriti", "acai_tree", "castanha_tree", "pequi_tree", "cupuacu_maduro", "banana", "mango", "acerola_tree", "tropical_bush_1", "tropical_bush_2", "heliconia_clump", "coconut_palm", "dende_palm", "especiarias_colhidas"]:
 		var wmat := ShaderMaterial.new()
 		wmat.shader = WIND_SHADER
@@ -307,20 +355,42 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 		wmat.set_shader_parameter("speed", 1.55 if is_tree else 1.85)
 		wmat.set_shader_parameter("phase_offset", fmod(pos.x * 0.017 + pos.y * 0.011, TAU))
 		wmat.set_shader_parameter("sprite_h", float(tex.get_height()))
+		wmat.set_shader_parameter("grounding_strength", 0.30 if is_tree else 0.24)
 		illustration.material = wmat
+	elif key == "village_hut":
+		var roof_material := ShaderMaterial.new()
+		roof_material.shader = preload("res://systems/roof_occlusion.gdshader")
+		roof_material.set_shader_parameter("sprite_h", float(tex.get_height()))
+		illustration.material = roof_material
+		hut_reveals[illustration] = 0.0
+	elif not is_fire and not (site_key in HOME_INDOOR) and key not in ["grass_tuft", "wooden_canoe", "healer", "cook", "weaver", "gardener"]:
+		var pmat := ShaderMaterial.new()
+		pmat.shader = PAINTERLY_SHADER
+		pmat.set_shader_parameter("sprite_h", float(tex.get_height()))
+		pmat.set_shader_parameter("grounding_strength", 0.30 if is_building else 0.24)
+		pmat.set_shader_parameter("base_height", 0.14 if is_building else 0.15)
+		if is_building:
+			pmat.set_shader_parameter("ground_tint", Color(0.66, 0.58, 0.42))
+		illustration.material = pmat
 	node.add_child(illustration)
 	if is_tree and height >= 120.0:
 		canopy_nodes.append({"spr": illustration, "pos": pos, "w": sprite_width, "h": height})
 	if is_tree and art.textures.has("grass_tuft"):
-		var tuft: Sprite2D = art.sprite("grass_tuft", maxf(18.0, height * 0.12))
-		tuft.position = Vector2(0, 5)
-		tuft.modulate = Color(0.92, 0.96, 0.86, 0.94)
-		node.add_child(tuft)
-	if key == "village_hut":
-		var roof_material := ShaderMaterial.new()
-		roof_material.shader = preload("res://systems/roof_occlusion.gdshader")
-		illustration.material = roof_material
-		hut_reveals[illustration] = 0.0
+		# Tufos frontais abraçando a base do tronco para ancoragem pictórica ao solo
+		var t_h := maxf(17.0, height * 0.11)
+		for t_cfg: Array in [[Vector2(-10.0, 4.0), t_h * 0.92, false], [Vector2(8.0, 5.0), t_h * 0.84, true]]:
+			var tuft: Sprite2D = art.sprite("grass_tuft", float(t_cfg[1]))
+			tuft.position = t_cfg[0]
+			tuft.flip_h = bool(t_cfg[2])
+			tuft.modulate = Color(0.86, 0.93, 0.80, 0.92)
+			node.add_child(tuft)
+	elif is_building and art.textures.has("grass_tuft"):
+		for b_cfg: Array in [[Vector2(-sprite_width * 0.36, 4.0), 20.0, false], [Vector2(sprite_width * 0.36, 4.0), 18.0, true]]:
+			var btuft: Sprite2D = art.sprite("grass_tuft", float(b_cfg[1]))
+			btuft.position = b_cfg[0]
+			btuft.flip_h = bool(b_cfg[2])
+			btuft.modulate = Color(0.86, 0.90, 0.76, 0.88)
+			node.add_child(btuft)
 	if solid > 0:
 		var col_half_w := solid
 		var depth := minf(62.0, height * 0.24)
@@ -780,7 +850,7 @@ func _build_varzea_zone() -> void:
 		["pequi_tree", Vector2(1890, 265), 182, 18],
 		["mango", Vector2(1180, 1610), 192, 18],
 		["castanha_tree", Vector2(1915, 1580), 210, 22],
-		["acerola_tree", Vector2(1540, 1595), 165, 16],
+		["acerola_tree", Vector2(1820, 1545), 165, 16],
 		["banana", Vector2(395, 1185), 152, 16],
 		["banana", Vector2(575, 735), 158, 16],
 		["buriti", Vector2(1195, 555), 228, 18],
@@ -1115,6 +1185,8 @@ func _build_indigenous_village() -> void:
 			hill.modulate = hut_cfg[5]
 			if bool(hut_cfg[4]):
 				hill.flip_h = true
+				var hsh := hnode.get_node_or_null("CastShadow") as Sprite2D
+				if hsh: hsh.flip_h = true
 
 	var village_fire := place("campfire_lit", Vector2(2195, 545), 54, 16)
 	var v_unlit_mat := CanvasItemMaterial.new()
@@ -1187,12 +1259,23 @@ func _build_indigenous_village() -> void:
 		anchors[key] = npc_cfg[2] + Vector2(0, 14)
 
 func _build_igarape() -> void:
-	# Ponte rústica de madeira com sombra suave na água, estacas pintadas e cabeceiras desobstruídas
+	# Ponte rústica de madeira com sombra suave na água, estacas pintadas e cabeceiras ancoradas nas margens
 	_add_pier_water_shadow(PackedVector2Array([
 		Vector2(1690, 560), Vector2(1845, 484), Vector2(1895, 514), Vector2(1735, 606)
 	]))
 	place("mossy_boulder_1", Vector2(1618, 582), 32, 0)
 	place("mossy_boulder_2", Vector2(1908, 472), 32, 0)
+	for abut_tuft: Array in [
+		[Vector2(1666, 588), 22.0, false],
+		[Vector2(1708, 604), 20.0, true],
+		[Vector2(1874, 512), 22.0, false],
+		[Vector2(1846, 464), 19.0, true]
+	]:
+		var bt: Sprite2D = art.sprite("grass_tuft", float(abut_tuft[1]))
+		bt.position = abut_tuft[0]
+		bt.flip_h = bool(abut_tuft[2])
+		bt.modulate = Color(0.84, 0.90, 0.76, 0.92)
+		soil_layer.add_child(bt)
 	var bridge_spr: Sprite2D = art.sprite("wooden_bridge", 175.0)
 	bridge_spr.position = Vector2(1772, 608)
 	soil_layer.add_child(bridge_spr)
@@ -1420,10 +1503,10 @@ func _build_biodiversity() -> void:
 	for gy in range(290, 2060, 138):
 		for gx in range(175, 2760, 152):
 			var cand := Vector2(float(gx) + rng.randf_range(-46.0, 46.0), float(gy) + rng.randf_range(-42.0, 42.0))
-			if not _is_clear_for_scenery(cand, 96.0, 84.0): continue
-			if _dist_to_trails(cand + Vector2(0, -56.0)) < 68.0: continue
-			if _dist_to_trails(cand + Vector2(0, -110.0)) < 76.0: continue
-			if _dist_to_trails(cand + Vector2(0, -165.0)) < 62.0: continue
+			if not _is_clear_for_scenery(cand, 98.0, 108.0): continue
+			if _dist_to_trails(cand + Vector2(0, -56.0)) < 78.0: continue
+			if _dist_to_trails(cand + Vector2(0, -110.0)) < 82.0: continue
+			if _dist_to_trails(cand + Vector2(0, -165.0)) < 68.0: continue
 			# Manter linha visual livre logo abaixo das frentes de casa/fogueira/aldeia/pier
 			if Rect2(260, 430, 320, 180).has_point(cand): continue
 			if Rect2(2020, 460, 440, 430).has_point(cand): continue
@@ -1794,6 +1877,9 @@ func refresh(survival: RefCounted) -> void:
 			var cabin_ill := roofs["home"].get_node("Illustration") as Sprite2D
 			art.paint(cabin_ill, "cabin_stage_%d" % st, 282.0)
 			cabin_ill.modulate = Color.WHITE
+			var cabin_sh := roofs["home"].get_node_or_null("CastShadow") as Sprite2D
+			if cabin_sh:
+				art.paint(cabin_sh, "cabin_stage_%d" % st, 282.0)
 
 		if interiors.has("home"):
 			var room_spr := interiors["home"].get_node("RoomArt") as Sprite2D

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Survival = preload("res://systems/survival.gd")
 const Weather = preload("res://systems/weather.gd")
+const SILHOUETTE_SHADOW_SHADER = preload("res://systems/silhouette_shadow.gdshader")
 
 const ANIM_FRAMES := {
 	"javali": ["javali_0", "javali_1", "javali_2", "javali_1"],
@@ -31,9 +32,9 @@ const SPAWNS := [
 	# Predadores adicionais
 	{"id": "onca_parda_1", "species": "Onça-parda", "anim": "onca_parda", "height": 62.0, "home": Vector2(1060, 260), "radius": 200.0, "speed": 130.0, "hostile": true, "hp": 4},
 	{"id": "jaguatirica_1", "species": "Jaguatirica", "anim": "jaguatirica", "height": 42.0, "home": Vector2(6480, 320), "radius": 170.0, "speed": 118.0, "hostile": true, "hp": 2},
-	{"id": "jacare_1", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(2258, 1525), "radius": 54.0, "speed": 84.0, "hostile": true, "hp": 3},
-	{"id": "jacare_2", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(10890, 1180), "radius": 95.0, "speed": 82.0, "hostile": true, "hp": 3},
-	{"id": "sucuri_1", "species": "Sucuri", "anim": "sucuri", "height": 64.0, "home": Vector2(7890, 1120), "radius": 120.0, "speed": 76.0, "hostile": true, "hp": 3},
+	{"id": "jacare_1", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(2258, 1525), "radius": 38.0, "speed": 68.0, "hostile": true, "hp": 3},
+	{"id": "jacare_2", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(10915, 1180), "radius": 65.0, "speed": 68.0, "hostile": true, "hp": 3},
+	{"id": "sucuri_1", "species": "Sucuri", "anim": "sucuri", "height": 64.0, "home": Vector2(7960, 1140), "radius": 75.0, "speed": 54.0, "hostile": true, "hp": 3},
 	# Caça adicional e ave terrestre
 	{"id": "tatu_1", "species": "Tatu", "anim": "tatu", "height": 26.0, "home": Vector2(10380, 580), "radius": 115.0, "speed": 82.0, "hostile": false, "hp": 1},
 	{"id": "capivara_1", "species": "Capivara", "anim": "capivara", "height": 46.0, "home": Vector2(7820, 960), "radius": 135.0, "speed": 88.0, "hostile": false, "hp": 2},
@@ -157,12 +158,28 @@ func build(display: Node2D, art: RefCounted) -> void:
 		var holder := Node2D.new()
 		holder.position = cfg.home
 		display.add_child(holder)
-		var sh_w := float(cfg.height) * (1.55 if str(cfg.anim).begins_with("onca") or cfg.anim == "jaguatirica" else 1.05)
-		holder.add_child(art.ground_shadow(sh_w, maxf(8.0, float(cfg.height) * 0.28)))
 		var first_frame: String = ANIM_FRAMES[cfg.anim][0] if ANIM_FRAMES.has(cfg.anim) else str(cfg.anim)
+		var cast_sh: Sprite2D = art.sprite(first_frame, float(cfg.height))
+		cast_sh.name = "CastShadow"
+		cast_sh.z_index = -1
+		var smat := ShaderMaterial.new()
+		smat.shader = SILHOUETTE_SHADOW_SHADER
+		var ftex: Texture2D = art.textures[first_frame]
+		smat.set_shader_parameter("sprite_h", float(ftex.get_height()))
+		smat.set_shader_parameter("skew_x", 0.44)
+		smat.set_shader_parameter("squash_y", 0.28)
+		smat.set_shader_parameter("shadow_opacity", 0.32)
+		cast_sh.material = smat
+		holder.add_child(cast_sh)
+		var sh_w := float(cfg.height) * (1.15 if str(cfg.anim).begins_with("onca") or cfg.anim == "jaguatirica" else 0.78)
+		var contact_sh: Sprite2D = art.ground_shadow(sh_w, maxf(6.0, float(cfg.height) * 0.18))
+		contact_sh.position = Vector2(2.0, 1.0)
+		contact_sh.modulate = Color(0.06, 0.08, 0.04, 0.46)
+		holder.add_child(contact_sh)
 		var spr: Sprite2D = art.sprite(first_frame, float(cfg.height))
 		spr.name = "Sprite"
 		ent["frame_key"] = first_frame
+		ent["base_scale"] = spr.scale
 		holder.add_child(spr)
 
 		var badge := Label.new()
@@ -254,11 +271,11 @@ func _build_ambient_life(display: Node2D, art: RefCounted) -> void:
 	# 3. Aquáticos (igarapé, várzea e foz)
 	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(2360, 1265), 62.0, "swim_arc", Vector2(65, 24), 0.65, Color(1.0, 0.94, 0.96, 0.98), false, true)
 	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(11340, 620), 62.0, "swim_arc", Vector2(55, 26), 0.58, Color(1.0, 0.94, 0.96, 0.98), false, true)
-	_add_ambient_critter(display, art, "Ariranha", "ariranha", Vector2(2042, 1185), 36.0, "crawl", Vector2(12, 8), 0.55, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Ariranha", "ariranha", Vector2(7985, 760), 38.0, "crawl", Vector2(8, 20), 0.52, Color.WHITE, true)
+	_add_ambient_critter(water_life_layer, art, "Ariranha", "ariranha", Vector2(2285, 1175), 36.0, "swim_arc", Vector2(26, 14), 0.52, Color(0.94, 0.98, 0.96, 0.96), false, true)
+	_add_ambient_critter(water_life_layer, art, "Ariranha", "ariranha", Vector2(8095, 760), 38.0, "swim_arc", Vector2(14, 28), 0.48, Color(0.94, 0.98, 0.96, 0.96), false, true)
 	_add_ambient_critter(water_life_layer, art, "Peixe-boi", "peixe_boi", Vector2(11340, 845), 72.0, "swim", Vector2(36, 42), 0.30, Color(0.90, 0.97, 0.96, 0.92), false, true)
-	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(2330, 1410), 24.0, "turtle", Vector2(18, 10), 0.45, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(8005, 960), 24.0, "turtle", Vector2(12, 10), 0.42, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(2320, 1405), 24.0, "turtle", Vector2(9, 6), 0.28, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(8048, 960), 24.0, "turtle", Vector2(8, 6), 0.26, Color.WHITE, true)
 
 	# 4. Peixes translúcidos nadando sob a água (incluindo Poraquê que dá choque se pisado/nadado)
 	for fish_cfg: Array in [
@@ -375,7 +392,8 @@ func tick_ambient(_dt: float, now: float, active_zones: Array = []) -> void:
 			node.position = Vector2(nx, ny)
 			af.pos = node.position
 			if absf(dx) > 0.05: spr.flip_h = dx < 0.0
-			spr.position.y = -48.0 + sin(now * 6.5 + ph) * 3.0
+			spr.position.y = -48.0 + sin(now * 5.2 + ph) * 3.5
+			spr.rotation = clampf(dx * 0.025, -0.14, 0.14)
 		elif mode == "butterfly":
 			var nx := home.x + sin(ph) * amp.x
 			var ny := home.y + cos(ph * 1.7) * amp.y
@@ -398,16 +416,20 @@ func tick_ambient(_dt: float, now: float, active_zones: Array = []) -> void:
 			node.position = Vector2(nx, ny)
 			af.pos = node.position
 			if absf(dx) > 0.03: spr.flip_h = dx < 0.0
+			spr.skew = sin(now * 3.2 + ph) * 0.045
 			if mode == "swim_arc":
-				spr.position.y = -maxf(0.0, sin(ph * 2.2)) * 8.0
-				spr.modulate.a = 0.72 + 0.28 * maxf(0.0, sin(ph * 2.2))
+				var arc := maxf(0.0, sin(ph * 1.8))
+				spr.position.y = -arc * 5.5
+				spr.modulate.a = 0.76 + 0.24 * arc
 		elif mode == "amphibian":
-			var hop := maxf(0.0, sin(ph * 2.5))
-			var nx := home.x + sin(ph * 0.5) * amp.x
-			var ny := home.y + cos(ph * 0.5) * amp.y
+			# Pausa natural no chão entre saltos curtos (sem quicar sem parar)
+			var cycle := fposmod(ph * 0.65, 1.0)
+			var hop := sin(clampf(cycle / 0.35, 0.0, 1.0) * PI) if cycle < 0.35 else 0.0
+			var nx := home.x + sin(ph * 0.35) * amp.x
+			var ny := home.y + cos(ph * 0.35) * amp.y
 			node.position = Vector2(nx, ny)
 			af.pos = node.position
-			spr.position.y = -hop * (6.0 if (night or rain or cheia) else 2.5)
+			spr.position.y = -hop * (5.5 if (night or rain or cheia) else 2.8)
 		elif mode == "crawl":
 			var nx := home.x + sin(ph) * amp.x
 			var ny := home.y + cos(ph * 1.1) * amp.y
@@ -415,6 +437,7 @@ func tick_ambient(_dt: float, now: float, active_zones: Array = []) -> void:
 			node.position = Vector2(nx, ny)
 			af.pos = node.position
 			if absf(dx) > 0.02: spr.flip_h = dx < 0.0
+			spr.skew = sin(now * 6.0 + ph) * 0.03
 		elif mode == "turtle":
 			var nx := home.x + sin(ph) * amp.x
 			var ny := home.y + cos(ph * 0.9) * amp.y
@@ -422,6 +445,7 @@ func tick_ambient(_dt: float, now: float, active_zones: Array = []) -> void:
 			node.position = Vector2(nx, ny)
 			af.pos = node.position
 			if absf(dx) > 0.02: spr.flip_h = dx < 0.0
+			spr.position.y = 0.0
 
 	for mc: Dictionary in mosquito_clouds:
 		var mnode: CPUParticles2D = mc.node
@@ -933,18 +957,21 @@ func sync_visuals(now: float, active_zones: Array = []) -> void:
 		if not alive: continue
 		holder.position = ent.pos
 		var spr := holder.get_node("Sprite") as Sprite2D
+		var cast_sh := holder.get_node_or_null("CastShadow") as Sprite2D
 		var vel: Vector2 = ent.vel
 		var boar: bool = ent.anim == "javali"
 		if absf(vel.x) > (9.0 if boar else 8.0):
 			spr.flip_h = vel.x < 0.0
+			if cast_sh: cast_sh.flip_h = spr.flip_h
 		var moving := vel.length() > 5.0
 		if boar:
 			moving = vel.length() > (6.0 if ent.get("walking", false) else 13.0)
 			ent.walking = moving
-		if ANIM_FRAMES.has(ent.anim):
-			var seq: Array = ANIM_FRAMES[ent.anim]
+		var anim_k: String = str(ent.anim)
+		if ANIM_FRAMES.has(anim_k):
+			var seq: Array = ANIM_FRAMES[anim_k]
 			var frame_idx := int(ent.anim_phase) % seq.size() if moving else 0
-			var desired_key: String = "javali_3" if ent.anim == "javali" and not moving else seq[frame_idx]
+			var desired_key: String = "javali_3" if boar and not moving else seq[frame_idx]
 			if ent.get("frame_key", "") != desired_key and art_ref != null:
 				var height := float(ent.height)
 				if boar:
@@ -952,12 +979,45 @@ func sync_visuals(now: float, active_zones: Array = []) -> void:
 					var frame: Texture2D = art_ref.textures[desired_key]
 					height *= float(frame.get_height()) / float(reference.get_height())
 				art_ref.paint(spr, desired_key, height)
+				if cast_sh:
+					art_ref.paint(cast_sh, desired_key, height)
 				ent["frame_key"] = desired_key
-			spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 1.2 if moving and not boar else 0.0
+				ent["base_scale"] = spr.scale
+			var is_crawler := anim_k in ["jararaca", "lacraia"]
+			spr.position.y = -absf(sin(float(ent.anim_phase) * PI * 0.5)) * 0.9 if (moving and not boar and not is_crawler) else 0.0
+			spr.skew = (sin(float(ent.anim_phase) * PI * 0.65) * 0.05) if (moving and is_crawler) else 0.0
 		else:
-			var gait := sin(float(ent.anim_phase) * PI * 0.5)
-			spr.position.y = -absf(gait) * 1.4 if moving else 0.0
-			spr.rotation = (gait * 0.035) if moving else 0.0
+			var base_sc: Vector2 = ent.get("base_scale", spr.scale)
+			var ph_a := float(ent.anim_phase) * PI * 0.55
+			if anim_k in ["sucuri", "surucucu", "cobra_coral"]:
+				# Serpentes deslizam rente ao chão com ondulação lateral (sem quicar!)
+				var wave := sin(ph_a) if moving else sin(now * 1.4 + float(str(ent.id).hash() % 7)) * 0.25
+				spr.position.y = 0.0
+				spr.rotation = 0.0
+				spr.skew = wave * 0.075
+				spr.scale = Vector2(base_sc.x * (1.0 + wave * 0.035), base_sc.y * (1.0 - wave * 0.025))
+			elif anim_k == "jacare_acu":
+				# Jacaré arrasta-se baixo e pesado (sem pulos nem balanço de pêndulo)
+				var sway := sin(ph_a * 0.8) if moving else 0.0
+				spr.position.y = 0.0
+				spr.rotation = 0.0
+				spr.skew = sway * 0.045
+				spr.scale = base_sc
+			elif anim_k in ["aranha_armadeira", "escorpiao"]:
+				# Aracnídeos correm rente ao solo com micro-vibração lateral rápida
+				var scurry := sin(ph_a * 1.9) if moving else 0.0
+				spr.position.y = 0.0
+				spr.rotation = 0.0
+				spr.skew = scurry * 0.055
+				spr.scale = base_sc
+			else:
+				# Quadrúpedes e aves terrestres: passada orgânica com leve compressão e respiração parada
+				var stride := sin(ph_a)
+				var breathe := sin(now * 2.1 + float(str(ent.id).hash() % 11)) * 0.014
+				spr.position.y = -absf(stride) * 1.1 if moving else 0.0
+				spr.rotation = 0.0
+				spr.skew = (stride * 0.032) if moving else 0.0
+				spr.scale = Vector2(base_sc.x * (1.0 - breathe), base_sc.y * (1.0 + breathe))
 		if float(ent.get("hit_flash", 0.0)) > 0.0:
 			spr.modulate = Color(1.5, 1.4, 1.15)
 		elif float(ent.get("windup", 0.0)) > 0.0:
