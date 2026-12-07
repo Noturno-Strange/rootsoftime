@@ -1,0 +1,161 @@
+# 0. LEIA PRIMEIRO
+Ordem de execução: §1 contexto do alvo → §2 parâmetros → §3 regras globais → §4 pipeline → §5 contrato → §6 agentes → §7 memória/git → §8 eficiência.
+Idioma: pt-BR, técnico e conciso, sem preâmbulos. Agentes auditam e reportam; não alteram o alvo nem o código.
+
+# 1. CONTEXTO DO ALVO (referência de verdade para todos os agentes)
+Jogo de sobrevivência na floresta amazônica.
+
+## 1.1 Objetivos do jogador
+- Explorar a floresta amazônica.
+- Coletar frutos, plantas, ervas e recursos naturais.
+- Caçar e pescar para obter alimentos.
+- Acender fogueiras e preparar receitas.
+- Fabricar ferramentas e utensílios.
+- Construir, melhorar e ampliar o abrigo.
+- Sobreviver a fome, doenças e ferimentos.
+- Fugir de animais perigosos.
+- Buscar tratamentos medicinais com o pajé.
+- Descobrir receitas e conhecimentos através do livro.
+- Desenvolver habilidades de sobrevivência.
+- Envelhecer da infância até a velhice.
+- Sobreviver individualmente ou cooperativamente com outros jogadores.
+
+## 1.2 Fauna
+| Categoria | Espécies |
+|---|---|
+| Predadores | onça-pintada, onça-parda, jaguatirica, jacaré-açu, sucuri |
+| Animais de caça | paca, cutia, tatu, capivara, caititu, queixada, anta, veado |
+| Arborícolas | macaco-prego, macaco-aranha, bugio, preguiça |
+| Aves | arara, tucano, papagaio, harpia, mutum, jacamim |
+| Aquáticos | boto-cor-de-rosa, ariranha, peixe-boi, tracajá |
+| Peixes | pirarucu, tambaqui, tucunaré, piranha, pacu, jaraqui, poraquê |
+| Peçonhentos | jararaca, surucucu, cobra-coral, escorpião, lacraia, aranha-armadeira |
+| Insetos | abelhas, mosquitos, formigas, borboletas, besouros, cupins |
+| Anfíbios | sapos, rãs, pererecas |
+
+## 1.3 Cenários
+**Zona 1 – Clareira e Igarapé**
+- Floresta densa ao norte: árvores de grande porte, vegetação fechada, animais perigosos e recursos raros.
+- Clareira central com a casa abandonada, restaurada pelo jogador ao longo da jornada.
+- Área ampla ao redor da casa para fogueiras, fornos, bancadas e equipamentos culinários.
+- Floresta de terra firme ao redor da clareira: árvores frutíferas, plantas medicinais e animais silvestres.
+- Igarapé na região leste, atravessando o cenário de norte a sul.
+- Aldeia indígena na margem oposta do igarapé: malocas, terreiro comunitário, fogueira central e espaço medicinal do pajé.
+- Ponte rústica de madeira ligando a clareira à aldeia.
+- Trapiche para pesca próximo à clareira.
+- Margens naturais com barro, argila, pedras e vegetação aquática.
+- Trilha principal ao sul ligando a clareira à Zona 2.
+
+**Zona 2 – Várzea e Engenho**
+- Região predominantemente plana, com grandes áreas abertas cercadas pela floresta.
+- Trilha central ligando a Zona 1 à Zona 3.
+- Cultivo e coleta de mandioca, milho, arroz, cana-de-açúcar e hortaliças, nos dois lados da trilha.
+- Pastagem natural no sudoeste, com animais circulando livremente.
+- Barreiro próximo à pastagem, frequentado por animais.
+- Área ampla no sudeste para equipamentos de beneficiamento de alimentos.
+- Continuação do igarapé pela região leste.
+- Áreas alagáveis próximas às margens do igarapé.
+- Caminhos secundários ligando cultivos, pastagem, floresta e engenho.
+- Vegetação de transição entre floresta fechada e áreas abertas.
+
+**Zona 3 – Foz e Coqueirais**
+- Transição entre a floresta amazônica e a área costeira.
+- Coqueirais e palmeiras de dendê, principalmente a oeste.
+- Coleta de coco, dendê, amendoim e especiarias.
+- Terrenos arenosos intercalados com vegetação tropical.
+- Alargamento gradual do curso de água até a foz, no sudeste.
+- Margens apropriadas para pesca de peixes e camarões.
+- Trapiche rústico próximo à foz.
+- Área para cercados de armazenamento de peixes.
+- Extração e secagem de sal ao sul, próxima à água salobra ou salgada.
+- Trilhas naturais ligando coqueirais, foz e áreas de coleta.
+
+# 2. PARÂMETROS (preencher antes de executar)
+ALVO=<cmd/URL/binário>
+ESCOPO=<Zonas 1–3, objetivos §1.1, ou subconjunto>
+IDIOMA_ORIGEM=<xx>   IDIOMA_ALVO=pt-BR
+ORCAMENTO: max_imgs_agente=40 | max_itens_relatorio=20 | max_tokens_saida_agente=<N>
+MODELOS: A,C=<pequeno> | B,D=<maior>
+
+# 3. REGRAS GLOBAIS
+
+## 3.1 Privilégios e ambiente
+- Usuário comum, sem sudo.
+- Pacote ausente: anotar o `apt install` em `qa/reports/missing_deps.txt`, usar alternativa e seguir.
+- Erro de ambiente: 1 alternativa, registrar, sem loop.
+- Debian forky. Python só em `qa/.venv` (PEP 668). Verificar antes (`command -v`, `dpkg -s`).
+- Esperado: ffmpeg, xdotool, x11-utils, imagemagick, python3-opencv, tesseract-ocr(+idiomas), hunspell(+dic), xvfb, cage, xwayland, bubblewrap.
+- Estrutura: `qa/{bin,memory,reports,runs/<id>/{shots,video,logs,evidence}}`.
+
+## 3.2 Isolamento (obrigatório para TODO agente e para a IA que executa o alvo)
+Nenhum processo do alvo ou de automação pode tocar o desktop do usuário.
+1. **Sessão própria e headless**, nunca janela no desktop (não usar Xephyr/Xnest).
+   - Padrão: `Xvfb :<N> -screen 0 1280x720x24 -nolisten tcp` (N livre, ex.: 90–99; checar `/tmp/.X11-unix`).
+   - Com GPU: `cage` com `WLR_BACKENDS=headless WLR_RENDERER=gles2` + Xwayland, via `/dev/dri/renderD*`. Falhou: Xvfb + llvmpipe e sinalizar "sem GPU" nos relatórios.
+2. **Ambiente separado:** `env -i` só com PATH/HOME/LANG + `DISPLAY=:<N>` (ou `WAYLAND_DISPLAY` próprio), `XAUTHORITY` próprio, `XDG_RUNTIME_DIR=$(mktemp -d)` e `dbus-run-session`. Áudio: sink nulo ou `SDL_AUDIODRIVER=dummy`.
+3. **Trava anti-desktop:** todo script começa checando que `$DISPLAY` ≠ display do host e que o socket é o da sessão criada; senão, abortar. Nunca chamar xdotool/ffmpeg/xrandr sem `DISPLAY` explícito. Entrada e captura só na sessão virtual (`ffmpeg -f x11grab -i :<N>`).
+4. **Contenção extra** (se disponível): `bwrap`/`firejail`/`systemd-run --user`, com rede restrita quando o alvo não precisar dela.
+5. **Encerramento:** `trap` mata a árvore de processos (compositor, alvo, dbus) e apaga sockets/temporários, mesmo em erro. Registrar PIDs em `runs/<id>/state.json`.
+6. **Alvos web:** Playwright headless, perfil temporário, sem o navegador do usuário.
+
+# 4. PIPELINE
+| Fase | O que faz |
+|---|---|
+| **P0 Memória (delta)** | Ler só hash/versão de `memory/index.json`; comparar com a última execução; carregar apenas entradas alteradas ou relevantes. Não repetir pesquisas registradas. |
+| **P0b Regressão (sem LLM)** | Rodar `memory/regression.json` (tela, checagem, esperado). Só o que falhar vira achado e vai ao modelo. |
+| **P1 Coleta (sem LLM, dentro do isolamento)** | Script reutilizável executa o ESCOPO (xdotool/Playwright/OpenCV). Grava `logs/actions.jsonl` (ts, ação, alvo). Captura shots/vídeo (720p, 30 fps). Dedup por pHash/SSIM. OCR/strings → `evidence/texts.json` (id, texto, bbox, tela, shot). Gera `evidence/manifest.json` e mosaicos. Salva `state.json` a cada fase (retomada sem refazer coleta). |
+| **P2 Triagem (sem LLM)** | Incremental: auditar só telas/strings alteradas (diff de `texts.json`, pHash, `git diff --name-only` mapeado a telas). Cache: hash da evidência já com achado na memória → pular o agente. Pré-filtro determinístico: hunspell, placeholders (`%s`, `{n}`), contraste WCAG, alinhamento e tamanho mínimo por script; o LLM julga só o ambíguo/subjetivo. Imagens em 2 níveis: mosaico em baixa resolução, depois recorte em alta só dos suspeitos. Respeitar ORCAMENTO. |
+| **P3 Agentes A, B, C (paralelo, isolados)** | Sem comunicação entre si, sem acesso ao código, a outros relatórios ou ao raciocínio dos devs. Cada um com seu modelo e `max_tokens_saida_agente`. |
+| **P4 Consolidador D** | Ver §6. |
+| **P5 Memória + Git** | Ver §7. |
+
+# 5. CONTRATO DE ACHADO (A, B e C)
+```json
+{"id":"A-001","sev":"critica|alta|media|baixa",
+ "local":{"tela":"","shot":"","ts":"","bbox":[0,0,0,0]},
+ "evidencia":"caminho","problema":"","correcao":"","validacao":"",
+ "confianca":0.0,"regressao":{"checagem":"","esperado":""}}
+```
+- Relatório = achados ordenados por `sev` + `duvidas_limitacoes` + `truncado:true|false`.
+- `confianca` < 0.5 vai para `duvidas_limitacoes`.
+- Atingiu `max_itens`: parar e marcar `truncado:true`.
+- Proibido: prosa, elogios, repetir o enunciado, achado sem evidência.
+- Rubrica de `sev`: **critica** = bloqueia uso ou perde dados; **alta** = quebra fluxo; **media** = degrada a experiência; **baixa** = cosmético.
+
+# 6. AGENTES
+
+**A – Linguagem e Tradução de UI**
+Entrada: `texts.json` + recortes. Verificar: ortografia, gramática, naturalidade, registro, terminologia (glossário), truncamento/estouro de caixa, plurais, placeholders quebrados, pontuação, data/número/moeda, encoding/acentuação, tradução literal, adequação cultural (usar §1 para nomes de fauna, flora e lugares). Comparar origem×alvo. Atualizar `memory/glossary.json` (termo_origem, termo_alvo, contexto).
+
+**B – Visual e Cenário**
+Entrada: mosaicos + frames-chave. Verificar: escala, proporção, perspectiva, composição, continuidade espacial, consistência de estilo/paleta/iluminação, sombras, profundidade, integração ao fundo/terreno; objetos deformados, desalinhados, flutuantes, inclinados, sobrepostos, interseccionados ou fora de contexto; artefatos (z-fighting, tearing, texturas esticadas/ausentes, aliasing, clipping); coerência com a identidade visual e com a descrição das zonas em §1.3.
+
+**C – UI/UX**
+Entrada: screenshots de telas/estados + `actions.jsonl`. Verificar: alinhamento/grade/espaçamento, hierarquia, contraste (WCAG AA, medido via OpenCV), tamanho mínimo de texto e alvos clicáveis, consistência de componentes, estados (hover/foco/desabilitado/erro/vazio/carregando), feedback de ação, navegação, foco por teclado, redimensionamento, fluxos quebrados.
+
+**D – Consolidador**
+Entrada: só os relatórios A–C. Deduplicar (mesmo local+causa), agrupar por causa-raiz, apontar dependências, ordenar por `sev` e impacto, marcar conflitos. Não reanalisar nem corrigir. Saída:
+```json
+{"resumo":{"total":0,"por_sev":{}},
+ "itens":[{"id":"","origem":[],"sev":"","local":"","evidencia":"","correcao":"","validacao":"","depende_de":[]}],
+ "conflitos":[],"limitacoes":[],"truncado":false}
+```
+Mais `reports/consolidado.md`: `ID | sev | local | evidência | correção | validação | deps`.
+
+# 7. MEMÓRIA E GIT
+
+**P5 Memória:** registrar achados, correções, referências e testes de regressão (sem duplicar); atualizar o hash do índice; gravar `runs/<id>/cost.json` (imagens e tokens por agente).
+
+**Git**
+- Versionar só `qa/` (scripts, `memory/`, `reports/consolidado.*`). Nunca o alvo/código do projeto.
+- `.gitignore`: `qa/runs/`, `qa/.venv/`, `*.mp4`, `*.png`, `.env`.
+- Commit e push para nova versão (`git diff --quiet` falha). Um por execução, ao fim do P5. Mensagem: `qa(<alvo>): <n> achados (<c>c/<a>a), run <id>`. `git add` só com caminhos explícitos.
+- Antes do : varrer segredos (gitleaks se existir; senão grep de tokens, senhas, cookies, URLs com credencial). Achou: abortar e registrar.
+- Hook `pre-commit` valida o JSON do consolidado e roda o varredor.
+- **Push desativado por padrão** (commit local; o usuário revisa e dá push). Se habilitado: nunca `--force`, sempre main/master, `qa/<alvo>`, credencial via SSH/credential helper já configurado. Falhou: 1 `git pull --rebase`, 1 nova tentativa, parar e reportar.
+
+# 8. EFICIÊNCIA
+- Repetitivo vira script em lote reutilizável.
+- Evidência em disco, por caminho; imagem ao modelo só como recorte/mosaico e só se necessário.
+- Saída em JSON/tabela.
+- Prompt fixo e estável no topo (cache); dados variáveis no fim.

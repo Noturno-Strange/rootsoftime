@@ -4,8 +4,9 @@ var game: Node
 var count := 2
 var role := ""
 var start: int
-const HUNT_SPOT := Vector2(1110, 895)
+const HUNT_SPOT := Vector2(1180, 560)
 const HUNT_STANCE := HUNT_SPOT - Vector2(45, 0)
+const SHORE_SPOT := Vector2(9480, 560)
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -57,7 +58,7 @@ func run() -> void:
 		if count == 2:
 			var guest: int = game.actors.keys().filter(func(peer: int) -> bool: return peer != 1)[0]
 			game.actors[1].position = game.land.anchors.pier
-			game.actors[guest].position = Vector2(8028, 850)
+			game.actors[guest].position = SHORE_SPOT
 			game.farm.unlock_tool(3)
 			if not game.perform(1, "pier", 3): return fail("lançamento do anfitrião no trapiche")
 			game.dirty = true
@@ -113,7 +114,7 @@ func run() -> void:
 			await process_frame
 		if game.farm.state.book.count("Javali") != 1: return fail("descoberta compartilhada no Livro")
 		if count == 2:
-			while elapsed() < 24 and (not game.farm.has_tool(3) or not game.actors.has(me) or game.actors[me].position.distance_to(Vector2(8028, 850)) > 10.0):
+			while elapsed() < 24 and (not game.farm.has_tool(3) or not game.actors.has(me) or game.actors[me].position.distance_to(SHORE_SPOT) > 10.0):
 				await process_frame
 			game.request_shore_fishing.rpc_id(1, 3)
 			var key: String = game.farm.fishing_job_key(me)

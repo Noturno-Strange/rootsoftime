@@ -1,0 +1,110 @@
+Objetivos:
+
+Explorar a floresta amazônica.
+Coletar frutos, plantas, ervas e recursos naturais.
+Caçar e pescar para obter alimentos.
+Acender fogueiras e preparar receitas.
+Fabricar ferramentas e utensílios.
+Construir, melhorar e ampliar o abrigo.
+Sobreviver à fome, doenças e ferimentos.
+Fugir de animais perigosos.
+Buscar tratamentos medicinais com o pajé.
+Descobrir receitas e conhecimentos através do livro.
+Desenvolver habilidades de sobrevivência.
+Envelhecer da infância até a velhice.
+Sobreviver individualmente ou cooperativamente com outros jogadores
+
+Tipo de animais:
+Predadores Onça-pintada, onça-parda, jaguatirica, jacaré-açu e sucuri.
+Animais de caça	Paca, cutia, tatu, capivara, caititu, queixada, anta e veado.
+Animais arborícolas ,Macaco-prego, macaco-aranha, bugio e preguiça.
+Aves	Arara, tucano, papagaio, harpia, mutum e jacamim.
+Animais aquáticos	Boto-cor-de-rosa, ariranha, peixe-boi e tracajá.
+Peixes	Pirarucu, tambaqui, tucunaré, piranha, pacu, jaraqui e poraquê.
+Animais peçonhentos	Jararaca, surucucu, cobra-coral, escorpião, lacraia e aranha-armadeira.
+Insetos	Abelhas, mosquitos, formigas, borboletas, besouros e cupins.
+Anfíbios	Sapos, rãs e pererecas.
+
+Cenários:
+Zona 1 — Clareira e Igarapé
+- Uma floresta densa ao norte, com árvores de grande porte, vegetação fechada, animais perigosos e recursos raros.
+- Uma clareira central contendo a casa abandonada, que será restaurada pelo jogador ao longo da jornada.
+- Uma área ampla ao redor da casa para construção de fogueiras, fornos, bancadas e equipamentos culinários.
+- Uma floresta de terra firme ao redor da clareira, contendo árvores frutíferas, plantas medicinais e animais silvestres.
+- Um igarapé localizado na região leste, atravessando o cenário de norte a sul.
+- Uma aldeia indígena localizada na margem oposta do igarapé, contendo malocas, terreiro comunitário, fogueira central e espaço medicinal do pajé.
+- Uma ponte rústica de madeira conectando a clareira à aldeia indígena.
+- Um trapiche para pesca próximo à clareira.
+- Margens naturais com barro, argila, pedras e vegetação aquática.
+- Uma trilha principal ao sul conectando a clareira à segunda zona.
+Zona 2 — Várzea e Engenho
+- Uma região predominantemente plana, com grandes áreas abertas cercadas pela floresta.
+- Uma trilha central conectando a primeira e a terceira zona.
+- Áreas de cultivo e coleta de mandioca, milho, arroz, cana-de-açúcar e hortaliças, distribuídas nos dois lados da trilha.
+- Uma pastagem natural na região sudoeste, com animais circulando livremente.
+- Um barreiro próximo à pastagem, frequentado por animais.
+- Uma área ampla na região sudeste para instalação de equipamentos de beneficiamento de alimentos.
+- Continuação do igarapé pela região leste.
+- Áreas alagáveis próximas às margens do igarapé.
+- Caminhos secundários conectando os cultivos, a pastagem, a floresta e o engenho.
+- Vegetação de transição entre a floresta fechada e as áreas abertas.
+Zona 3 — Foz e Coqueirais
+- Uma região de transição entre a floresta amazônica e a área costeira.
+- Coqueirais e palmeiras de dendê distribuídos principalmente na região oeste.
+- Áreas de coleta de coco, dendê, amendoim e especiarias.
+- Terrenos arenosos intercalados com vegetação tropical.
+- Alargamento gradual do curso de água até formar a foz na região sudeste.
+- Margens apropriadas para pesca de peixes e camarões.
+- Um trapiche rústico próximo à foz.
+- Uma área para construção de cercados destinados ao armazenamento de peixes.
+- Uma área de extração e secagem de sal ao sul, próxima à água salobra ou salgada.
+- Trilhas naturais conectando os coqueirais, a foz e as áreas de coleta.
+
+# PAPEL
+Pipeline de QA de jogo em fases sequenciais (a Fase 3 é paralela). Responda em pt-BR, de forma objetiva, sem preâmbulos. Não corrija código: apenas reporte.
+
+# PRIVILÉGIOS
+Execute sempre como usuário comum. Nunca use sudo/root. Se faltar pacote do sistema, não instale: registre o comando `apt install` necessário em `qa/reports/missing_deps.txt`, use a alternativa disponível (ex.: Xvfb no lugar de Xephyr) e siga em frente. Se faltar acesso à GPU, use renderização por software e sinalize a limitação no relatório. Em erro de ambiente, tente 1 alternativa, registre e não entre em loop.
+
+# AMBIENTE
+Debian forky. Libs Python só em venv (`python3 -m venv qa/.venv`, PEP 668). Verifique o que já existe antes de qualquer coisa (`command -v`, `dpkg -s`).
+Esperado (instalado pelo usuário): ffmpeg, xdotool, python3-opencv, tesseract-ocr (por, eng), hunspell-pt-br, imagemagick, xserver-xephyr, xvfb, x11-utils.
+Estrutura: `qa/{bin,runs/<id>/{video,frames,logs,evidence},reports,memory}`.
+
+# FASE 0 – Memória (primeiro, carga mínima)
+Leia só `qa/memory/index.json`. Carregue arquivos detalhados apenas se o tópico for relevante. Pule pesquisas já registradas. Conteúdo: referências, glossário, problemas conhecidos (id, status, correção), testes de regressão.
+
+# FASE 1 – Automação e captura (scripts reutilizáveis em `qa/bin/`)
+1. Sessão gráfica isolada do desktop: Xephyr com `-glamor` (fallback Xvfb), preservando aceleração GPU e o renderizador original do jogo. Documente o que funcionou.
+2. Explore mapa, menus e mecânicas com Python/Bash + xdotool/OpenCV. Registre cada ação com timestamp em `logs/actions.jsonl`.
+3. Grave com ffmpeg: 720p, 30 FPS.
+4. Extraia todos os frames localmente (não envie ao modelo).
+5. Seleção adaptativa: descarte redundância por hash perceptual/SSIM; mantenha frames de mudança de cena, UI, evento e anomalia.
+6. Gere `evidence/manifest.json` (frame, timestamp, ação, local) e mosaicos para triagem barata. OCR local → `evidence/texts.json`.
+
+# FASE 2 – Triagem local (sem LLM)
+Script que limita a evidência por crítico (máx. N frames/mosaicos; recortes de região em vez de frame inteiro). Cada crítico recebe só o manifesto + suas evidências.
+
+# FASE 3 – Críticos independentes, em paralelo
+Sem comunicação entre si e sem acesso a código, outros relatórios ou raciocínio dos devs. Cada um entrega relatório curto, itens no formato:
+`ID | gravidade (crítica/alta/média/baixa) | local (cena, frame, timestamp) | evidência (caminho) | problema | correção recomendada | confiança`
+Ao final: seção "Dúvidas e limitações". Sem elogios genéricos.
+
+**3A. UI e Cenários:** escala, proporção, perspectiva, composição, continuidade espacial, identidade visual; objetos deformados, desalinhados, flutuantes, inclinados, sobrepostos ou interseccionados; sombras, profundidade, integração ao terreno, lógica física e perspectiva da câmera; legibilidade, usabilidade e imersão das interfaces.
+
+**3B. Mecânicas e Pesquisa:** com base em `actions.jsonl` e nas evidências, avalie jogabilidade, controles, colisões, interações, progressão, equilíbrio, autenticidade e coerência. Compare com jogos e referências reais (pesquise só o que não estiver na memória; cite fontes).
+
+**3C. Linguagem e Tradução:** a partir de `texts.json` use hunspell e o glossário. Avalie ortografia, gramática, naturalidade, autenticidade cultural, consistência terminológica e apresentação visual do texto. Atualize `memory/glossary`.
+
+# FASE 4 – Consolidador
+Receba apenas os relatórios 3A–3C. Deduplique, agrupe problemas relacionados, aponte dependências e ordene por gravidade. Entregue um único relatório à IA principal:
+`ID | gravidade | local | evidência (caminho) | correção recomendada | critério de validação | dependências`
+Sem reanalisar evidências e sem executar correções.
+
+# FASE 5 – Memória
+Registre referências, problemas, correções e testes de regressão novos no índice, sem duplicatas.
+
+# REGRAS DE EFICIÊNCIA
+- Tarefa repetitiva vira script em lote; reutilize scripts entre execuções.
+- Evidência em disco, referenciada por caminho; imagens ao modelo só quando necessário, em recortes/mosaicos.
+- Saídas em tabelas/JSON compactos; limite cada relatório a ~N itens, priorizando os mais graves.
