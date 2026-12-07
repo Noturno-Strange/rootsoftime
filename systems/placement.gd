@@ -783,8 +783,8 @@ func _build_varzea_zone() -> void:
 		["acerola_tree", Vector2(1540, 1595), 165, 16],
 		["banana", Vector2(395, 1185), 152, 16],
 		["banana", Vector2(575, 735), 158, 16],
-		["buriti", Vector2(1185, 560), 228, 18],
-		["banana", Vector2(1148, 535), 138, 14],
+		["buriti", Vector2(1195, 555), 228, 18],
+		["banana", Vector2(1055, 575), 138, 14],
 		["cupuacu_maduro", Vector2(885, 432), 160, 17],
 		["acai_tree", Vector2(664, 875), 187, 14],
 		["buriti", Vector2(1580, 420), 218, 18],
@@ -1157,13 +1157,13 @@ func _build_indigenous_village() -> void:
 	var r_bench_ill := r_bench.get_node_or_null("Illustration") as Sprite2D
 	if r_bench_ill:
 		r_bench_ill.flip_h = true
-	place("indigenous_pots", Vector2(2278, 466), 36, 10)
-	place("indigenous_pots", Vector2(2012, 368), 32, 10)
-	place("indigenous_pots", Vector2(2462, 435), 34, 10)
+	place("indigenous_pots", Vector2(2278, 466), 29, 10)
+	place("indigenous_pots", Vector2(2012, 368), 27, 10)
+	place("indigenous_pots", Vector2(2462, 435), 28, 10)
 	place("village_log_bench_ew", Vector2(2525, 588), 34, 14)
-	place("indigenous_pots", Vector2(2568, 578), 34, 10)
+	place("indigenous_pots", Vector2(2568, 578), 28, 10)
 	place("fish_drying_rack", Vector2(2510, 675), 86, 18)
-	place("paje_herb_space", Vector2(2415, 515), 76, 22)
+	place("paje_herb_space", Vector2(2415, 515), 78, 22)
 	scenery_reservations.append(Rect2(2455, 540, 145, 165))
 
 	# Roçado indígena comunitário decorativo na borda sudoeste da praça
@@ -1187,20 +1187,12 @@ func _build_indigenous_village() -> void:
 		anchors[key] = npc_cfg[2] + Vector2(0, 14)
 
 func _build_igarape() -> void:
-	# Ponte rústica de madeira com sombra suave na água, estacas submersas e pedras de apoio
+	# Ponte rústica de madeira com sombra suave na água, estacas pintadas e cabeceiras desobstruídas
 	_add_pier_water_shadow(PackedVector2Array([
 		Vector2(1690, 560), Vector2(1845, 484), Vector2(1895, 514), Vector2(1735, 606)
 	]))
-	for p_base: Vector2 in [Vector2(1724, 576), Vector2(1782, 546), Vector2(1842, 516), Vector2(1748, 594), Vector2(1806, 564), Vector2(1866, 534)]:
-		var piling := Polygon2D.new()
-		piling.polygon = PackedVector2Array([
-			p_base + Vector2(-4, -18), p_base + Vector2(4, -18),
-			p_base + Vector2(4, 8), p_base + Vector2(-4, 8)
-		])
-		piling.color = Color("#2d2015", 0.92)
-		soil_layer.add_child(piling)
-	place("mossy_boulder_1", Vector2(1646, 568), 34, 0)
-	place("mossy_boulder_2", Vector2(1896, 476), 34, 0)
+	place("mossy_boulder_1", Vector2(1618, 582), 32, 0)
+	place("mossy_boulder_2", Vector2(1908, 472), 32, 0)
 	var bridge_spr: Sprite2D = art.sprite("wooden_bridge", 175.0)
 	bridge_spr.position = Vector2(1772, 608)
 	soil_layer.add_child(bridge_spr)
@@ -1428,7 +1420,7 @@ func _build_biodiversity() -> void:
 	for gy in range(290, 2060, 138):
 		for gx in range(175, 2760, 152):
 			var cand := Vector2(float(gx) + rng.randf_range(-46.0, 46.0), float(gy) + rng.randf_range(-42.0, 42.0))
-			if not _is_clear_for_scenery(cand, 78.0, 82.0): continue
+			if not _is_clear_for_scenery(cand, 96.0, 84.0): continue
 			if _dist_to_trails(cand + Vector2(0, -56.0)) < 68.0: continue
 			if _dist_to_trails(cand + Vector2(0, -110.0)) < 76.0: continue
 			if _dist_to_trails(cand + Vector2(0, -165.0)) < 62.0: continue
@@ -1438,7 +1430,7 @@ func _build_biodiversity() -> void:
 			if Rect2(1980, 1180, 280, 220).has_point(cand): continue
 			var too_close := false
 			for pt: Vector2 in placed_trees:
-				if cand.distance_to(pt) < 122.0:
+				if cand.distance_to(pt) < 148.0:
 					too_close = true
 					break
 			if too_close: continue
@@ -1467,8 +1459,8 @@ func _build_biodiversity() -> void:
 					overlap = true
 					break
 			if overlap: continue
-			var bk: String = bush_keys[(sx + sy) % bush_keys.size()]
-			var bh := rng.randf_range(76.0, 112.0)
+			var bk: String = bush_keys[rng.randi_range(0, bush_keys.size() - 1)]
+			var bh := rng.randf_range(68.0, 110.0)
 			var node := place(bk, bpos, bh, 0)
 			var ill := node.get_node("Illustration") as Sprite2D
 			if ill:
