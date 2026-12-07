@@ -186,21 +186,21 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	var bounce := (3.6 if sprinting else 1.2) * ratio
 	var fish_tug := sin(float(Time.get_ticks_msec()) * 0.014) * 1.2 if (fishing_active and fishing_biting and not moving) else 0.0
 	if swimming:
-		figure.position = Vector2(0.0, (13.0 if wading else 22.0) * ratio + sin(swim_time) * (2.2 if moving else 1.1))
+		figure.position = Vector2(0.0, (14.0 if wading else 24.0) * ratio + sin(swim_time) * (2.6 if moving else 1.2))
 		if acting and not uses_native_action:
 			figure.rotation = dir_sign * sin(act_t * PI) * 0.07
 		else:
-			figure.rotation = dir_sign * (0.24 if moving else 0.03) + sin(swim_time) * (0.07 if moving else 0.02)
+			figure.rotation = dir_sign * (0.32 if moving else 0.04) + sin(swim_time) * (0.09 if moving else 0.025)
 		figure.material = _swim_mat
 		_swim_mat.set_shader_parameter("sprite_h", float(figure.texture.get_height()))
-		_swim_mat.set_shader_parameter("submerge", (0.34 if wading else 0.44) + 0.02 * sin(swim_time))
+		_swim_mat.set_shader_parameter("submerge", (0.38 if wading else 0.50) + 0.025 * sin(swim_time))
 		_swim_mat.set_shader_parameter("swim_phase", swim_time)
 		swim_ripple.visible = true
 		var wake_phase := fposmod(swim_time, TAU) / TAU
-		swim_ripple.position = Vector2(0.0, (-12.0 if wading else -16.0) * ratio) - last_dir * (12.0 * ratio * wake_phase if moving else 0.0)
-		var rp_scale := 0.78 + 0.56 * wake_phase
+		swim_ripple.position = Vector2(0.0, (-12.0 if wading else -18.0) * ratio) - last_dir * (14.0 * ratio * wake_phase if moving else 0.0)
+		var rp_scale := 0.84 + 0.62 * wake_phase
 		swim_ripple.scale = Vector2(rp_scale * ratio, rp_scale * ratio)
-		swim_ripple.default_color = Color(0.75, 0.92, 0.94, (0.58 if wading else 0.68) * sin(PI * wake_phase))
+		swim_ripple.default_color = Color(0.84, 0.96, 0.98, (0.68 if wading else 0.82) * sin(PI * wake_phase))
 	else:
 		figure.material = null
 		swim_ripple.visible = false

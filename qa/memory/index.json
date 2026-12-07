@@ -10,11 +10,11 @@
  "resumo": {
   "glossario_termos": 188,
   "problemas_total": 35,
-  "problemas_abertos": 35,
+  "problemas_abertos": 8,
   "referencias": 0,
   "testes_regressao": 35
  },
- "atualizado": "2026-12-07T02:34:13",
- "hash": "6d38fa41bd348056",
+ "atualizado": "2026-12-07T02:47:31",
+ "hash": "266012bd670445a5",
  "ultimo_run": "run01"
 }

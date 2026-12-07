@@ -140,6 +140,7 @@ var pier_floor := PackedVector2Array(PIER_DECK)
 var bridge_floor := PackedVector2Array(BRIDGE_DECK)
 var foz_pier_floor := PackedVector2Array(FOZ_PIER_DECK)
 var varzea_flood_pools: Array[Sprite2D] = []
+var canopy_nodes: Array[Dictionary] = []
 var curral_bases: Dictionary = {}
 var hut_reveals: Dictionary[Sprite2D, float] = {}
 var roofs: Dictionary = {}
@@ -276,13 +277,13 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 			sh.position = Vector2(24.0, -1.0)
 			sh.modulate = Color(0.06, 0.05, 0.04, 0.96)
 		elif key == "fish_drying_rack":
-			sh.scale *= Vector2(1.22, 1.18)
+			sh.scale *= Vector2(1.26, 1.22)
 			sh.position += Vector2(8.0, -1.0)
-			sh.modulate = Color(0.07, 0.06, 0.04, 0.80)
+			sh.modulate = Color(0.05, 0.04, 0.03, 0.90)
 		elif key == "wooden_canoe":
 			sh.position += Vector2(10.0, -2.0)
-			sh.scale *= Vector2(0.95, 0.90)
-			sh.modulate = Color(0.03, 0.07, 0.07, 0.42)
+			sh.scale *= Vector2(0.98, 0.94)
+			sh.modulate = Color(0.02, 0.06, 0.07, 0.64)
 		elif key == "shrimp_trap":
 			sh.position += Vector2(8.0, -1.0)
 			sh.scale *= Vector2(1.05, 1.15)
@@ -308,6 +309,8 @@ func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key:
 		wmat.set_shader_parameter("sprite_h", float(tex.get_height()))
 		illustration.material = wmat
 	node.add_child(illustration)
+	if is_tree and height >= 120.0:
+		canopy_nodes.append({"spr": illustration, "pos": pos, "w": sprite_width, "h": height})
 	if is_tree and art.textures.has("grass_tuft"):
 		var tuft: Sprite2D = art.sprite("grass_tuft", maxf(18.0, height * 0.12))
 		tuft.position = Vector2(0, 5)
@@ -1154,11 +1157,11 @@ func _build_indigenous_village() -> void:
 	var r_bench_ill := r_bench.get_node_or_null("Illustration") as Sprite2D
 	if r_bench_ill:
 		r_bench_ill.flip_h = true
-	place("indigenous_pots", Vector2(2278, 466), 52, 12)
-	place("indigenous_pots", Vector2(2012, 368), 38, 10)
-	place("indigenous_pots", Vector2(2462, 435), 46, 10)
-	place("village_log_bench_ew", Vector2(2525, 588), 40, 16)
-	place("indigenous_pots", Vector2(2568, 578), 46, 10)
+	place("indigenous_pots", Vector2(2278, 466), 36, 10)
+	place("indigenous_pots", Vector2(2012, 368), 32, 10)
+	place("indigenous_pots", Vector2(2462, 435), 34, 10)
+	place("village_log_bench_ew", Vector2(2525, 588), 34, 14)
+	place("indigenous_pots", Vector2(2568, 578), 34, 10)
 	place("fish_drying_rack", Vector2(2510, 675), 86, 18)
 	place("paje_herb_space", Vector2(2415, 515), 76, 22)
 	scenery_reservations.append(Rect2(2455, 540, 145, 165))
@@ -1184,12 +1187,20 @@ func _build_indigenous_village() -> void:
 		anchors[key] = npc_cfg[2] + Vector2(0, 14)
 
 func _build_igarape() -> void:
-	# Ponte rústica de madeira com sombra suave na água e pedras de apoio nas cabeceiras
+	# Ponte rústica de madeira com sombra suave na água, estacas submersas e pedras de apoio
 	_add_pier_water_shadow(PackedVector2Array([
 		Vector2(1690, 560), Vector2(1845, 484), Vector2(1895, 514), Vector2(1735, 606)
 	]))
-	place("mossy_boulder_1", Vector2(1660, 562), 36, 0)
-	place("mossy_boulder_2", Vector2(1890, 480), 36, 0)
+	for p_base: Vector2 in [Vector2(1724, 576), Vector2(1782, 546), Vector2(1842, 516), Vector2(1748, 594), Vector2(1806, 564), Vector2(1866, 534)]:
+		var piling := Polygon2D.new()
+		piling.polygon = PackedVector2Array([
+			p_base + Vector2(-4, -18), p_base + Vector2(4, -18),
+			p_base + Vector2(4, 8), p_base + Vector2(-4, 8)
+		])
+		piling.color = Color("#2d2015", 0.92)
+		soil_layer.add_child(piling)
+	place("mossy_boulder_1", Vector2(1646, 568), 34, 0)
+	place("mossy_boulder_2", Vector2(1896, 476), 34, 0)
 	var bridge_spr: Sprite2D = art.sprite("wooden_bridge", 175.0)
 	bridge_spr.position = Vector2(1772, 608)
 	soil_layer.add_child(bridge_spr)
@@ -1824,3 +1835,17 @@ func face_speaker(key: String, where: Vector2) -> void:
 	if residents.has(key):
 		var portrait: Sprite2D = residents[key]
 		portrait.flip_h = where.x < portrait.global_position.x
+
+func update_canopy_fade(viewer: Vector2, delta: float) -> void:
+	var rate := clampf(delta * 9.0, 0.0, 1.0)
+	for cn: Dictionary in canopy_nodes:
+		var spr := cn.spr as Sprite2D
+		if not is_instance_valid(spr):
+			continue
+		var pos: Vector2 = cn.pos
+		var dx := absf(viewer.x - pos.x)
+		var target_a := 1.0
+		if dx < float(cn.w) * 0.46 and viewer.y < pos.y - 6.0 and viewer.y > pos.y - float(cn.h) * 0.94:
+			target_a = 0.38
+		if absf(spr.modulate.a - target_a) > 0.01:
+			spr.modulate.a = lerpf(spr.modulate.a, target_a, rate)

@@ -398,7 +398,7 @@ func _ready() -> void:
 		var nm := str(ubar[u_idx].get("item", ""))
 		if nm.is_empty() or farm.inventory_count(me_id, nm) <= 0:
 			var slot_num := hud.slot_order.find(5 + u_idx) + 1
-			hud.status("Espaço [%d] vazio · arraste um item da Mochila [I] para a Barra Usável." % slot_num)
+			hud.status("Espaço [%d] vazio · arraste um item da Mochila [I] para a barra de atalhos." % slot_num)
 			return
 		var already := (hud.tool_id == 0 and farm.active_usable_of(me_id) == u_idx)
 		var is_edible := Survival.REMEDIES.has(nm) or Survival.MEAL_VALUES.has(nm) or Survival.RAW_FOODS.has(nm) or not farm.culinary_dish_stats(nm).is_empty()
@@ -703,6 +703,14 @@ func return_to_title() -> void:
 	_refresh_title_slots()
 	hud.show_title_screen(Save.has_save())
 
+func _close_all_modals() -> void:
+	if hud.station_page and hud.station_page.visible: hud.close_station_panel()
+	if hud.workshop_page and hud.workshop_page.visible: hud.close_workshop()
+	if hud.avatar_picker and hud.avatar_picker.visible: hud.close_avatar_picker()
+	if hud.inventory_page and hud.inventory_page.visible: hud.close_inventory()
+	if hud.storage_page and hud.storage_page.visible: hud.close_storage()
+	if hud.page and hud.page.visible: hud.toggle()
+
 func _input(event: InputEvent) -> void:
 	if not is_node_ready() or sleeping_busy: return
 	if rebinding and event is InputEventKey and event.pressed and not event.echo:
@@ -746,27 +754,32 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_B:
 			if hud.workshop_page.visible:
 				hud.close_workshop()
-				sound.play(self, camera.position, "tool", -16)
-				get_viewport().set_input_as_handled()
-			elif not modal_open:
+			else:
+				_close_all_modals()
 				hud.open_workshop(farm, multiplayer.get_unique_id(), "stations")
-				sound.play(self, camera.position, "tool", -16)
-				get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_C and not modal_open:
-			hud.toggle_avatar_picker()
 			sound.play(self, camera.position, "tool", -16)
 			get_viewport().set_input_as_handled()
-		elif event.keycode in [KEY_I, KEY_TAB] and not hud.page.visible and not hud.dialogue.visible and not hud.storage_page.visible and not picker_open and not panel_open:
+		elif event.keycode == KEY_C and not get_viewport().gui_get_focus_owner() is LineEdit:
+			if picker_open:
+				hud.close_avatar_picker()
+			else:
+				_close_all_modals()
+				hud.toggle_avatar_picker()
+			sound.play(self, camera.position, "tool", -16)
+			get_viewport().set_input_as_handled()
+		elif event.keycode in [KEY_I, KEY_TAB] and not get_viewport().gui_get_focus_owner() is LineEdit:
 			if hud.inventory_page.visible:
 				hud.close_inventory()
 			else:
+				_close_all_modals()
 				hud.open_inventory(farm, multiplayer.get_unique_id())
 			sound.play(self, camera.position, "tool", -16)
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_J and (hud.page.visible or not modal_open) and not get_viewport().gui_get_focus_owner() is LineEdit:
+		elif event.keycode == KEY_J and not get_viewport().gui_get_focus_owner() is LineEdit:
 			if hud.page.visible:
 				hud.toggle()
 			elif bool(farm.state.book_found):
+				_close_all_modals()
 				hud.enter_village(0)
 			else:
 				hud.status("Procure o Livro da Floresta na casa abandonada.")
@@ -778,7 +791,7 @@ func _input(event: InputEvent) -> void:
 			var logical := int(hud.slot_order[int(event.keycode) - KEY_1])
 			if logical >= 5: hud.usable_activate_requested.emit(logical - 5)
 			elif farm.has_tool(logical): hud.inventory_tool_requested.emit(logical)
-			else: report_blocked("Fabrique %s no tronco de criação." % Survival.TOOL_NAMES[logical])
+			else: report_blocked("Fabrique %s no tronco de criação" % Survival.TOOL_NAMES[logical])
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
 			if hud.station_page.visible: hud.close_station_panel()
@@ -786,8 +799,8 @@ func _input(event: InputEvent) -> void:
 			elif hud.avatar_picker and hud.avatar_picker.visible: hud.close_avatar_picker()
 			elif hud.inventory_page.visible: hud.close_inventory()
 			elif hud.storage_page.visible: hud.close_storage()
-			elif not hud.page.visible and not bool(farm.state.book_found): hud.enter_village(5)
-			else: hud.toggle()
+			elif hud.page.visible: hud.toggle()
+			else: hud.enter_village(5)
 			get_viewport().set_input_as_handled()
 		elif not modal_open and event.keycode in [interact_key, KEY_F, KEY_SPACE]:
 			use_target()
@@ -2038,6 +2051,7 @@ func _physics_process(dt: float) -> void:
 				placement_hint_lbl.add_theme_color_override("font_color", Color("#b8f5c4") if ok_place else Color("#ffb0a8"))
 				placement_hint_lbl.position = Vector2(-130.0, -g_h - 38.0)
 
+	land.update_canopy_fade(viewer, get_process_delta_time())
 	var drop := wildlife.nearest_drop(farm, viewer)
 	target = land.nearest(viewer) if drop.is_empty() else drop
 	highlight.visible = target != "" and not hud.page.visible and not placement_active
@@ -2053,7 +2067,7 @@ func _physics_process(dt: float) -> void:
 
 	update_goal(id)
 	hud.current_zone_label = "Casa" if in_home else (
-		("Aldeia" if viewer.x > 4250.0 else "Clareira") if land.zone_for_point(viewer) == "mata"
+		("Aldeia" if viewer.x > 1920.0 and viewer.y < 1150.0 else "Clareira") if land.zone_for_point(viewer) == "mata"
 		else ("Várzea" if land.zone_for_point(viewer) == "varzea" else "Foz")
 	)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))
@@ -2177,7 +2191,7 @@ func update_goal(id: int) -> void:
 			caption = "Pressione [R] para comer %s e manter sua nutrição" % hand
 		else:
 			goal = "acaizal"
-			caption = "Colha Açaí, arraste [I] para a Barra Usável e pressione [R]"
+			caption = "Colha Açaí, abra a Mochila [I], arraste-o para a barra de atalhos e pressione [R]"
 	elif float(farm.ensure_peer(id).get("hunger", 100.0)) < 30.0:
 		if Survival.RAW_FOODS.has(hand) or Survival.MEAL_VALUES.has(hand) or not farm.culinary_dish_stats(hand).is_empty():
 			goal = "self"

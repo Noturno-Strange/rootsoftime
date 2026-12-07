@@ -389,7 +389,7 @@ const QUESTS := [
 	{
 		"id": "q_first_fire", "track": "main", "npc": "",
 		"title": "Fogueira na Clareira",
-		"desc": "Abra a Oficina [B], posicione uma fogueira (2× Lenha) e interaja [E] para acendê-la.",
+		"desc": "Abra a Oficina [B], posicione uma fogueira (2× Lenha) e pressione [E] para acendê-la.",
 		"icon": "campfire_lit", "goal_target": "wood_clareira",
 		"reward_items": {"Resina de breu": 2},
 		"reward_xp": {"lore_xp": 2},
@@ -2638,9 +2638,9 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 				cf_pos = Vector2(float(cf.pos[0]), float(cf.pos[1]))
 			var sheltered := (int(state.get("shelter_stage", 0)) >= 2 and cf_pos.distance_to(Vector2(365.0, 395.0)) <= 220.0)
 			if Weather.raining(state.time) and not sheltered and not bool(cf.get("resin", false)) and hand != "Resina de breu":
-				return "Chuva forte · selecione Resina de breu na barra usável para acender"
+				return "Chuva forte · selecione Resina de breu na barra de atalhos para acender"
 			if float(cf.get("fuel", 0.0)) <= 0.0 and hand not in ["Lenha", "Resina de breu"]:
-				return "Fogueira sem lenha · selecione Lenha na barra usável para acender"
+				return "Fogueira sem lenha · selecione Lenha na barra de atalhos para acender"
 		return ""
 	if state.get("placed_stations", {}).has(target):
 		if state.jobs.has(target):
@@ -2677,9 +2677,9 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 		if hand.is_empty():
 			if not state.storage.is_empty():
 				return ""
-			return "Selecione um prato cozido na barra usável para servir na mesa (3 porções)"
+			return "Selecione um prato cozido na barra de atalhos para servir na mesa (3 porções)"
 		if not MEAL_VALUES.has(hand) and culinary_dish_stats(hand).is_empty():
-			return "Coloque um prato preparado na barra usável para servir na mesa"
+			return "Coloque um prato preparado na barra de atalhos para servir na mesa"
 	return ""
 
 func hint_is_passive(id: int, target: String, tool: int = 0) -> bool:
@@ -2763,7 +2763,7 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 	if target == "curral_vaca":
 		return "Ordenhar: Vaca do curral"
 	if GATHER_SPOTS.has(target):
-		return "Colher / Coletar: %s" % str(GATHER_SPOTS[target].get("label", target))
+		return "Colher: %s" % str(GATHER_SPOTS[target].get("label", target))
 	if target == "pier" or target == "foz_pier":
 		if tool == 1 and has_tool(1):
 			if int(state.water) < water_capacity():

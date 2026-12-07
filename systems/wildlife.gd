@@ -31,7 +31,7 @@ const SPAWNS := [
 	# Predadores adicionais
 	{"id": "onca_parda_1", "species": "Onça-parda", "anim": "onca_parda", "height": 62.0, "home": Vector2(1060, 260), "radius": 200.0, "speed": 130.0, "hostile": true, "hp": 4},
 	{"id": "jaguatirica_1", "species": "Jaguatirica", "anim": "jaguatirica", "height": 42.0, "home": Vector2(6480, 320), "radius": 170.0, "speed": 118.0, "hostile": true, "hp": 2},
-	{"id": "jacare_1", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(2245, 1495), "radius": 110.0, "speed": 84.0, "hostile": true, "hp": 3},
+	{"id": "jacare_1", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(2258, 1525), "radius": 54.0, "speed": 84.0, "hostile": true, "hp": 3},
 	{"id": "jacare_2", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(10890, 1180), "radius": 95.0, "speed": 82.0, "hostile": true, "hp": 3},
 	{"id": "sucuri_1", "species": "Sucuri", "anim": "sucuri", "height": 64.0, "home": Vector2(7890, 1120), "radius": 120.0, "speed": 76.0, "hostile": true, "hp": 3},
 	# Caça adicional e ave terrestre

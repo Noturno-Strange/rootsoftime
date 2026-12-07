@@ -384,8 +384,8 @@ func _ready() -> void:
 	var button_colors := {"normal": "#403226", "hover": "#675037", "pressed": "#284a36"}
 	for st: String in button_colors:
 		theme.set_stylebox(st, "Button", box(Color(button_colors[st]), Color("#b8955d"), 10))
-	theme.set_stylebox("disabled", "Button", box(Color("#2e261f", 0.86), Color("#6a5842"), 10))
-	theme.set_color("font_disabled_color", "Button", Color("#cfc1a6"))
+	theme.set_stylebox("disabled", "Button", box(Color("#1f1a15", 0.45), Color("#504335", 0.55), 10))
+	theme.set_color("font_disabled_color", "Button", Color("#93856f"))
 	var focus_frame := box(Color.TRANSPARENT, Color("#ffe39a"), 10)
 	focus_frame.set_border_width_all(3)
 	focus_frame.draw_center = false
@@ -491,7 +491,7 @@ func _ready() -> void:
 	var status_col := VBoxContainer.new()
 	status_col.add_theme_constant_override("separation", 2)
 	status_card.add_child(status_col)
-	condition_label = label(status_col, "", 13, Color("#ff8e7a"), false)
+	condition_label = label(status_col, "", 13, Color("#ffb4a2"), false)
 	condition_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	condition_label.custom_minimum_size.x = 340
 	destination = label(status_col, "", 13, CREAM)
@@ -549,8 +549,18 @@ func _ready() -> void:
 	bag_btn.tooltip_text = "Abrir Mochila / Inventário (I ou Tab)"
 	var sep_dot := label(top_btns, "·", 14, Color("#8e6c3f"), true)
 	sep_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	book_btn = button(top_btns, "[Esc] Menu", toggle)
-	book_btn.tooltip_text = "Abrir Opções (Esc) ou Livro da Floresta (J)"
+	book_btn = button(top_btns, "[J] Livro", func() -> void:
+		if page.visible:
+			toggle()
+		else:
+			enter_village(0))
+	book_btn.tooltip_text = "Consultar o Livro da Floresta (J)"
+	var menu_btn := button(top_btns, "[Esc] Menu", func() -> void:
+		if page.visible:
+			toggle()
+		else:
+			enter_village(5))
+	menu_btn.tooltip_text = "Abrir Opções e Pausa (Esc)"
 	var hud_btn_norm := _inv_slot_style(Color("#2b2218", 0.88), Color("#6e5638"), 1)
 	var hud_btn_hov := _inv_slot_style(Color("#473623", 0.96), Color("#d4ad64"), 1)
 	for hsb: StyleBoxFlat in [hud_btn_norm, hud_btn_hov]:
@@ -558,7 +568,7 @@ func _ready() -> void:
 		hsb.content_margin_right = 8
 		hsb.content_margin_top = 3
 		hsb.content_margin_bottom = 3
-	for compact: Button in [avatar_btn, bag_btn, book_btn]:
+	for compact: Button in [avatar_btn, bag_btn, book_btn, menu_btn]:
 		compact.custom_minimum_size = Vector2(0, 28)
 		compact.add_theme_font_size_override("font_size", 14)
 		compact.add_theme_stylebox_override("normal", hud_btn_norm)
@@ -962,19 +972,22 @@ func _build_forest_book() -> void:
 		mission_sub_mode = "achievements"
 		_last_missions_sig = ""
 		if _last_survival_ref: _refresh_missions(_last_survival_ref))
-	village_order_label = label(missions_tab, "", 13, Color("#6e3c1b"), false)
+	for sub_b: Button in [missions_btn, achievements_btn]:
+		sub_b.custom_minimum_size = Vector2(150, 30)
+		sub_b.add_theme_font_size_override("font_size", 14)
+	village_order_label = label(missions_tab, "", 13, Color("#4a250d"), false)
 	village_order_label.custom_minimum_size.x = 390
 	village_order_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mission_rows.add_theme_constant_override("separation", 3)
 	missions_tab.add_child(mission_rows)
 
 	# Tab 3: Jornada (Ciclo de Vida, Abrigo e Controles)
-	label(shelter_tab, "Crescimento e Abrigo", 21, Color("#1b1007"), true)
-	journey_summary = label(shelter_tab, "", 16, Color("#1b1007"))
+	label(shelter_tab, "Crescimento e Abrigo", 19, Color("#1b1007"), true)
+	journey_summary = label(shelter_tab, "", 14, Color("#1b1007"))
 	journey_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	journey_summary.add_theme_color_override("font_outline_color", Color("#f6e4ba"))
 	journey_summary.add_theme_constant_override("outline_size", 1)
-	shelter_summary = label(shelter_tab, "", 16, Color("#241509"))
+	shelter_summary = label(shelter_tab, "", 14, Color("#241509"))
 	shelter_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shelter_summary.add_theme_color_override("font_outline_color", Color("#f6e4ba"))
 	shelter_summary.add_theme_constant_override("outline_size", 1)
@@ -1219,27 +1232,28 @@ func _build_title_screen(theme: Theme) -> void:
 		crow.add_child(cb)
 		var vb := VBoxContainer.new()
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 6)
+		vb.alignment = BoxContainer.ALIGNMENT_BEGIN
+		vb.add_theme_constant_override("separation", 4)
 		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 8
 		vb.offset_right = -8
-		vb.offset_top = 8
+		vb.offset_top = 10
 		vb.offset_bottom = -8
 		cb.add_child(vb)
 		var pic := TextureRect.new()
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.texture = art.textures[PORTRAITS[ci]]
-		pic.custom_minimum_size = Vector2(82, 92)
+		pic.custom_minimum_size = Vector2(88, 92)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		vb.add_child(pic)
 		var nm_l := label(vb, NAMES[ci], 19, Color("#f7e7be"), true)
 		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nm_l.custom_minimum_size.y = 26
 		nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var bio_l := label(vb, BIOS[ci], 13, Color("#d4e0c8"))
 		bio_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bio_l.custom_minimum_size = Vector2(146, 40)
+		bio_l.custom_minimum_size = Vector2(146, 42)
 		bio_l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		bio_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bio_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1454,10 +1468,10 @@ func _build_intro_and_curtain(theme: Theme) -> void:
 	row.add_theme_constant_override("separation", 16)
 	col.add_child(row)
 	var skip_btn := button(row, "Pular", func() -> void: close_intro())
-	skip_btn.custom_minimum_size = Vector2(130, 40)
+	skip_btn.custom_minimum_size = Vector2(200, 40)
 	skip_btn.add_theme_color_override("font_color", CREAM)
 	intro_next = button(row, "Continuar →", func() -> void: advance_intro())
-	intro_next.custom_minimum_size = Vector2(210, 40)
+	intro_next.custom_minimum_size = Vector2(200, 40)
 	intro_next.add_theme_color_override("font_color", CREAM)
 
 func show_intro() -> void:
@@ -1584,7 +1598,7 @@ func _rebuild_compendium(discovered: Array) -> void:
 		var known := discovered.has(key)
 		var entry_arr: Array = Survival.COMPENDIUM[key]
 		var line := ("• %s (%s) — %s" % [key, entry_arr[0], entry_arr[1]]) if known else ("• ??? (%s) — Explore a mata para descobrir." % entry_arr[0])
-		var l := label(compendium_list, line, 14, INK if known else Color("#6e614d"))
+		var l := label(compendium_list, line, 14, INK if known else Color("#4d3c28"))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _set_text(lbl: Label, txt: String) -> void:
@@ -1607,11 +1621,8 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 	if objective.tooltip_text != obj_tip:
 		objective.tooltip_text = obj_tip
 	if book_btn:
-		var has_book := bool(s.get("book_found", false))
-		var btxt := "[J] Livro" if has_book else "[Esc] Menu"
-		if book_btn.text != btxt:
-			book_btn.text = btxt
-		book_btn.tooltip_text = "Abrir Livro da Floresta (J)" if has_book else "Abrir Opções e Cooperativo (Esc)"
+		book_btn.visible = bool(s.get("book_found", false))
+		book_btn.tooltip_text = "Abrir Livro da Floresta (J)"
 
 	var m_hp: int = survival.max_hp()
 	var m_st: int = survival.max_stamina()
@@ -1681,9 +1692,9 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 			var unlocked: bool = bool(survival.has_tool(hi))
 			sb_btn.disabled = not unlocked
 			hico.texture = art.textures.get(TOOL_ICONS[hi])
-			hico.modulate = Color.WHITE if unlocked else Color(0.89, 0.88, 0.80, 0.82)
+			hico.modulate = Color.WHITE if unlocked else Color(0.38, 0.36, 0.32, 0.34)
 			_set_text(hcnt, str(int(s.water)) if (hi == 1 and unlocked and int(s.water) > 0) else "")
-			var ttip := "%s [%d]" % [TOOL_NAMES[hi], slot_order.find(hi) + 1]
+			var ttip := ("%s [%d]" if unlocked else "%s [%d] (Bloqueada · fabrique no tronco de criação)") % [TOOL_NAMES[hi], slot_order.find(hi) + 1]
 			if sb_btn.tooltip_text != ttip:
 				sb_btn.tooltip_text = ttip
 			hico.visible = true
@@ -1774,7 +1785,7 @@ func refresh(survival: RefCounted, me: int, target: String, key: String) -> void
 		"Fase atual: %s\n%s\n" % [survival.life_stage_name(), survival.next_life_milestone_note()] +
 		"Ferramentas: %d / %d  ·  Utensílios: %d / %d\n%s\n" % [s.get("unlocked_tools", [0]).size(), TOOL_NAMES.size(), utensils_owned, utensils_total, next_tool_txt] +
 		"Saberes registrados no Livro: %d / %d\n" % [comp_known, Survival.COMPENDIUM.size()] +
-		"Caça: Nv. %d (XP %d)  ·  Pesca: Nv. %d (XP %d)  ·  Culinária: Nv. %d (XP %d)\n" % [survival.hunt_level(), int(s.hunt_xp), survival.fish_level(), int(s.fish_xp), survival.cook_level(), int(s.get("cook_xp", 0))] +
+		"Caça: Nv. %d (XP %d)  ·  Pesca: Nv. %d (XP %d)\nCulinária: Nv. %d (XP %d)\n" % [survival.hunt_level(), int(s.hunt_xp), survival.fish_level(), int(s.fish_xp), survival.cook_level(), int(s.get("cook_xp", 0))] +
 		survival.seasonal_ecology_note() + "\n" +
 		"Evento de hoje: %s — %s" % [str(dev.name), str(dev.desc)]
 	)
@@ -1873,7 +1884,7 @@ func _refresh_missions(survival: RefCounted) -> void:
 	var d_ord: Dictionary = survival.daily_order()
 	if village_order_label:
 		var ord_st := "Concluída ✓" if bool(d_ord.done) else "Em aberto"
-		village_order_label.text = "Aldeia · Respeito Nv.%d\nEncomenda do Dia: %s pede %s (%s)" % [survival.village_trust_level(), str(d_ord.npc_name), str(d_ord.item), ord_st]
+		village_order_label.text = "Aldeia · Respeito Nv. %d\nEncomenda do Dia: %s pede %s (%s)" % [survival.village_trust_level(), str(d_ord.npc_name), str(d_ord.item), ord_st]
 	var sig := "%s|%d|%d|%s|%s|%d|%d|%d|%d|%d" % [
 		mission_sub_mode,
 		s.get("quests_completed", []).size(),
@@ -1892,6 +1903,13 @@ func _refresh_missions(survival: RefCounted) -> void:
 		var a_done := int(s.get("achievements", []).size())
 		missions_btn.text = ("◆ Missões (%d/%d)" if mission_sub_mode == "quests" else "Missões (%d/%d)") % [q_done, Survival.QUESTS.size()]
 		achievements_btn.text = ("✦ Conquistas (%d/%d)" if mission_sub_mode == "achievements" else "Conquistas (%d/%d)") % [a_done, Survival.ACHIEVEMENTS.size()]
+		var sub_act := _inv_slot_style(Color("#47321d"), Color("#d4ad64"), 2)
+		var sub_idle := _inv_slot_style(Color("#d8c29a"), Color("#8e6c3f"), 1)
+		for st_nm in ["normal", "hover", "pressed"]:
+			missions_btn.add_theme_stylebox_override(st_nm, sub_act if mission_sub_mode == "quests" else sub_idle)
+			achievements_btn.add_theme_stylebox_override(st_nm, sub_act if mission_sub_mode == "achievements" else sub_idle)
+		missions_btn.add_theme_color_override("font_color", CREAM if mission_sub_mode == "quests" else INK)
+		achievements_btn.add_theme_color_override("font_color", CREAM if mission_sub_mode == "achievements" else INK)
 		for ch in mission_rows.get_children():
 			mission_rows.remove_child(ch)
 			ch.queue_free()
@@ -1983,14 +2001,14 @@ func _show_mission_detail(survival: RefCounted) -> void:
 
 func _show_controls_note() -> void:
 	recipe_note.add_theme_color_override("font_color", Color("#1b1007"))
-	recipe_note.add_theme_font_size_override("font_size", 14)
+	recipe_note.add_theme_font_size_override("font_size", 13)
 	recipe_note.text = (
-		"CONTROLES\n\n" +
+		"CONTROLES\n" +
 		"WASD / Setas · Andar\n" +
 		"Shift · Correr / Fugir\n" +
-		"B · Abrir Oficina (fogueira, estações e ferramentas)\n" +
-		"E / F / Espaço · Interagir, coletar, fogueira e rede\n" +
-		"J · Consultar o Livro da Floresta\n" +
+		"B · Oficina (fogueira, estações e ferramentas)\n" +
+		"E / F / Espaço · Interagir, coletar e rede\n" +
+		"J · Livro da Floresta  |  Esc · Menu\n" +
 		"R · Usar item na barra de atalhos\n" +
 		"I / Tab · Abrir Mochila\n" +
 		"Roda do mouse · Alternar ferramentas"
@@ -2413,7 +2431,7 @@ func build_dialogue() -> void:
 	speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	speech.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
-	var prompt_lbl := label(right, "[E / Espaço] Continuar  ·  [Esc] Fechar", 13, Color("#6e5638"), true)
+	var prompt_lbl := label(right, "[E / Espaço] Continuar  ·  [Esc] Fechar", 13, Color("#3d2614"), true)
 	prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	dialogue.hide()
@@ -2650,12 +2668,12 @@ func build_inventory_page(binding: StyleBoxTexture) -> void:
 	act_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	right.add_child(act_grid)
 
-	inv_btn_equip = button(act_grid, "Colocar na Barra", func() -> void:
+	inv_btn_equip = button(act_grid, "Colocar nos atalhos", func() -> void:
 		usable_assign_requested.emit(-1, inv_focused_slot))
 	inv_btn_consume = button(act_grid, "Consumir", func() -> void:
 		inventory_consume_requested.emit(inv_focused_slot))
 	inv_btn_consume.visible = false
-	inv_btn_move = button(act_grid, "Mover espaço", func() -> void:
+	inv_btn_move = button(act_grid, "Mover item", func() -> void:
 		if inv_moving_from == inv_focused_slot:
 			inv_moving_from = -1
 		else:
@@ -2664,21 +2682,19 @@ func build_inventory_page(binding: StyleBoxTexture) -> void:
 	inv_btn_drop = button(act_grid, "Descartar 1", func() -> void:
 		inv_moving_from = -1
 		inventory_drop_requested.emit(inv_focused_slot))
-	for ab in [inv_btn_equip, inv_btn_consume, inv_btn_move, inv_btn_drop]:
-		ab.custom_minimum_size = Vector2(162, 30)
+	var sort_btn := button(act_grid, "Organizar (agrupar)", func() -> void:
+		inv_moving_from = -1
+		inventory_sort_requested.emit())
+	for ab in [inv_btn_equip, inv_btn_consume, inv_btn_move, inv_btn_drop, sort_btn]:
+		ab.custom_minimum_size = Vector2(166, 30)
 		ab.add_theme_color_override("font_color", CREAM)
 
 	var util_row := HBoxContainer.new()
 	util_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	util_row.add_theme_constant_override("separation", 10)
 	right.add_child(util_row)
-	var sort_btn := button(util_row, "Organizar (agrupar)", func() -> void:
-		inv_moving_from = -1
-		inventory_sort_requested.emit())
-	sort_btn.custom_minimum_size = Vector2(174, 30)
-	sort_btn.add_theme_color_override("font_color", CREAM)
 	var close_btn := button(util_row, "Fechar  [I]", close_inventory)
-	close_btn.custom_minimum_size = Vector2(126, 30)
+	close_btn.custom_minimum_size = Vector2(340, 32)
 	close_btn.add_theme_color_override("font_color", CREAM)
 
 	inventory_page.hide()
@@ -2731,7 +2747,7 @@ func _update_inv_swap_banner() -> void:
 		inv_swap_hint.text = "Clique em outro espaço da mochila para mover ou agrupar este item"
 		inv_btn_move.text = "Cancelar mover"
 	else:
-		inv_btn_move.text = "Mover espaço"
+		inv_btn_move.text = "Mover item"
 	if _last_inv_survival != null:
 		refresh_inventory(_last_inv_survival, _last_inv_me)
 
@@ -3007,18 +3023,25 @@ func refresh_inventory(survival: RefCounted, me: int) -> void:
 			var rem: Dictionary = Survival.REMEDIES[fnm]
 			desc += "\n\n+%d Saúde · +%d Vigor" % [int(rem.get("heal", 0)), int(rem.get("stamina", 0))]
 		inv_detail_desc.text = desc
+		inv_detail_art.visible = true
 		inv_btn_equip.disabled = false
 		inv_btn_move.disabled = false
 		inv_btn_drop.disabled = false
+		inv_btn_equip.modulate.a = 1.0
+		inv_btn_move.modulate.a = 1.0
+		inv_btn_drop.modulate.a = 1.0
 		inv_btn_consume.visible = not dstats.is_empty() or Survival.MEAL_VALUES.has(fnm) or Survival.RAW_FOODS.has(fnm) or Survival.REMEDIES.has(fnm)
 	else:
-		inv_detail_art.texture = art.textures["home_diary"]
+		inv_detail_art.visible = false
 		inv_detail_name.text = "Espaço livre"
 		inv_detail_cat.text = "Mochila ilimitada"
-		inv_detail_desc.text = "Colete frutos, lenha, ervas medicinais e ingredientes brasileiros à vontade sem limite de espaço."
+		inv_detail_desc.text = "Colete frutos, lenha, ervas medicinais e ingredientes da floresta à vontade, sem limite de espaço."
 		inv_btn_equip.disabled = true
 		inv_btn_move.disabled = true
 		inv_btn_drop.disabled = true
+		inv_btn_equip.modulate.a = 0.52
+		inv_btn_move.modulate.a = 0.52
+		inv_btn_drop.modulate.a = 0.52
 		inv_btn_consume.visible = false
 
 func occupied_name(nm: String, cnt: int) -> bool:
@@ -3325,7 +3348,7 @@ var _ws_spot_key := ""
 func _build_workshop_page() -> void:
 	workshop_page = panel(base, true)
 	workshop_page.add_theme_stylebox_override("panel", box(Color("#241b13", 0.96), Color("#d8b36a"), 16))
-	workshop_page.custom_minimum_size = Vector2(830, 458)
+	workshop_page.custom_minimum_size = Vector2(836, 486)
 	workshop_page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	workshop_page.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	workshop_page.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -3346,11 +3369,16 @@ func _build_workshop_page() -> void:
 				refresh_workshop(_ws_surv, _ws_me))
 		tb.custom_minimum_size = Vector2(140, 34)
 		_ws_tab_btns[tid] = tb
-	var wclose := button(hdr, "Fechar  [Esc]", close_workshop)
-	wclose.custom_minimum_size = Vector2(118, 34)
+	var sep_ws := VSeparator.new()
+	hdr.add_child(sep_ws)
+	var wclose := button(hdr, "× Fechar [Esc]", close_workshop)
+	wclose.custom_minimum_size = Vector2(124, 34)
+	var wclose_sb := _inv_slot_style(Color("#4a261e", 0.92), Color("#a86552"), 1)
+	for st_nm in ["normal", "hover", "pressed"]:
+		wclose.add_theme_stylebox_override(st_nm, wclose_sb)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(784, 355)
+	scroll.custom_minimum_size = Vector2(790, 386)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(scroll)
@@ -3430,10 +3458,11 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			hb.add_child(vb)
 			label(vb, str(ud.name), 15, Color("#f5e3ba"), true)
 			label(vb, str(ud.desc), 11, Color("#d4c39e")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			label(vb, "Custo: " + _cost_str(survival, me, ud.get("cost", {})), 11, Color("#ffe082") if afford else Color("#eb8b78"))
+			label(vb, "Custo: " + _cost_str(survival, me, ud.get("cost", {})), 11, Color("#ffe082") if afford else Color("#ffab99"))
 			var ub := button(hb, "✓ Pronto" if owned else "Produzir", func() -> void:
 				if on_craft_utensil.is_valid(): on_craft_utensil.call(uid))
 			ub.disabled = owned or not afford
+			ub.modulate.a = 0.52 if ub.disabled else 1.0
 			ub.custom_minimum_size = Vector2(96, 34)
 
 	elif _ws_tab == "stations":
@@ -3465,12 +3494,13 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 		fvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fhb.add_child(fvb)
 		label(fvb, "Fogueira de Acampamento", 15, Color("#ffd992"), true)
-		label(fvb, "Ilumina a noite, afasta predadores e assa alimentos. Posicione e depois interaja [E] para acender.", 11, Color("#e2d0ab")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label(fvb, "Lenha (%d/2)" % fire_have, 11, Color("#9be084") if fire_afford else Color("#eb8b78"))
+		label(fvb, "Ilumina a noite, afasta predadores e assa alimentos. Posicione e depois pressione [E] para acender.", 11, Color("#e2d0ab")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label(fvb, "Custo: Lenha (%d/2)" % fire_have, 11, Color("#9be084") if fire_afford else Color("#ffab99"))
 		var fbtn := button(fhb, "Posicionar", func() -> void:
 			if on_enter_placement.is_valid():
 				on_enter_placement.call("campfire"))
 		fbtn.disabled = not fire_afford
+		fbtn.modulate.a = 0.52 if fbtn.disabled else 1.0
 		fbtn.custom_minimum_size = Vector2(112, 34)
 
 		for sd: Dictionary in survival.station_defs():
@@ -3494,13 +3524,14 @@ func refresh_workshop(survival: RefCounted, me: int) -> void:
 			hb.add_child(vb)
 			label(vb, str(sd.name), 15, Color("#f5e3ba"), true)
 			label(vb, str(sd.desc), 11, Color("#d4c39e")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			label(vb, _cost_str(survival, me, sd.get("cost", {})), 11, Color("#9be084") if afford else Color("#eb8b78"))
+			label(vb, "Custo: " + _cost_str(survival, me, sd.get("cost", {})), 11, Color("#9be084") if afford else Color("#ffab99"))
 			var pbtn := button(hb, "Construir aqui" if _ws_spot_key != "" else "Posicionar", func() -> void:
 				if _ws_spot_key != "" and on_build_station_at_spot.is_valid():
 					on_build_station_at_spot.call(sid, _ws_spot_key)
 				elif on_enter_placement.is_valid():
 					on_enter_placement.call(sid))
 			pbtn.disabled = not afford
+			pbtn.modulate.a = 0.52 if pbtn.disabled else 1.0
 			pbtn.custom_minimum_size = Vector2(112, 34)
 
 	else:
