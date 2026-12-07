@@ -1,0 +1,212 @@
+[
+ {
+  "tela": "foz_trapiche_entrada (logs/actions.jsonl, 02:19:38 - 02:20:11)",
+  "checagem": "Pressionar Esc após interagir no mundo e imediatamente segurar W/D+Shift.",
+  "esperado": "Painel não permanece travando o avatar e o deslocamento ocorre normalmente.",
+  "origem": "QA-001"
+ },
+ {
+  "tela": "ponte_oeste (shots/shot_006405.jpg, 213.47s)",
+  "checagem": "Percorrer a região atrás de copas grandes na mata norte.",
+  "esperado": "Personagem sempre identificável via transparência da copa ou silhueta.",
+  "origem": "QA-002"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004582.jpg, 02:17:22 - 02:17:25)",
+  "checagem": "Alternar entre Mochila ([I]) e Oficina ([B]) sem fechar manualmente.",
+  "esperado": "Mochila fecha e Oficina abre imediatamente.",
+  "origem": "QA-003"
+ },
+ {
+  "tela": "tela_titulo (shots/shot_000440.jpg, 02:16:05 - 02:16:09)",
+  "checagem": "Abrir tela de título e clicar em 'Opções'.",
+  "esperado": "Painel de opções abre em < 0.5s e exibe botão 'Voltar'.",
+  "origem": "QA-004"
+ },
+ {
+  "tela": "interior_casa_livro (shots/shot_003909.jpg, 130.27s)",
+  "checagem": "Inspecionar linhas finais de 'Crescimento e Abrigo' e 'Controles' na aba Jornada em 1280x720.",
+  "esperado": "Nenhuma linha de habilidade ou controle cortada na borda inferior ou atrás dos botões.",
+  "origem": "QA-005"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004536.jpg, 02:17:23)",
+  "checagem": "Iniciar nova jornada e comparar hotbar inferior com Mochila -> Ferramentas construídas.",
+  "esperado": "Contagem e ícones ativos coincidem nos dois painéis e com o texto do prólogo.",
+  "origem": "QA-006"
+ },
+ {
+  "tela": "aldeia_paje (shots/shot_006951.jpg, 02:18:09)",
+  "checagem": "Inspecionar rodapé de diálogo, entradas bloqueadas do Livro e custos na Oficina.",
+  "esperado": "Razão de contraste >= 4.5:1 em todos os textos menores que 18px.",
+  "origem": "QA-007"
+ },
+ {
+  "tela": "aldeia_paje (shots/shot_006829.jpg, 02:18:07)",
+  "checagem": "Entrar na aldeia e observar barra de status no topo esquerdo.",
+  "esperado": "Rótulo de local exibe 'Aldeia' em vez de 'Clareira' e atalho de menu permanece consistente.",
+  "origem": "QA-008"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004875.jpg, 02:17:30)",
+  "checagem": "Abrir Oficina e verificar agrupamento visual entre abas e botão fechar.",
+  "esperado": "Botão de fechamento visualmente separado e distinto das abas.",
+  "origem": "QA-009"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_005153.jpg, 02:17:30)",
+  "checagem": "Abrir Oficina com 0 materiais na mochila.",
+  "esperado": "Botões 'Posicionar'/'Produzir' exibem aparência desabilitada distinta de botões ativos e sem corte abrupto de cards.",
+  "origem": "QA-010"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004536.jpg, 02:17:23)",
+  "checagem": "Abrir Mochila vazia.",
+  "esperado": "Ações dependentes de item ficam desabilitadas e o painel direito indica mochila vazia sem ícone de mesa.",
+  "origem": "QA-011"
+ },
+ {
+  "tela": "interior_casa_livro (shots/shot_003702.jpg, 02:17:03)",
+  "checagem": "Abrir Livro e alternar entre 'Missões' e 'Conquistas'.",
+  "esperado": "Estado ativo/inativo claramente identificável com affordance clicável.",
+  "origem": "QA-012"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004447.jpg, 148.20s)",
+  "checagem": "Buscar todas as ocorrências visíveis referentes à hotbar inferior no HUD, Mochila e Livro.",
+  "esperado": "Uso uniforme do termo 'barra de atalhos' em toda a UI.",
+  "origem": "QA-013"
+ },
+ {
+  "tela": "aldeia_paje (shots/shot_006951.jpg, 231.67s)",
+  "checagem": "Ler texto do objetivo no painel superior esquerdo após o diálogo com o Pajé.",
+  "esperado": "Instrução clara distinguindo a tecla [I] (abrir Mochila) da ação de arrastar o fruto.",
+  "origem": "QA-014"
+ },
+ {
+  "tela": "selecao_personagem (shots/shot_001296.jpg, 02:16:21)",
+  "checagem": "Comparar coordenada Y dos nomes Aruã, Tainá, Cauê e Iara.",
+  "esperado": "Todos os 4 nomes ficam na mesma linha horizontal com sprites proporcionais.",
+  "origem": "QA-015"
+ },
+ {
+  "tela": "igarape_nado (shots/shot_008430.jpg, 280.97s)",
+  "checagem": "Monitorar deslocamento de jacarés junto à margem oeste.",
+  "esperado": "Jacarés permanecem na água ou margem livre, sem atravessar árvores.",
+  "origem": "QA-016"
+ },
+ {
+  "tela": "interior_casa_saida (shots/shot_004349.jpg, 144.93s)",
+  "checagem": "Caminhar pelo canto direito do interior da casa.",
+  "esperado": "Personagem para diante da rede sem interseccionar seu sprite.",
+  "origem": "QA-017"
+ },
+ {
+  "tela": "igarape_nado (shots/shot_008430.jpg, 280.97s)",
+  "checagem": "Nadar no igarapé em todas as direções.",
+  "esperado": "Animação de nado ativa com ondulação coerente na linha d'água.",
+  "origem": "QA-018"
+ },
+ {
+  "tela": "aldeia_cacador (shots/shot_007586.jpg, 252.83s)",
+  "checagem": "Visualizar NPC Caçador Arari em repouso e em interação.",
+  "esperado": "Nenhum preenchimento branco residual no sprite.",
+  "origem": "QA-019"
+ },
+ {
+  "tela": "mata_densa_norte (shots/shot_006179.jpg, 205.93s)",
+  "checagem": "Checar pares de árvores próximas na Zona 1.",
+  "esperado": "Nenhuma árvore emerge visualmente de dentro da copa de outra.",
+  "origem": "QA-020"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_002395.jpg, 79.8s)",
+  "checagem": "Entrar e sair da casa abandonada no início da jornada.",
+  "esperado": "Exterior e interior coerentes em projeção e nível de deterioração.",
+  "origem": "QA-021"
+ },
+ {
+  "tela": "aldeia_cacador (shots/shot_007586.jpg, 252.83s)",
+  "checagem": "Atravessar a ponte entre clareira e aldeia.",
+  "esperado": "Ponte visualmente ancorada nas margens e apoiada sobre a água.",
+  "origem": "QA-022"
+ },
+ {
+  "tela": "aldeia_paje_malocas (shots/shot_006675.jpg, 222.47s)",
+  "checagem": "Revisar enquadramento completo do terreiro da aldeia.",
+  "esperado": "Props com escala proporcional e direção de arte uniforme.",
+  "origem": "QA-023"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004536.jpg, 151.17s)",
+  "checagem": "Inspecionar botões de ação na Mochila da Floresta.",
+  "esperado": "Rótulo claro e idiomático em pt-BR sem estouro de botão.",
+  "origem": "QA-024"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004536.jpg, 02:17:23)",
+  "checagem": "Verificar alinhamento das bordas esquerda/direita dos botões na Mochila e centralização no Prólogo.",
+  "esperado": "Colunas alinhadas sem buracos de grade ou assimetria visual.",
+  "origem": "QA-025"
+ },
+ {
+  "tela": "interior_casa_livro (shots/shot_004277.jpg, 02:17:15)",
+  "checagem": "Selecionar 'Tainá' em Livro -> Opções -> Personagem.",
+  "esperado": "Cartão selecionado exibe borda/fundo de foco claro em volta de ícone e nome.",
+  "origem": "QA-026"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004875.jpg, 162.47s)",
+  "checagem": "Inspecionar descrição do primeiro card na aba Construções da Oficina.",
+  "esperado": "Frase com regência verbal correta em pt-BR.",
+  "origem": "QA-027"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_004536.jpg, 151.17s)",
+  "checagem": "Ler texto descritivo à direita na tela da Mochila da Floresta.",
+  "esperado": "Pontuação correta com vírgula e vocabulário coerente com o ambiente amazônico.",
+  "origem": "QA-028"
+ },
+ {
+  "tela": "interior_casa_livro (shots/shot_003702.jpg, 123.37s)",
+  "checagem": "Verificar espaçamento em 'Nv.' e presença de 'Custo:' nas listas da Oficina.",
+  "esperado": "Formato uniforme ('Nv. 0' / 'Nv. 1') e padrão único de custos na Oficina.",
+  "origem": "QA-029"
+ },
+ {
+  "tela": "aldeia_ancia (shots/shot_007225.jpg, 240.80s)",
+  "checagem": "Conferir capitalização em botões do menu inicial e nomes de itens em frases.",
+  "esperado": "Padrão consistente de maiúsculas e minúsculas em toda a UI.",
+  "origem": "QA-030"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_002172.jpg, 72.37s)",
+  "checagem": "Verificar texto do prompt de interação junto a plantas/recursos.",
+  "esperado": "Ação única e concisa ('Colher' ou 'Coletar').",
+  "origem": "QA-031"
+ },
+ {
+  "tela": "clareira_casa (shots/shot_005583.jpg, 186.07s)",
+  "checagem": "Checar pontuação final dos avisos de missão e banners curtos do HUD.",
+  "esperado": "Critério uniforme de pontuação final.",
+  "origem": "QA-032"
+ },
+ {
+  "tela": "aldeia (shots/shot_006655.jpg, 221.8s)",
+  "checagem": "Visualizar o conjunto de malocas da aldeia.",
+  "esperado": "Luz direcional coerente entre edificações adjacentes.",
+  "origem": "QA-033"
+ },
+ {
+  "tela": "trapiche_clareira (shots/shot_007860.jpg, 261.97s)",
+  "checagem": "Inspecionar props próximos ao trapiche e trilhas da clareira.",
+  "esperado": "Todos os objetos apresentam sombra de contato e recorte limpo.",
+  "origem": "QA-034"
+ },
+ {
+  "tela": "trilha_sul_saida_zona1 (shots/shot_008574.jpg, 285.77s)",
+  "checagem": "Inspecionar bifurcações da trilha sul na Zona 1.",
+  "esperado": "Trilhas com transições orgânicas e sem terminações cortadas.",
+  "origem": "QA-035"
+ }
+]

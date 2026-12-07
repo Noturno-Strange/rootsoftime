@@ -1,0 +1,5 @@
+runs/
+.venv/
+*.mp4
+*.png
+.env

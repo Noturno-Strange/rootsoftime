@@ -1,0 +1,20 @@
+{
+ "versao": 2,
+ "arquivos": {
+  "glossario": "glossary.json",
+  "problemas": "issues.json",
+  "referencias": "references.json",
+  "regressao": "regression.json",
+  "ambiente": "environment.json"
+ },
+ "resumo": {
+  "glossario_termos": 188,
+  "problemas_total": 35,
+  "problemas_abertos": 35,
+  "referencias": 0,
+  "testes_regressao": 35
+ },
+ "atualizado": "2026-12-07T02:34:13",
+ "hash": "6d38fa41bd348056",
+ "ultimo_run": "run01"
+}
