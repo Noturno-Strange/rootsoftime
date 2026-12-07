@@ -33,15 +33,23 @@ var sunlit := false
 var held := ""
 var facing_key := ""
 var idle_time := 0.0
+var coyote_time := 0.0
+var jump_buffer := 0.0
+var was_on_floor := true
+var airborne := false
 
 func setup(atlas: RefCounted) -> void:
 	art = atlas
-	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	z_index = 2
+	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
+	up_direction = Vector2.UP
+	floor_snap_length = 8.0
 	collision_layer = 0
 	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 10
-	shape.shape = circle
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(22.0, 48.0)
+	shape.shape = rect
+	shape.position = Vector2(0.0, -24.0)
 	add_child(shape)
 	shadow_sprite = atlas.ground_shadow(34, 11)
 	shadow_sprite.modulate = Color(0.22, 0.20, 0.14, 0.82)
@@ -91,16 +99,18 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		tool_prop.visible = false
 		return
 
-	shadow_sprite.visible = not swimming
-	var speed_len := motion.length()
+	shadow_sprite.visible = not swimming and not airborne
+	var horiz_speed := absf(motion.x)
+	var speed_len := motion.length() if swimming else horiz_speed
 	var moving := speed_len > 5.0
-	var sprinting := speed_len > 185.0 and not swimming
+	var sprinting := horiz_speed > 215.0 and not swimming
 	if swimming:
 		swim_time += delta * (5.8 if moving else 2.2)
 	if moving:
 		idle_time = 0.0
-		last_dir = motion.normalized()
-		step += delta * speed_len * (0.052 if sprinting else 0.048)
+		if absf(motion.x) > 4.0:
+			last_dir = Vector2(signf(motion.x), 0.0)
+		step += delta * speed_len * (0.048 if sprinting else 0.042)
 	else:
 		idle_time += delta
 
@@ -163,12 +173,17 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		art.paint(figure, key, target_h)
 		facing_key = key
 
-	var breath_mult := 1.0 + (0.014 * sin(idle_time * 2.1) if (not moving and action_time <= 0.0 and not fishing_active) else 0.0)
+	var breath_mult := 1.0 + (0.014 * sin(idle_time * 2.1) if (not moving and not airborne and action_time <= 0.0 and not fishing_active) else 0.0)
 	var base_scale_y := target_h / maxf(1.0, float(figure.texture.get_height()))
 	var crouch := 1.0
-	if acting and activity in ["pick", "seed", "harvest", "fertilize"]:
+	var stretch_x := 1.0
+	if airborne and not swimming:
+		var vy_norm := clampf(-motion.y / 520.0, -1.0, 1.0)
+		crouch = 1.0 + vy_norm * 0.09
+		stretch_x = 1.0 - vy_norm * 0.06
+	elif acting and activity in ["pick", "seed", "harvest", "fertilize"]:
 		crouch -= 0.19 * reach
-	figure.scale = Vector2(base_scale_y, base_scale_y * breath_mult * crouch)
+	figure.scale = Vector2(base_scale_y * stretch_x, base_scale_y * breath_mult * crouch)
 
 	var base_mod := Color.WHITE
 	if sunlit:
@@ -204,14 +219,16 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 	else:
 		figure.material = null
 		swim_ripple.visible = false
-		var idle_sway_x := 0.6 * ratio * sin(idle_time * 1.45) if (not moving and action_time <= 0.0 and not fishing_active) else 0.0
-		figure.position = Vector2(idle_sway_x, (-absf(sin(step * PI * 0.5)) * bounce if moving else 0.0) + fish_tug)
+		var idle_sway_x := 0.6 * ratio * sin(idle_time * 1.45) if (not moving and not airborne and action_time <= 0.0 and not fishing_active) else 0.0
+		figure.position = Vector2(idle_sway_x, (-absf(sin(step * PI * 0.5)) * bounce if (moving and not airborne) else 0.0) + fish_tug)
 		if acting and not uses_native_action:
 			figure.rotation = dir_sign * reach * (0.21 if activity == "build" else 0.15)
 		elif acting and activity == "hunt" and uses_native_action:
 			figure.rotation = clampf(aim_angle, -0.32, 0.32) * 0.35
 		elif fishing_active and fishing_biting and not moving:
 			figure.rotation = -0.03 + 0.025 * sin(float(Time.get_ticks_msec()) * 0.018)
+		elif airborne:
+			figure.rotation = dir_sign * clampf(motion.y * 0.00024, -0.14, 0.14)
 		else:
 			figure.rotation = dir_sign * 0.08 if sprinting else 0.0
 

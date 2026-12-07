@@ -1734,7 +1734,7 @@ func tick(delta: float, warm_peers: Array = [], allow_faint: bool = true, sprint
 		var cf_pos := Vector2(9999.0, 9999.0)
 		if cf.has("pos") and cf.pos is Array and cf.pos.size() == 2:
 			cf_pos = Vector2(float(cf.pos[0]), float(cf.pos[1]))
-		var sheltered := (int(state.get("shelter_stage", 0)) >= 2 and cf_pos.distance_to(Vector2(365.0, 395.0)) <= 220.0)
+		var sheltered := (int(state.get("shelter_stage", 0)) >= 2 and cf_pos.distance_to(Vector2(420.0, 560.0)) <= 220.0)
 		if raining_now and not sheltered and not bool(cf.get("resin", false)):
 			cf.lit = false
 			cf.fuel = maxf(0.0, float(cf.fuel) * 0.5)
@@ -2183,7 +2183,7 @@ func _handle_campfire(id: int, fire_key: String) -> String:
 	var cf_pos := Vector2(9999.0, 9999.0)
 	if cf.has("pos") and cf.pos is Array and cf.pos.size() == 2:
 		cf_pos = Vector2(float(cf.pos[0]), float(cf.pos[1]))
-	var sheltered := (int(state.get("shelter_stage", 0)) >= 2 and cf_pos.distance_to(Vector2(365.0, 395.0)) <= 220.0)
+	var sheltered := (int(state.get("shelter_stage", 0)) >= 2 and cf_pos.distance_to(Vector2(420.0, 560.0)) <= 220.0)
 
 	# 1. If a cooking job is on this campfire
 	if state.jobs.has(fire_key):
@@ -2636,7 +2636,7 @@ func unavailable_reason(id: int, target: String, _tool: int) -> String:
 			var cf_pos := Vector2(9999.0, 9999.0)
 			if cf.has("pos") and cf.pos is Array and cf.pos.size() == 2:
 				cf_pos = Vector2(float(cf.pos[0]), float(cf.pos[1]))
-			var sheltered := (int(state.get("shelter_stage", 0)) >= 2 and cf_pos.distance_to(Vector2(365.0, 395.0)) <= 220.0)
+			var sheltered := (int(state.get("shelter_stage", 0)) >= 2 and cf_pos.distance_to(Vector2(420.0, 560.0)) <= 220.0)
 			if Weather.raining(state.time) and not sheltered and not bool(cf.get("resin", false)) and hand != "Resina de breu":
 				return "Chuva forte · selecione Resina de breu na barra de atalhos para acender"
 			if float(cf.get("fuel", 0.0)) <= 0.0 and hand not in ["Lenha", "Resina de breu"]:

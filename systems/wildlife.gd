@@ -13,41 +13,40 @@ const ANIM_FRAMES := {
 	"lacraia": ["lacraia_0", "lacraia_1", "lacraia_2", "lacraia_1"]
 }
 
+const GROUND_Y := 560.0
+
 const SPAWNS := [
-	{"id": "snake_1", "species": "Jararaca", "anim": "jararaca", "height": 22.0, "home": Vector2(1280, 620), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
-	{"id": "snake_2", "species": "Jararaca", "anim": "jararaca", "height": 22.0, "home": Vector2(880, 1460), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
-	{"id": "centipede_1", "species": "Lacraia", "anim": "lacraia", "height": 15.0, "home": Vector2(1560, 960), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
-	{"id": "centipede_2", "species": "Lacraia", "anim": "lacraia", "height": 15.0, "home": Vector2(7250, 385), "radius": 95.0, "speed": 80.0, "hostile": true, "hp": 1},
-	{"id": "jaguar_1", "species": "Onça-pintada", "anim": "onca", "height": 66.0, "home": Vector2(1420, 1520), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
-	{"id": "prey_1", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(980, 920), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
-	{"id": "prey_2", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(1740, 1080), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
-	{"id": "prey_3", "species": "Paca", "anim": "paca", "height": 34.0, "home": Vector2(10055, 1080), "radius": 110.0, "speed": 98.0, "hostile": false, "hp": 1},
-	{"id": "prey_varzea_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(6650, 620), "radius": 145.0, "speed": 90.0, "hostile": false, "hp": 1},
-	{"id": "prey_varzea_2", "species": "Cutia", "anim": "cutia", "height": 32.0, "home": Vector2(7380, 1460), "radius": 150.0, "speed": 94.0, "hostile": false, "hp": 1},
-	{"id": "prey_costa_2", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(10522, 822), "radius": 100.0, "speed": 94.0, "hostile": false, "hp": 1},
-	{"id": "prey_costa_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(10180, 820), "radius": 145.0, "speed": 92.0, "hostile": false, "hp": 1},
-	{"id": "javali_1", "species": "Javali", "anim": "javali", "height": 45.0, "home": Vector2(6907, 1395), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
-	{"id": "javali_2", "species": "Javali", "anim": "javali", "height": 42.0, "home": Vector2(6980, 1357), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
-	{"id": "javali_3", "species": "Javali", "anim": "javali", "height": 37.0, "home": Vector2(7020, 1428), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
-	# Predadores adicionais
-	{"id": "onca_parda_1", "species": "Onça-parda", "anim": "onca_parda", "height": 62.0, "home": Vector2(1060, 260), "radius": 200.0, "speed": 130.0, "hostile": true, "hp": 4},
-	{"id": "jaguatirica_1", "species": "Jaguatirica", "anim": "jaguatirica", "height": 42.0, "home": Vector2(6480, 320), "radius": 170.0, "speed": 118.0, "hostile": true, "hp": 2},
-	{"id": "jacare_1", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(2258, 1525), "radius": 38.0, "speed": 68.0, "hostile": true, "hp": 3},
-	{"id": "jacare_2", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(10915, 1180), "radius": 65.0, "speed": 68.0, "hostile": true, "hp": 3},
-	{"id": "sucuri_1", "species": "Sucuri", "anim": "sucuri", "height": 64.0, "home": Vector2(7960, 1140), "radius": 75.0, "speed": 54.0, "hostile": true, "hp": 3},
-	# Caça adicional e ave terrestre
-	{"id": "tatu_1", "species": "Tatu", "anim": "tatu", "height": 26.0, "home": Vector2(10380, 580), "radius": 115.0, "speed": 82.0, "hostile": false, "hp": 1},
-	{"id": "capivara_1", "species": "Capivara", "anim": "capivara", "height": 46.0, "home": Vector2(7820, 960), "radius": 135.0, "speed": 88.0, "hostile": false, "hp": 2},
-	{"id": "caititu_1", "species": "Caititu", "anim": "caititu", "height": 38.0, "home": Vector2(540, 1240), "radius": 140.0, "speed": 94.0, "hostile": false, "hp": 2},
-	{"id": "queixada_1", "species": "Queixada", "anim": "queixada", "height": 42.0, "home": Vector2(1380, 280), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 2},
-	{"id": "anta_1", "species": "Anta", "anim": "anta", "height": 64.0, "home": Vector2(6560, 980), "radius": 160.0, "speed": 92.0, "hostile": false, "hp": 3},
-	{"id": "veado_1", "species": "Veado", "anim": "veado", "height": 68.0, "home": Vector2(6460, 1180), "radius": 175.0, "speed": 112.0, "hostile": false, "hp": 2},
-	{"id": "jacamim_1", "species": "Jacamim", "anim": "jacamim", "height": 34.0, "home": Vector2(1140, 1180), "radius": 130.0, "speed": 90.0, "hostile": false, "hp": 1},
-	# Peçonhentos adicionais
-	{"id": "surucucu_1", "species": "Surucucu", "anim": "surucucu", "height": 26.0, "home": Vector2(1540, 270), "radius": 100.0, "speed": 72.0, "hostile": true, "hp": 2},
-	{"id": "coral_1", "species": "Cobra-coral", "anim": "cobra_coral", "height": 22.0, "home": Vector2(1180, 1660), "radius": 90.0, "speed": 66.0, "hostile": true, "hp": 1},
-	{"id": "scorpion_1", "species": "Escorpião", "anim": "escorpiao", "height": 18.0, "home": Vector2(10420, 460), "radius": 85.0, "speed": 62.0, "hostile": true, "hp": 1},
-	{"id": "armadeira_1", "species": "Aranha-armadeira", "anim": "aranha_armadeira", "height": 20.0, "home": Vector2(340, 1040), "radius": 85.0, "speed": 76.0, "hostile": true, "hp": 1}
+	{"id": "snake_1", "species": "Jararaca", "anim": "jararaca", "height": 22.0, "home": Vector2(1320, GROUND_Y), "radius": 110.0, "speed": 68.0, "hostile": true, "hp": 2},
+	{"id": "snake_2", "species": "Jararaca", "anim": "jararaca", "height": 22.0, "home": Vector2(4420, GROUND_Y), "radius": 120.0, "speed": 72.0, "hostile": true, "hp": 2},
+	{"id": "centipede_1", "species": "Lacraia", "anim": "lacraia", "height": 15.0, "home": Vector2(1960, GROUND_Y), "radius": 95.0, "speed": 78.0, "hostile": true, "hp": 1},
+	{"id": "centipede_2", "species": "Lacraia", "anim": "lacraia", "height": 15.0, "home": Vector2(6920, GROUND_Y), "radius": 95.0, "speed": 80.0, "hostile": true, "hp": 1},
+	{"id": "jaguar_1", "species": "Onça-pintada", "anim": "onca", "height": 66.0, "home": Vector2(4580, GROUND_Y), "radius": 240.0, "speed": 134.0, "hostile": true, "hp": 4},
+	{"id": "prey_1", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(1180, GROUND_Y), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 1},
+	{"id": "prey_2", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(2240, GROUND_Y), "radius": 140.0, "speed": 92.0, "hostile": false, "hp": 1},
+	{"id": "prey_3", "species": "Paca", "anim": "paca", "height": 34.0, "home": Vector2(11880, GROUND_Y), "radius": 110.0, "speed": 98.0, "hostile": false, "hp": 1},
+	{"id": "prey_varzea_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(6650, GROUND_Y), "radius": 145.0, "speed": 90.0, "hostile": false, "hp": 1},
+	{"id": "prey_varzea_2", "species": "Cutia", "anim": "cutia", "height": 32.0, "home": Vector2(8980, GROUND_Y), "radius": 150.0, "speed": 94.0, "hostile": false, "hp": 1},
+	{"id": "prey_costa_2", "species": "Cutia", "anim": "cutia", "height": 31.0, "home": Vector2(12620, GROUND_Y), "radius": 100.0, "speed": 94.0, "hostile": false, "hp": 1},
+	{"id": "prey_costa_1", "species": "Mutum", "anim": "mutum", "height": 36.0, "home": Vector2(12180, GROUND_Y), "radius": 145.0, "speed": 92.0, "hostile": false, "hp": 1},
+	{"id": "javali_1", "species": "Javali", "anim": "javali", "height": 45.0, "home": Vector2(7980, GROUND_Y), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
+	{"id": "javali_2", "species": "Javali", "anim": "javali", "height": 42.0, "home": Vector2(8045, GROUND_Y), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
+	{"id": "javali_3", "species": "Javali", "anim": "javali", "height": 37.0, "home": Vector2(8105, GROUND_Y), "radius": 72.0, "speed": 85.0, "hostile": false, "hp": 2, "meat": "Carne suína"},
+	{"id": "onca_parda_1", "species": "Onça-parda", "anim": "onca_parda", "height": 62.0, "home": Vector2(1820, GROUND_Y), "radius": 200.0, "speed": 130.0, "hostile": true, "hp": 4},
+	{"id": "jaguatirica_1", "species": "Jaguatirica", "anim": "jaguatirica", "height": 42.0, "home": Vector2(6480, GROUND_Y), "radius": 170.0, "speed": 118.0, "hostile": true, "hp": 2},
+	{"id": "jacare_1", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(2415, GROUND_Y), "radius": 45.0, "speed": 68.0, "hostile": true, "hp": 3},
+	{"id": "jacare_2", "species": "Jacaré-açu", "anim": "jacare_acu", "height": 72.0, "home": Vector2(13720, GROUND_Y), "radius": 55.0, "speed": 68.0, "hostile": true, "hp": 3},
+	{"id": "sucuri_1", "species": "Sucuri", "anim": "sucuri", "height": 64.0, "home": Vector2(9440, GROUND_Y), "radius": 75.0, "speed": 54.0, "hostile": true, "hp": 3},
+	{"id": "tatu_1", "species": "Tatu", "anim": "tatu", "height": 26.0, "home": Vector2(12480, GROUND_Y), "radius": 115.0, "speed": 82.0, "hostile": false, "hp": 1},
+	{"id": "capivara_1", "species": "Capivara", "anim": "capivara", "height": 46.0, "home": Vector2(9360, GROUND_Y), "radius": 135.0, "speed": 88.0, "hostile": false, "hp": 2},
+	{"id": "caititu_1", "species": "Caititu", "anim": "caititu", "height": 38.0, "home": Vector2(1460, GROUND_Y), "radius": 140.0, "speed": 94.0, "hostile": false, "hp": 2},
+	{"id": "queixada_1", "species": "Queixada", "anim": "queixada", "height": 42.0, "home": Vector2(4820, GROUND_Y), "radius": 150.0, "speed": 96.0, "hostile": false, "hp": 2},
+	{"id": "anta_1", "species": "Anta", "anim": "anta", "height": 64.0, "home": Vector2(7160, GROUND_Y), "radius": 160.0, "speed": 92.0, "hostile": false, "hp": 3},
+	{"id": "veado_1", "species": "Veado", "anim": "veado", "height": 68.0, "home": Vector2(7460, GROUND_Y), "radius": 175.0, "speed": 112.0, "hostile": false, "hp": 2},
+	{"id": "jacamim_1", "species": "Jacamim", "anim": "jacamim", "height": 34.0, "home": Vector2(1590, GROUND_Y), "radius": 130.0, "speed": 90.0, "hostile": false, "hp": 1},
+	{"id": "surucucu_1", "species": "Surucucu", "anim": "surucucu", "height": 26.0, "home": Vector2(2110, GROUND_Y), "radius": 100.0, "speed": 72.0, "hostile": true, "hp": 2},
+	{"id": "coral_1", "species": "Cobra-coral", "anim": "cobra_coral", "height": 22.0, "home": Vector2(4290, GROUND_Y), "radius": 90.0, "speed": 66.0, "hostile": true, "hp": 1},
+	{"id": "scorpion_1", "species": "Escorpião", "anim": "escorpiao", "height": 18.0, "home": Vector2(12840, GROUND_Y), "radius": 85.0, "speed": 62.0, "hostile": true, "hp": 1},
+	{"id": "armadeira_1", "species": "Aranha-armadeira", "anim": "aranha_armadeira", "height": 20.0, "home": Vector2(1690, GROUND_Y), "radius": 85.0, "speed": 76.0, "hostile": true, "hp": 1}
 ]
 
 const VENOMOUS_SPECIES := ["Jararaca", "Surucucu", "Cobra-coral", "Escorpião", "Lacraia", "Aranha-armadeira"]
@@ -55,8 +54,7 @@ const PREDATOR_SPECIES := ["Onça-pintada", "Onça-parda", "Jaguatirica", "Jacar
 
 # Trechos pelo pasto e borda da mata, terminando no ponto de lama de cada animal.
 const BOAR_ROUTE := [
-	Vector2(12, -75), Vector2(84, -106), Vector2(156, -65),
-	Vector2(151, 29), Vector2(80, 85), Vector2(14, 63), Vector2.ZERO
+	Vector2(-132, 0), Vector2(-60, 0), Vector2(60, 0), Vector2(132, 0), Vector2.ZERO
 ]
 const BOAR_QUIET_TIME := 1.4
 
@@ -68,8 +66,8 @@ const DROP_REACH := 58.0
 
 const RESPAWN_TIME := 38.0
 const SAFE_ZONES := [
-	[Vector2(450, 520), 210.0],  # Clareira imediata do abrigo
-	[Vector2(2220, 520), 290.0]  # Aldeia indígena protegida
+	[Vector2(520, GROUND_Y), 320.0],  # Clareira imediata do abrigo
+	[Vector2(3540, GROUND_Y), 480.0]  # Aldeia indígena protegida
 ]
 
 var entities: Array[Dictionary] = []
@@ -90,14 +88,14 @@ var _display_critter_nodes: Array[Node2D] = []
 var art_ref: RefCounted
 
 static func clamp_to_zone(pt: Vector2, home: Vector2) -> Vector2:
-	if home.x >= 9600.0:
-		return pt.clamp(Vector2(9690, 140), Vector2(11000, 1360))
+	if home.x >= 11200.0:
+		return Vector2(clampf(pt.x, 11260.0, 13800.0), GROUND_Y)
 	if home.x >= 6000.0:
-		return pt.clamp(Vector2(6090, 160), Vector2(8020, 1690))
-	return pt.clamp(Vector2(110, 210), Vector2(2760, 2060))
+		return Vector2(clampf(pt.x, 6060.0, 9490.0), GROUND_Y)
+	return Vector2(clampf(pt.x, 110.0, 5020.0), GROUND_Y)
 
 static func _zone_of(pt: Vector2) -> int:
-	if pt.x >= 9600.0: return 2
+	if pt.x >= 11200.0: return 2
 	if pt.x >= 6000.0: return 1
 	return 0
 
@@ -254,65 +252,65 @@ func _build_ambient_life(display: Node2D, art: RefCounted) -> void:
 		ambient_motes.append(motes)
 
 	# 1. Arborícolas (nas copas das grandes árvores)
-	_add_ambient_critter(ambient_layer, art, "Macaco-prego", "macaco_prego", Vector2(1020, 310), 32.0, "canopy", Vector2(26, 9), 1.4)
-	_add_ambient_critter(ambient_layer, art, "Macaco-aranha", "macaco_aranha", Vector2(1515, 195), 34.0, "canopy", Vector2(32, 12), 1.7)
-	_add_ambient_critter(ambient_layer, art, "Bugio", "bugio", Vector2(6310, 410), 34.0, "canopy", Vector2(14, 5), 0.7)
-	_add_ambient_critter(ambient_layer, art, "Preguiça", "preguica", Vector2(910, 130), 30.0, "sloth", Vector2(4, 2), 0.22)
+	_add_ambient_critter(ambient_layer, art, "Macaco-prego", "macaco_prego", Vector2(1480, 320), 32.0, "canopy", Vector2(26, 9), 1.4)
+	_add_ambient_critter(ambient_layer, art, "Macaco-aranha", "macaco_aranha", Vector2(2110, 300), 34.0, "canopy", Vector2(32, 12), 1.7)
+	_add_ambient_critter(ambient_layer, art, "Bugio", "bugio", Vector2(6860, 320), 34.0, "canopy", Vector2(14, 5), 0.7)
+	_add_ambient_critter(ambient_layer, art, "Preguiça", "preguica", Vector2(1790, 290), 30.0, "sloth", Vector2(4, 2), 0.22)
 
 	# 2. Aves em voo e copas (recolhem à noite e sob temporal)
-	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(740, 420), 26.0, "fly", Vector2(360, 110), 0.42)
-	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(7050, 470), 26.0, "fly", Vector2(320, 120), 0.38)
-	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(10420, 420), 26.0, "fly", Vector2(280, 100), 0.40)
-	_add_ambient_critter(ambient_layer, art, "Tucano", "tucano", Vector2(215, 1620), 22.0, "perch_day", Vector2(10, 4), 1.1)
-	_add_ambient_critter(ambient_layer, art, "Papagaio", "papagaio", Vector2(7620, 340), 20.0, "perch_day", Vector2(12, 4), 1.3)
-	_add_ambient_critter(ambient_layer, art, "Papagaio", "papagaio", Vector2(10240, 310), 20.0, "perch_day", Vector2(12, 4), 1.2)
-	_add_ambient_critter(ambient_layer, art, "Harpia", "harpia", Vector2(1250, 210), 38.0, "fly", Vector2(420, 95), 0.28)
+	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(1120, 170), 26.0, "fly", Vector2(360, 45), 0.42)
+	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(7450, 165), 26.0, "fly", Vector2(320, 48), 0.38)
+	_add_ambient_critter(ambient_layer, art, "Arara", "arara", Vector2(12420, 160), 26.0, "fly", Vector2(280, 42), 0.40)
+	_add_ambient_critter(ambient_layer, art, "Tucano", "tucano", Vector2(1680, 330), 22.0, "perch_day", Vector2(10, 4), 1.1)
+	_add_ambient_critter(ambient_layer, art, "Papagaio", "papagaio", Vector2(7620, 320), 20.0, "perch_day", Vector2(12, 4), 1.3)
+	_add_ambient_critter(ambient_layer, art, "Papagaio", "papagaio", Vector2(11940, 310), 20.0, "perch_day", Vector2(12, 4), 1.2)
+	_add_ambient_critter(ambient_layer, art, "Harpia", "harpia", Vector2(2650, 130), 38.0, "fly", Vector2(420, 35), 0.28)
 
 	# 3. Aquáticos (igarapé, várzea e foz)
-	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(2360, 1265), 62.0, "swim_arc", Vector2(65, 24), 0.65, Color(1.0, 0.94, 0.96, 0.98), false, true)
-	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(11340, 620), 62.0, "swim_arc", Vector2(55, 26), 0.58, Color(1.0, 0.94, 0.96, 0.98), false, true)
-	_add_ambient_critter(water_life_layer, art, "Ariranha", "ariranha", Vector2(2285, 1175), 36.0, "swim_arc", Vector2(26, 14), 0.52, Color(0.94, 0.98, 0.96, 0.96), false, true)
-	_add_ambient_critter(water_life_layer, art, "Ariranha", "ariranha", Vector2(8095, 760), 38.0, "swim_arc", Vector2(14, 28), 0.48, Color(0.94, 0.98, 0.96, 0.96), false, true)
-	_add_ambient_critter(water_life_layer, art, "Peixe-boi", "peixe_boi", Vector2(11340, 845), 72.0, "swim", Vector2(36, 42), 0.30, Color(0.90, 0.97, 0.96, 0.92), false, true)
-	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(2320, 1405), 24.0, "turtle", Vector2(9, 6), 0.28, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(8048, 960), 24.0, "turtle", Vector2(8, 6), 0.26, Color.WHITE, true)
+	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(2730, 588), 58.0, "swim_arc", Vector2(95, 6), 0.65, Color(1.0, 0.94, 0.96, 0.98), false, true)
+	_add_ambient_critter(water_life_layer, art, "Boto-cor-de-rosa", "boto_rosa", Vector2(14240, 588), 58.0, "swim_arc", Vector2(110, 6), 0.58, Color(1.0, 0.94, 0.96, 0.98), false, true)
+	_add_ambient_critter(water_life_layer, art, "Ariranha", "ariranha", Vector2(2620, 582), 34.0, "swim_arc", Vector2(58, 5), 0.52, Color(0.94, 0.98, 0.96, 0.96), false, true)
+	_add_ambient_critter(water_life_layer, art, "Ariranha", "ariranha", Vector2(9720, 582), 36.0, "swim_arc", Vector2(65, 5), 0.48, Color(0.94, 0.98, 0.96, 0.96), false, true)
+	_add_ambient_critter(water_life_layer, art, "Peixe-boi", "peixe_boi", Vector2(14460, 616), 68.0, "swim", Vector2(90, 8), 0.30, Color(0.90, 0.97, 0.96, 0.92), false, true)
+	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(2460, GROUND_Y), 24.0, "turtle", Vector2(12, 0), 0.28, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Tracajá", "tracaja", Vector2(9500, GROUND_Y), 24.0, "turtle", Vector2(12, 0), 0.26, Color.WHITE, true)
 
 	# 4. Peixes translúcidos nadando sob a água (incluindo Poraquê que dá choque se pisado/nadado)
 	for fish_cfg: Array in [
-		["Pirarucu", "item_pirarucu", Vector2(2430, 1235), 40.0, Vector2(45, 22), 0.42],
-		["Tambaqui", "item_tambaqui", Vector2(2375, 1300), 24.0, Vector2(32, 18), 0.72],
-		["Tucunaré", "item_tucunare", Vector2(8115, 620), 22.0, Vector2(14, 42), 0.85],
-		["Piranha", "item_piranha", Vector2(2405, 1185), 17.0, Vector2(24, 16), 1.05],
-		["Pacu", "item_pacu", Vector2(8110, 1050), 20.0, Vector2(14, 38), 0.76],
-		["Jaraqui", "item_jaraqui", Vector2(11310, 745), 19.0, Vector2(28, 24), 0.95],
-		["Poraquê", "item_poraque", Vector2(2420, 1420), 28.0, Vector2(24, 20), 0.54],
-		["Poraquê", "item_poraque", Vector2(8142, 920), 28.0, Vector2(14, 30), 0.50]
+		["Pirarucu", "item_pirarucu", Vector2(2760, 620), 38.0, Vector2(95, 10), 0.42],
+		["Tambaqui", "item_tambaqui", Vector2(2640, 612), 24.0, Vector2(72, 8), 0.72],
+		["Tucunaré", "item_tucunare", Vector2(9720, 616), 22.0, Vector2(82, 8), 0.85],
+		["Piranha", "item_piranha", Vector2(2840, 608), 17.0, Vector2(64, 8), 1.05],
+		["Pacu", "item_pacu", Vector2(9680, 622), 20.0, Vector2(74, 8), 0.76],
+		["Jaraqui", "item_jaraqui", Vector2(14120, 614), 19.0, Vector2(98, 8), 0.95],
+		["Poraquê", "item_poraque", Vector2(2710, 636), 28.0, Vector2(80, 6), 0.54],
+		["Poraquê", "item_poraque", Vector2(9780, 636), 28.0, Vector2(70, 6), 0.50]
 	]:
 		_add_ambient_critter(water_life_layer, art, fish_cfg[0], fish_cfg[1], fish_cfg[2], fish_cfg[3], "underwater", fish_cfg[4], fish_cfg[5], Color(0.76, 0.95, 0.92, 0.78))
 		if fish_cfg[0] == "Poraquê":
 			electric_eels.append(ambient_fauna.back())
 
-	# 5. Anfíbios (Sapos, Rãs, Pererecas — ativos perto de água e barro, mais visíveis à noite/chuva)
-	_add_ambient_critter(display, art, "Sapos", "sapo", Vector2(6910, 1445), 11.0, "amphibian", Vector2(12, 6), 1.4, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Sapos", "sapo", Vector2(2055, 1410), 11.0, "amphibian", Vector2(10, 6), 1.3, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Rãs", "ra", Vector2(7925, 625), 10.0, "amphibian", Vector2(10, 6), 1.8, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Rãs", "ra", Vector2(2075, 1345), 10.0, "amphibian", Vector2(10, 6), 1.6, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Pererecas", "perereca", Vector2(1890, 1135), 9.5, "amphibian", Vector2(8, 8), 2.1, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Pererecas", "perereca", Vector2(7935, 1020), 9.5, "amphibian", Vector2(8, 8), 2.0, Color.WHITE, true)
+	# 5. Anfíbios
+	_add_ambient_critter(display, art, "Sapos", "sapo", Vector2(8020, GROUND_Y), 11.0, "amphibian", Vector2(16, 0), 1.4, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Sapos", "sapo", Vector2(2435, GROUND_Y), 11.0, "amphibian", Vector2(14, 0), 1.3, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Rãs", "ra", Vector2(9470, GROUND_Y), 10.0, "amphibian", Vector2(14, 0), 1.8, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Rãs", "ra", Vector2(3005, GROUND_Y), 10.0, "amphibian", Vector2(14, 0), 1.6, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Pererecas", "perereca", Vector2(2360, GROUND_Y), 9.5, "amphibian", Vector2(12, 0), 2.1, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Pererecas", "perereca", Vector2(9970, GROUND_Y), 9.5, "amphibian", Vector2(12, 0), 2.0, Color.WHITE, true)
 
-	# 6. Insetos (Borboletas, Abelhas/Colmeia, Mosquitos, Formigas, Besouros, Cupins/Cupinzeiro)
-	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(560, 560), 11.5, "butterfly", Vector2(68, 32), 1.4)
-	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(6850, 640), 11.5, "butterfly", Vector2(72, 36), 1.3, Color("#ffd97d"))
-	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(10220, 640), 11.5, "butterfly", Vector2(62, 28), 1.5)
-	_add_ambient_critter(display, art, "Abelhas", "colmeia", Vector2(310, 1620), 28.0, "static_day_bees", Vector2.ZERO, 1.0, Color.WHITE, false)
-	_add_ambient_critter(display, art, "Abelhas", "colmeia", Vector2(6580, 610), 28.0, "static_day_bees", Vector2.ZERO, 1.0, Color.WHITE, false)
-	_add_ambient_critter(display, art, "Besouros", "besouro", Vector2(960, 750), 12.0, "crawl", Vector2(22, 8), 0.7, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Besouros", "besouro", Vector2(7120, 1435), 12.0, "crawl", Vector2(18, 8), 0.65, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Cupins", "cupinzeiro", Vector2(6320, 1430), 34.0, "static", Vector2.ZERO, 0.0, Color.WHITE, true)
-	_add_ambient_critter(display, art, "Cupins", "cupinzeiro", Vector2(1380, 1480), 36.0, "static", Vector2.ZERO, 0.0, Color.WHITE, true)
+	# 6. Insetos
+	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(680, 480), 11.5, "butterfly", Vector2(88, 28), 1.4)
+	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(6950, 470), 11.5, "butterfly", Vector2(88, 28), 1.3, Color("#ffd97d"))
+	_add_ambient_critter(ambient_layer, art, "Borboletas", "borboleta_azul", Vector2(12120, 470), 11.5, "butterfly", Vector2(78, 26), 1.5)
+	_add_ambient_critter(display, art, "Abelhas", "colmeia", Vector2(1680, 430), 28.0, "static_day_bees", Vector2.ZERO, 1.0, Color.WHITE, false)
+	_add_ambient_critter(display, art, "Abelhas", "colmeia", Vector2(6580, 430), 28.0, "static_day_bees", Vector2.ZERO, 1.0, Color.WHITE, false)
+	_add_ambient_critter(display, art, "Besouros", "besouro", Vector2(1140, GROUND_Y), 12.0, "crawl", Vector2(26, 0), 0.7, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Besouros", "besouro", Vector2(8160, GROUND_Y), 12.0, "crawl", Vector2(22, 0), 0.65, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Cupins", "cupinzeiro", Vector2(6320, GROUND_Y), 34.0, "static", Vector2.ZERO, 0.0, Color.WHITE, true)
+	_add_ambient_critter(display, art, "Cupins", "cupinzeiro", Vector2(4380, GROUND_Y), 36.0, "static", Vector2.ZERO, 0.0, Color.WHITE, true)
 
-	# Nuvens de mosquitos (áreas alagáveis / barreiro — mais ativas na Cheia e crepúsculo/noite)
-	for mpos: Vector2 in [Vector2(6970, 1350), Vector2(7960, 780), Vector2(2280, 1470)]:
+	# Nuvens de mosquitos
+	for mpos: Vector2 in [Vector2(8040, 520), Vector2(9480, 520), Vector2(2460, 520)]:
 		var mcloud := CPUParticles2D.new()
 		mcloud.texture = art.soft_dot_texture()
 		mcloud.position = mpos
@@ -602,10 +600,12 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 				if pos.distance_to(wander) > 6.0:
 					target_vel = (wander - pos).normalized() * float(ent.speed) * 0.35
 
+		target_vel.y = 0.0
 		if bool(ent.hostile) or ent.anim == "javali":
 			ent.vel = target_vel
 		else:
 			ent.vel = Vector2(ent.vel).move_toward(target_vel, 320.0 * dt)
+		ent.vel.y = 0.0
 		var eff_vel: Vector2 = ent.vel
 		var next_pos: Vector2 = clamp_to_zone(pos + eff_vel * dt, home)
 		if bool(ent.hostile) and nearest_peer != -1 and next_pos.distance_to(nearest_pos) < 26.0:

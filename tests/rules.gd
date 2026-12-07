@@ -67,8 +67,8 @@ func run() -> void:
 	revised.act(1, "costa_peixe")
 	revised.act(1, "costa_peixe")
 	check(revised.state.fish_pen.is_empty() and revised.inventory_total(1, "Tambaqui") == 1, "Pesqueiro conserva peixe depositado e retirado")
-	check(world.land.fishing_bank(Vector2(8028, 850), false) and world.land.fishing_bank(Vector2(8080, 850), true) and not world.land.fishing_bank(Vector2(8250, 850), true), "Margem e água rasa aceitam métodos diferentes")
-	var indoor_site := Vector2(4420, 730)
+	check(world.land.fishing_bank(Vector2(9480, 560), false) and world.land.fishing_bank(Vector2(9560, 588), true) and not world.land.fishing_bank(Vector2(9200, 560), true), "Margem e água rasa aceitam métodos diferentes")
+	var indoor_site := Vector2(4420, 1340)
 	check(world.land.can_place_world_object(indoor_site, 56, true) and not world.land.can_place_world_object(indoor_site), "Interior permite equipamentos e rejeita fogueira")
 	world.hud.swap_bar_positions(3, 8)
 	check(world.hud.slot_order[7] == 3 and world.hud.hotbar_nums[3].text == "8", "Mover vara reorganiza o atalho numérico")
@@ -872,7 +872,7 @@ func run() -> void:
 	check(world.wildlife.ambient_motes.size() == 6 and world.wildlife.ambient_motes[0].scale_amount_min >= 2.0, "Partículas ambientais alternam para vaga-lumes bioluminescentes à noite")
 
 	# 23. Correções de inventário de utensílios, cuia ao beber água, varal em terra firme e nado na água
-	check(world.land.in_water(Vector2(2320, 1255)), "land.in_water identifica leito do igarapé")
+	check(world.land.in_water(Vector2(2640, 592)), "land.in_water identifica leito do igarapé")
 	check(not world.land.in_water(Vector2(2150, 1270)), "Deque do trapiche permanece seco acima da água")
 	check(not world.land.in_water(world.land.anchors["stream_water"]), "Ponto de beber água do igarapé fica na margem seca")
 	check(not world.land.in_water(Vector2(2018, 1105)), "Varal de peixes do acampamento está posicionado em terra firme")
@@ -1282,10 +1282,10 @@ func run() -> void:
 	ill_test.hands[1] = "Copaíba"
 	ill_test.act(1, "healer")
 	check(not ill_test.is_ill(1), "Pajé Raoni também cura Febre da Mata")
-	check(not world.land.in_water(Vector2(1772, 525)), "Ponte rústica sobre o igarapé mantém travessia seca")
-	check(world.land.in_water(Vector2(1772, 320)), "Igarapé contínuo ao norte contém água")
-	check(not world.land.in_water(Vector2(11355, 698)) and world.land.fishing_cast(Vector2(11355, 698), false) != Vector2.ZERO, "Trapiche da foz permite pescar sobre a água costeira")
-	check(Layout.ZONE_EXITS["mata_to_varzea"].pos.y > 2000.0 and Layout.ZONE_EXITS["varzea_to_mata"].pos.y < 100.0, "Conexão geográfica sul (Zona 1) ↔ norte (Zona 2)")
+	check(not world.land.in_water(Vector2(2730, 554)), "Ponte rústica sobre o igarapé mantém travessia seca")
+	check(world.land.in_water(Vector2(2730, 592)), "Igarapé contínuo ao norte contém água")
+	check(not world.land.in_water(Vector2(14020, 556)) and world.land.fishing_cast(Vector2(14020, 556), false) != Vector2.ZERO, "Trapiche da foz permite pescar sobre a água costeira")
+	check(Layout.ZONE_EXITS["mata_to_varzea"].pos.x > 5000.0 and Layout.ZONE_EXITS["varzea_to_mata"].pos.x < 6120.0, "Conexão geográfica leste (Zona 1) ↔ oeste (Zona 2)")
 	var all_49_species := [
 		"Onça-pintada", "Onça-parda", "Jaguatirica", "Jacaré-açu", "Sucuri",
 		"Paca", "Cutia", "Tatu", "Capivara", "Caititu", "Queixada", "Anta", "Veado",
@@ -1322,8 +1322,8 @@ func check_fishing_and_cooking_in_world(world: Node) -> void:
 	var farm := Survival.new()
 	world.farm = farm
 	farm.unlock_tool(3)
-	var dry := Vector2(8028, 850)
-	var wading := Vector2(8080, 850)
+	var dry := Vector2(9480, 560)
+	var wading := Vector2(9560, 588)
 	world.actors[1].position = wading
 	check(not world.fish_from_shore(1, 3), "Vara exige os pés fora da água")
 	farm.state.crafted_utensils.append("fishing_net")

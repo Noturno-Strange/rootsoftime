@@ -802,7 +802,7 @@ func _input(event: InputEvent) -> void:
 			elif hud.page.visible: hud.toggle()
 			else: hud.enter_village(5)
 			get_viewport().set_input_as_handled()
-		elif not modal_open and event.keycode in [interact_key, KEY_F, KEY_SPACE]:
+		elif not modal_open and event.keycode in [interact_key, KEY_F]:
 			use_target()
 			get_viewport().set_input_as_handled()
 	if placement_active and event is InputEventMouseMotion and placement_dragging:
@@ -1397,6 +1397,9 @@ func use_target() -> void:
 			if connected: request_hunt.rpc_id(1, aim)
 			else: perform_hunt(1, aim)
 		return
+	if target == "home" and actors.has(me) and not land.inside_building("home", actors[me].position):
+		_cross_cabin_door(me, Layout.HOME_ENTRY)
+		return
 	if target.begins_with("spot_") and not farm.state.get("placed_stations", {}).has(target):
 		hud.open_workshop(farm, me, "stations", target)
 		return
@@ -1769,10 +1772,12 @@ func local_direction() -> Vector2:
 		return Vector2.ZERO
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
-	var up := Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+	var jump := Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_SPACE)
 	var down := Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
 	var sprinting := Input.is_key_pressed(KEY_SHIFT)
-	return Vector2(int(right) - int(left), int(down) - int(up)).normalized() * (1.55 if sprinting else 1.0)
+	var mx := float(int(right) - int(left)) * (1.48 if sprinting else 1.0)
+	var my := -1.0 if jump else (1.0 if down else 0.0)
+	return Vector2(mx, my)
 
 func _physics_process(dt: float) -> void:
 	if joining: return
@@ -1816,7 +1821,10 @@ func _physics_process(dt: float) -> void:
 			var intent: Vector2 = directions.get(peer, Vector2.ZERO)
 			var in_h2o: bool = land.in_water(avatar.position)
 			var v_peer := farm.ensure_peer(peer)
-			if intent.length() > 1.1 and not in_h2o:
+			var move_x := intent.x
+			var want_jump := intent.y < -0.5
+			var want_down := intent.y > 0.5
+			if absf(move_x) > 1.1 and not in_h2o:
 				if float(v_peer.stamina) <= 2.0:
 					sprint_exhausted[peer] = true
 				elif bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) >= 18.0:
@@ -1825,28 +1833,70 @@ func _physics_process(dt: float) -> void:
 					farm.spend_stamina(peer, dt * 7.5)
 					sprinting_peers.append(peer)
 				else:
-					intent = intent.normalized()
-			elif in_h2o and intent.length() > 1.0:
-				intent = intent.normalized()
+					move_x = signf(move_x)
+			elif in_h2o and absf(move_x) > 1.0:
+				move_x = signf(move_x)
 			elif bool(sprint_exhausted.get(peer, false)) and float(v_peer.stamina) >= 18.0:
 				sprint_exhausted[peer] = false
-			var base_spd := (162.0 if farm.life_stage() <= 1 else (156.0 if farm.life_stage() == 2 else 146.0)) * farm.move_speed_mult(peer)
+
+			var base_spd := (195.0 if farm.life_stage() <= 1 else (188.0 if farm.life_stage() == 2 else 174.0)) * farm.move_speed_mult(peer)
 			if in_h2o:
-				base_spd *= 0.66
+				base_spd *= 0.68
 			if avatar.poisoned or avatar.wounded:
 				base_spd *= 0.84
-			avatar.velocity = avatar.velocity.lerp(intent * base_spd, clampf(dt * 18.0, 0.0, 1.0))
+
+			# Física lateral estilo Mario / Kirby / Crash 2D (gravidade, pulo, coyote time, plataformas e nado)
+			var on_floor := avatar.is_on_floor()
+			if on_floor:
+				avatar.coyote_time = 0.10
+			else:
+				avatar.coyote_time = maxf(0.0, avatar.coyote_time - dt)
+			if want_jump:
+				avatar.jump_buffer = 0.10
+			else:
+				avatar.jump_buffer = maxf(0.0, avatar.jump_buffer - dt)
+
+			var accel := 18.0 if (on_floor or in_h2o) else 10.5
+			avatar.velocity.x = lerpf(avatar.velocity.x, move_x * base_spd, clampf(dt * accel, 0.0, 1.0))
+
+			if in_h2o:
+				var target_vy := (-150.0 if want_jump else (130.0 if want_down else 24.0))
+				avatar.velocity.y = lerpf(avatar.velocity.y, target_vy, clampf(dt * 7.5, 0.0, 1.0))
+				if want_jump and avatar.position.y <= Layout.WATER_SURFACE_Y + 20.0:
+					avatar.velocity.y = -440.0
+					avatar.jump_buffer = 0.0
+			else:
+				avatar.velocity.y = minf(avatar.velocity.y + 1280.0 * dt, 780.0)
+				if want_down and on_floor and avatar.position.y < Layout.GROUND_Y - 12.0 and not land.inside_building("home", avatar.position):
+					# Descer de plataforma elevada one-way
+					avatar.position.y += 6.0
+				elif avatar.jump_buffer > 0.0 and avatar.coyote_time > 0.0:
+					avatar.velocity.y = -535.0
+					avatar.coyote_time = 0.0
+					avatar.jump_buffer = 0.0
+					if peer == id:
+						sound.play(self, avatar.position, "step", -12)
+						_spawn_foot_dust(avatar.position)
+				if not want_jump and avatar.velocity.y < -190.0:
+					avatar.velocity.y = lerpf(avatar.velocity.y, -190.0, clampf(dt * 14.0, 0.0, 1.0))
+
 			avatar.move_and_slide()
+			var landed := avatar.is_on_floor() and not avatar.was_on_floor and not in_h2o
+			avatar.was_on_floor = avatar.is_on_floor()
+			avatar.airborne = not avatar.is_on_floor() and not in_h2o
+			if landed and peer == id:
+				sound.play(self, avatar.position, "step", -14)
+				_spawn_foot_dust(avatar.position)
 
 			var was_in := land.inside_building("home", avatar.position)
-			if not was_in and absf(avatar.position.x - (Layout.SITES.home[0].x + float(land.doorways.home))) < 34.0 and avatar.position.y < Layout.SITES.home[0].y + 2.0 and avatar.position.y > Layout.SITES.home[0].y - 46.0:
+			if not was_in and want_down and absf(avatar.position.x - (Layout.SITES.home[0].x + float(land.doorways.home))) < 42.0 and absf(avatar.position.y - Layout.GROUND_Y) < 28.0:
 				_cross_cabin_door(peer, Layout.HOME_ENTRY)
-			elif was_in and avatar.position.y > 790.0 and absf(avatar.position.x - Layout.HOME_ROOM_ORIGIN.x) < 42.0:
+			elif was_in and want_down and absf(avatar.position.x - Layout.HOME_ROOM_ORIGIN.x) < 52.0:
 				_cross_cabin_door(peer, Layout.HOME_PORCH)
 			var clamp_box: Rect2 = Layout.HOME_FLOOR_RECT if land.inside_building("home", avatar.position) else land.zone_bounds(avatar.position)
 			avatar.position = avatar.position.clamp(clamp_box.position, clamp_box.end)
 			update_fishing_pose(peer, avatar)
-			avatar.pose(avatar.get_real_velocity(), dt, farm.hands.get(peer, ""))
+			avatar.pose(avatar.velocity, dt, farm.hands.get(peer, ""))
 
 			if farm.near_any_lit_fire(avatar.position, land.anchors, 175.0) or land.inside_building("home", avatar.position):
 				warm_peers.append(peer)
@@ -1958,7 +2008,9 @@ func _physics_process(dt: float) -> void:
 		camera.limit_top = int(zr.position.y)
 		camera.limit_right = int(zr.end.x)
 		camera.limit_bottom = int(zr.end.y)
-		camera.position = viewer + Vector2(36, -145)
+		var look_ahead := 72.0 * (1.0 if actors[id].last_dir.x >= 0.0 else -1.0)
+		camera.position = Vector2(viewer.x + look_ahead, 360.0)
+		land.update_parallax(camera.get_screen_center_position().x, cur_zone)
 	if cur_zone != current_zone_id:
 		current_zone_id = cur_zone
 		camera.reset_smoothing()
@@ -2028,9 +2080,10 @@ func _physics_process(dt: float) -> void:
 			var mouse_w: Vector2 = get_global_mouse_position()
 			var av: Actor = actors[id]
 			if not placement_dragging:
-				var cand: Vector2 = mouse_w if viewer.distance_to(mouse_w) <= 220.0 else (viewer + av.last_dir.normalized() * 68.0)
+				var snap_y := Layout.HOME_FLOOR_RECT.end.y if land.inside_building("home", viewer) else Layout.GROUND_Y
+				var cand_x := mouse_w.x if absf(viewer.x - mouse_w.x) <= 240.0 else (viewer.x + (74.0 if av.last_dir.x >= 0.0 else -74.0))
 				placement_spot_key = ""
-				placement_pos = cand
+				placement_pos = Vector2(cand_x, snap_y)
 			else:
 				placement_pos = placement_drag_origin
 			var ok_place := land.can_place_world_object(placement_pos, 56.0, placement_kind != "campfire")
@@ -2067,7 +2120,7 @@ func _physics_process(dt: float) -> void:
 
 	update_goal(id)
 	hud.current_zone_label = "Casa" if in_home else (
-		("Aldeia" if viewer.x > 1920.0 and viewer.y < 1150.0 else "Clareira") if land.zone_for_point(viewer) == "mata"
+		("Aldeia" if viewer.x > 3040.0 and viewer.x < 4180.0 else "Clareira") if land.zone_for_point(viewer) == "mata"
 		else ("Várzea" if land.zone_for_point(viewer) == "varzea" else "Foz")
 	)
 	hud.refresh(farm, id, target, OS.get_keycode_string(interact_key))

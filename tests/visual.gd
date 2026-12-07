@@ -125,14 +125,14 @@ func run() -> void:
 	world.farm.add_item(1, "Barbante vegetal", false, false, 2)
 	world.farm.craft_utensil(1, "fishing_net")
 	world.hud.equip_tool(0)
-	survivor.position = Vector2(8080, 850)
+	survivor.position = Vector2(9560, 588)
 	world.camera.reset_smoothing()
 	world.fish_from_shore(1, 0)
 	await create_timer(0.24).timeout
 	if survivor.activity != "net": fail("lançamento da rede")
 	await snap("rede_margem")
 	# 5A2. Nado na enseada do igarapé (submersão com shader de linha d'água e varal em terra firme ao fundo)
-	survivor.position = Vector2(2285, 1165)
+	survivor.position = Vector2(2680, 592)
 	survivor.swimming = world.land.in_water(survivor.position)
 	survivor.pose(Vector2(52, 0), 0.12, "")
 	world.camera.reset_smoothing()
@@ -141,7 +141,7 @@ func run() -> void:
 	survivor.swimming = false
 	survivor.pose(Vector2.ZERO, 0.05, "")
 	# 5B. Ponte sobre o igarapé e saída da trilha sul até a borda da Zona 1 (sem portal)
-	survivor.position = Vector2(1772, 528)
+	survivor.position = Vector2(2730, 554)
 	world.camera.reset_smoothing()
 	await create_timer(0.25).timeout
 	await snap("ponte_igarape")
@@ -258,7 +258,7 @@ func run() -> void:
 	survivor.position = Vector2(4455, 741)
 	world.farm.add_item(1, "Argila", false, false, 3)
 	world.farm.add_item(1, "Pedra", false, false, 2)
-	if not world.perform_place_station(1, "panela_barro", Vector2(4420, 730)):
+	if not world.perform_place_station(1, "panela_barro", Vector2(4420, 1340)):
 		fail("panela no interior")
 	world.camera.reset_smoothing()
 	await create_timer(0.4).timeout
