@@ -1691,6 +1691,10 @@ func input_intent(dir: Vector2) -> void:
 @rpc("authority", "call_remote", "reliable")
 func receive_world(s: Dictionary, hands_map: Dictionary) -> void:
 	if not connected: return
+	# MP-001: Validar estado recebido antes de aplicar para prevenir corrupção
+	if not farm.validate_net_state(s, farm.state):
+		print("receive_world: estado inválido recebido, ignorando pacote")
+		return
 	var prev_q: Array = farm.state.get("quests_completed", []).duplicate() if _client_synced else []
 	var prev_a: Array = farm.state.get("achievements", []).duplicate() if _client_synced else []
 	farm.state = s
@@ -1958,7 +1962,9 @@ func _physics_process(dt: float) -> void:
 		if save_timer >= 14.0:
 			save_timer = 0.0
 			if not test_mode and not Save.write(farm):
-				hud.status("Falha ao gravar o progresso da floresta.")
+				# Tentativa de retry antes de reportar falha
+				if not Save.write(farm):
+					hud.status("Falha ao salvar o progresso. Verifique espaço em disco.")
 		if transmit:
 			if dirty:
 				land.refresh(farm)
@@ -2212,7 +2218,8 @@ func _physics_process(dt: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and not connected and not joining and not test_mode:
-		Save.write(farm)
+		if not Save.write(farm):
+			hud.status("Falha ao salvar o progresso. Verifique espaço em disco e permissões.")
 
 func _any_campfire_key(lit_only: bool = false) -> String:
 	for fk: String in farm.state.campfires:

@@ -189,7 +189,7 @@ var s_tile: Texture2D = preload("res://assets/side_sand_tile.webp")
 
 func _load_segment_texture(name: String) -> ImageTexture:
 	var path := "res://flux-images/mata/" + name + ".jpg"
-	var img := Image.create()
+	var img := Image.new()
 	img.load(path)
 	var tex := ImageTexture.create_from_image(img)
 	return tex
@@ -231,20 +231,22 @@ func _current_place_segment_images(root: Node2D, zone: String, zr: Rect2) -> voi
 	var overlap := 120.0 # Sobreposição para feather/continuidade
 
 	for si in range(4):
-		var tex := segment_textures[seg_names[si]]
+		var tex: Texture2D = segment_textures.get(seg_names[si], null)
+		if tex == null:
+			continue
 		var sp := Sprite2D.new()
 		sp.texture = tex
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		sp.centered = false
 		
 		# Posicionar segmento: o segmento A começa em x=0, B em x=1500-120, etc.
-		var seg_x_start := segment_boundaries[si]
-		var seg_x_end := segment_boundaries[si + 1]
+		var seg_x_start: float = segment_boundaries[si]
+		var seg_x_end: float = segment_boundaries[si + 1]
 		var seg_width_real := seg_x_end - seg_x_start
 		
 		# Escalar para cobrir a largura deste segmento
-		var scale_x := seg_width_real / segment_w
-		var scale_y := zr.size.y / segment_h
+		var scale_x: float = seg_width_real / segment_w
+		var scale_y: float = zr.size.y / segment_h
 		
 		sp.position = Vector2(seg_x_start - overlap * si, 0.0) # Deslocamento para criar sobreposição
 		sp.scale = Vector2(scale_x, scale_y)
@@ -284,6 +286,7 @@ func _add_zone_side_scenery(root: Node2D, zone: String, bg_tex: Texture2D, groun
 			var seg_w := minf(tile_w, seg.y - sx)
 			var use_sand := sand_tex != null and sand_start_x >= 0.0 and sx >= sand_start_x
 			var tex: Texture2D = sand_tex if use_sand else ground_tex
+			if tex == null: continue
 			var gsp := Sprite2D.new()
 			gsp.texture = tex
 			gsp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -369,18 +372,18 @@ func _add_zone_side_scenery(root: Node2D, zone: String, bg_tex: Texture2D, groun
 
 func update_parallax(cam_x: float, zone: String) -> void:
 	if zone != "mata": return # Apenas mata tem fundo de segmento
-	var info := parallax_bgs[zone]
+	var info: Dictionary = parallax_bgs[zone]
 	if info == null: return
 	var bg_node := info["node"] as Node2D
 	if not is_instance_valid(bg_node): return
 	bg_node.visible = true
 	# Parallax dos 4 segmentos com sobreposição
 	var ox: float = float(info.origin_x)
-	var segment_w := info.segment_w if info.has("segment_w") else 1024.0
+	var segment_w: float = info.segment_w if info.has("segment_w") else 1024.0
 	for si in range(4):
 		var sp: Sprite2D = bg_node.get_child(si)
 		if not is_instance_valid(sp): continue
-		var base_x := segment_boundaries[si] - 120.0 * si
+		var base_x: float = segment_boundaries[si] - 120.0 * si
 		sp.position.x = (cam_x - ox) * 0.35 + base_x
 
 func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key: String = "", bg_layer: bool = false) -> Node2D:
@@ -725,7 +728,6 @@ func _build_indigenous_village() -> void:
 
 	var village_fire := place("campfire_lit", Vector2(3390, GROUND_Y), 54, 0)
 	var v_unlit_mat := CanvasItemMaterial.new()
-	v_unlit_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHARED
 	var vfire_ill := village_fire.get_node_or_null("Illustration") as Sprite2D
 	if vfire_ill: vfire_ill.material = v_unlit_mat
 	var vglow := Sprite2D.new()
@@ -1227,3 +1229,69 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 			var ill := snode.get_node_or_null("Illustration") as Sprite2D
 			if ill: ill.flip_h = bool(ps.get("flip_h", false))
 			dyn_station_nodes[sk] = snode
+
+# --- Funções de colisão e texturas auxiliares (correção de build) ---
+
+func _add_floor_segment(root: Node2D, x0: float, x1: float, y: float, height: float, is_platform: bool = false) -> void:
+	"""Cria um CollisionShape2D retangular para piso ou plataforma."""
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(maxf(1.0, x1 - x0), height)
+	col.shape = shape
+	col.position = Vector2((x0 + x1) * 0.5, y - height * 0.5)
+	if is_platform:
+		col.set_one_way_collision(true)
+		col.one_way_collision_margin = 4.0
+	root.add_child(col)
+
+func obstacle(node: Node2D, size: float, depth: float) -> CollisionShape2D:
+	"""Cria um CollisionShape2D retangular centrado no nó."""
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(size, depth)
+	col.shape = shape
+	col.position = Vector2.ZERO
+	node.add_child(col)
+	return col
+
+func _make_glow_texture() -> ImageTexture:
+	"""Cria uma textura radial de brilho para fogueiras e lanternas."""
+	var sz := 64
+	var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
+	var center := Vector2((sz - 1) * 0.5, (sz - 1) * 0.5)
+	var rad := sz * 0.45
+	for y in range(sz):
+		for x in range(sz):
+			var d := Vector2(x, y).distance_to(center) / rad
+			if d < 1.0:
+				var a := pow(1.0 - d, 1.8)
+				img.set_pixel(x, y, Color(1.0, 0.85, 0.55, a))
+			else:
+				img.set_pixel(x, y, Color(1.0, 0.85, 0.55, 0.0))
+	return ImageTexture.create_from_image(img)
+
+func _make_paddy_texture() -> ImageTexture:
+	"""Cria uma textura simples para canteiro de arroz alagado."""
+	var sz := 32
+	var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
+	for y in range(sz):
+		for x in range(sz):
+			var a := 0.55 + 0.15 * sin(float(x) * 0.5) * cos(float(y) * 0.5)
+			img.set_pixel(x, y, Color(0.12, 0.45, 0.48, a))
+	return ImageTexture.create_from_image(img)
+
+# --- Métodos chamados por village.gd ---
+
+func refresh(survival: RefCounted) -> void:
+	"""Sincroniza objetos dinâmicos (fogues, estações) com o estado do jogo."""
+	_sync_dynamic_objects(survival)
+
+func update_canopy_fade(viewer: Vector2, delta: float) -> void:
+	"""Aplica fade de opacidade em copas de árvores na frente do jogador (stub)."""
+	# Implementação básica: não faz fade por enquanto para evitar regressões
+	pass
+
+func face_speaker(key: String, target_pos: Vector2) -> void:
+	"""Faz o NPC virar o rosto em direção ao jogador (stub)."""
+	# Implementação básica: não faz rotação de rosto por enquanto
+	pass

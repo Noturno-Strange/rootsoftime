@@ -2789,3 +2789,48 @@ func prompt(id: int, target: String, tool: int = 0) -> String:
 			return ""
 		"bed": return "Deitar na rede e descansar até o amanhecer"
 	return ""
+
+# Validação de estado recebido via rede (MP-001)
+# Garante que o dicionário farm.state vindo do host tem estrutura consistente
+# antes de ser aplicado no cliente, prevenindo corrupção de estado por
+# host malicioso ou bugs de serialização.
+static func validate_net_state(s: Variant, defaults: Dictionary) -> bool:
+	if not s is Dictionary: return false
+	# Chaves obrigatórias do estado
+	var required: Array = ["version", "vitals", "inventories", "time", "age_stage", "shelter_stage", "hp", "hunger", "thirst", "stamina"]
+	for k: String in required:
+		if not s.has(k): return false
+	# Valida versões aceitáveis
+	var ver := int(s.get("version", -1))
+	if not (ver in [15, 16]): return false
+	# Valida vitais básicas
+	if not is_finite(float(s.hp)) or float(s.hp) < 0.0: return false
+	if not is_finite(float(s.hunger)) or float(s.hunger) < 0.0: return false
+	if not is_finite(float(s.thirst)) or float(s.thirst) < 0.0: return false
+	if not is_finite(float(s.stamina)) or float(s.stamina) < 0.0: return false
+	if not is_finite(float(s.time)) or float(s.time) < 0.0: return false
+	if int(s.age_stage) < 0 or int(s.age_stage) > 3: return false
+	if int(s.shelter_stage) < 0 or int(s.shelter_stage) > 5: return false
+	# Valida inventários
+	var invs: Variant = s.get("inventories", {})
+	if not invs is Dictionary: return false
+	for inv_key: Variant in invs:
+		var inv: Variant = invs[inv_key]
+		if not inv is Array or inv.size() < INV_SLOTS: return false
+		for sl: Variant in inv:
+			if not sl is Dictionary: return false
+			var it: Variant = sl.get("item", "")
+			if not it is String: return false
+			var ct: Variant = sl.get("count", 0)
+			if not ct is int or ct < 0: return false
+	# Valida vitais por peer
+	var vitals_map: Variant = s.get("vitals", {})
+	if not vitals_map is Dictionary: return false
+	for pid: Variant in vitals_map:
+		var v: Variant = vitals_map[pid]
+		if not v is Dictionary: return false
+		if not is_finite(float(v.get("hp", 0.0))) or float(v.hp) < 0.0: return false
+		if not is_finite(float(v.get("hunger", 0.0))) or float(v.hunger) < 0.0: return false
+		if not is_finite(float(v.get("thirst", 0.0))) or float(v.thirst) < 0.0: return false
+		if not is_finite(float(v.get("stamina", 0.0))) or float(v.stamina) < 0.0: return false
+	return true
