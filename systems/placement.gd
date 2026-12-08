@@ -702,11 +702,11 @@ func _build_station_spots() -> void:
 		if art.textures.has("mossy_boulder_1"):
 			var stone_l: Sprite2D = art.sprite("mossy_boulder_1", 12)
 			stone_l.position = Vector2(-18, 2)
-			stone_l.modulate = Color(0.86, 0.88, 8.80, 0.72)
+			stone_l.modulate = Color(0.86, 0.88, 0.88, 0.72)
 			marker.add_child(stone_l)
 			var stone_r: Sprite2D = art.sprite("mossy_boulder_2", 11)
 			stone_r.position = Vector2(18, 2)
-			stone_r.modulate = Color(0.86, 0.88, 8.80, 0.72)
+			stone_r.modulate = Color(0.86, 0.88, 0.88, 0.72)
 			marker.add_child(stone_r)
 		station_spot_markers[sk] = marker
 		anchors[sk] = pos

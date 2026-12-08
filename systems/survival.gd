@@ -3,9 +3,9 @@ extends RefCounted
 const Weather = preload("res://systems/weather.gd")
 
 const LIFE_STAGES := ["Criança", "Jovem", "Adulto", "Ancião"]
-const LIFE_SCALES := [70.0, 82.0, 92.0, 102.0]
-const LIFE_MAX_HP := [80, 95, 115, 100]
-const LIFE_MAX_STAMINA := [80, 100, 120, 95]
+const LIFE_SCALES := [70.0, 82.0, 92.0, 88.0]
+const LIFE_MAX_HP := [80, 95, 115, 120]
+const LIFE_MAX_STAMINA := [80, 100, 120, 100]
 
 const INV_SLOTS := 12
 const USABLE_SLOTS := 4
@@ -507,7 +507,7 @@ const ACHIEVEMENTS := [
 ]
 
 const COMPOST_TIME := 8.0
-var recipes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/recipes.json"))
+static var recipes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/recipes.json"))
 static var culinary_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/culinary.json"))
 static var item_icons: Dictionary = culinary_data["item_icons"]
 var culinary: Dictionary = culinary_data

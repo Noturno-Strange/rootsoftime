@@ -36,7 +36,7 @@ static func time_at(day: int, minute: int) -> float:
 
 static func rain_window(day: int) -> Array:
 	if day <= 0: return []
-	return RAIN_WINDOWS[(day / DAYS_PER_SEASON) % SEASONS.size()]
+	return RAIN_WINDOWS[int(day / DAYS_PER_SEASON) % SEASONS.size()]
 
 static func seconds_until_rain(time: float) -> float:
 	if raining(time): return 0.0

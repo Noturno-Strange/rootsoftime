@@ -170,31 +170,18 @@ static func write(survival: RefCounted, slot: int = -1) -> bool:
 	var base := "floresta_slot%d.save" % (s + 1)
 	var saved: Dictionary = survival.state.duplicate(true)
 	clear_fishing_jobs(saved.jobs)
-	for peer: Variant in saved.vitals.keys():
-		if int(peer) != 1:
-			saved.vitals.erase(peer)
+	# Preservar dados de todos os peers (não apenas o peer 1) para cooperativo
+	# Os inventários de todos os pares são mantidos no save para que o progresso
+	# de jogadores visitantes não seja perdido ao carregar.
 	var invs: Dictionary = saved.get("inventories", {})
 	var smap: Dictionary = saved.get("special_storage", {})
 	for peer_id: Variant in invs.keys():
-		if int(peer_id) != 1:
-			for sl: Dictionary in invs[peer_id]:
-				for _c in range(int(sl.get("count", 0))):
-					saved.storage.append(str(sl.item))
-					if _c < survival.star_count(sl):
-						smap[str(sl.item)] = int(smap.get(str(sl.item), 0)) + 1
-			invs.erase(peer_id)
-	saved.inventories = invs
-	var sel_map: Dictionary = saved.get("selected_slot", {})
-	for peer_id: Variant in sel_map.keys():
-		if int(peer_id) != 1:
-			sel_map.erase(peer_id)
-	saved.selected_slot = sel_map
-	for uk: String in ["usable_bar", "active_usable"]:
-		var umap: Dictionary = saved.get(uk, {})
-		for peer_id: Variant in umap.keys():
-			if int(peer_id) != 1:
-				umap.erase(peer_id)
-		saved[uk] = umap
+		for sl: Dictionary in invs[peer_id]:
+			for _c in range(int(sl.get("count", 0))):
+				saved.storage.append(str(sl.item))
+				if _c < survival.star_count(sl):
+					smap[str(sl.item)] = int(smap.get(str(sl.item), 0)) + 1
+	saved.special_storage = smap
 	var hand_item: String = str(survival.hands.get(1, ""))
 	if hand_item != "" and (int(survival.inventory_count(1)) == 0 or int(survival.inventory_total(1, hand_item)) == 0):
 		saved.storage.append(hand_item)

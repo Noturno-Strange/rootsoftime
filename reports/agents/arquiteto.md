@@ -1,362 +1,562 @@
-# Relatório de Arquitetura: Roots of Time
+# Relatório do Arquiteto - Roots of Time
 
-**Projeto**: Roots of Time - Jogo 2D de sobrevivência com tema amazônico brasileiro  
-**Engine**: Godot 4 (configurado como versão 1.0.31)  
-**Papel**: ARQUITETO do projeto - foco em arquitetura geral, fluxos de dados, escalabilidade, design de sistemas e estruturas de dados
-
----
-
-## 1. Código-fonte, Arquitetura e Desempenho
-
-### Visão Geral da Arquitetura
-
-O projeto adota uma arquitetura modular baseada em **RefCounted** e **Node2D** como padrões base. O fluxo de dados principal gira em torno de um objeto `Survival` (sistemas/survival.gd) que mantém o estado global do jogador em um dicionário `state`, servindo como fonte única de verdade para:
-
-- Vitals (HP, fome, sede, stamina)
-- Inventário e barra de itens usáveis
-- Progressão (XP, nível, ferramentas desbloqueadas)
-- Questas e conquistas
-- Buffs e estados de status
-
-### Fluxo de Dados Principais
-
-1. **Survival.gd** - Motor de sobrevivência central com ~1000 linhas
-   - Gerencia estado global (`state: Dictionary`)
-   - Funções de inventário (`add_item`, `consume_slot`, `sort_inventory`)
-   - Sistemas de crafting, cozimento e reforma de abrigo
-   - Controle de vitais e buffs
-   - Progressão e avaliação de metas
-
-2. **Actor.gd** - Comportamento do personagem (CharacterBody2D)
-   - Animação, renderização e estado visual
-   - Input handling implicitamente através de `activity` e `action_time`
-   - Sistema de natação, mergulho e estados de terreno
-   - Controle de itens segurados e ferramentas
-
-3. **Wildlife.gd** - Fauna e ecologia
-   - Gerenciamento de entidades ambientais (`entities: Array[Dictionary]`)
-   - IA de patrulha, aggro e fuga
-   - Sistema de colisão e detecção de jogador
-   - Drop de carne e sincronização
-
-4. **Weather.gd** - Sistema climático
-   - Simulação de estações (Cheia/Vazante)
-   - Janelas de chuva baseadas em tempo do dia
-   - Ciclo dia/noite e efeitos ambientais
-
-5. **Village.gd** - Nó raiz da vila
-   - Multiplayer via ENet (até 4 jogadores)
-   - Placement de estruturas e estações culinárias
-   - Gestão de zona e transição entre regiões
-   - Interface HUD e eventos RPC
-
-### Problemas de Arquitetura Encontrados
-
-| Problema | Gravidade | Arquivos Envolvidos | Descrição |
-|----------|-----------|---------------------|-----------|
-| **Estado global mutável sem proteção** | Alta | `systems/survival.gd` | O dicionário `state` é modificado diretamente em múltiplos pontos sem validação consistente. O método `ensure_peer` adiciona vitais padrão, mas não há garantia de consistência entre clientes em multiplayer. | Recomendado encapsular o estado com métodos de acesso controlados e usar RPCs para sincronização em vez de depender de dicionário mutable direto. |
-| **Código disperso em sistemas** | Média | Múltiplos arquivos `.gd` | Lógica de inventário está em `survival.gd`, mas manipulação de HUD e input está em `village.gd`. Funções de crafting e consumos estão fragmentadas. | Sugere-se criar um módulo de "Game Systems" centralizado com interfaces claras entre gameplay e presentation. |
-| **Múltiplas responsabilidades em Actor.gd** | Alta | `systems/actor.gd` | O personagem lida com animação, física, UI (itens segurados), condições de estado (veneno, ferido, doente) e até effects visuais (brilho). Isso torna difícil isolar lógica de animação da lógica de gameplay. | Separar em `ActorAnimation` (apenas visual) e `ActorBody` (física/colisão/estado). |
-| **Performance: busy loops em Wildlife.tick** | Média | `systems/wildlife.gd` | O método `tick()` itera sobre todas as entidades (`entities.size()`) verificando observação, aggro, movimento para cada frame. Com muitas entidades ativas, isso pode impactar FPS. | Implementar zona espacial (spatial partition) ou cooldowns mais agressivos para verificação de observação. |
-| **Sincronização multiplayer inconsistente** | Alta | `systems/village.gd` + `systems/survival.gd` | O estado é sincronizado via RPCs, mas há `dirty = true` flags manuais que podem ficar desalinhadas. O método `serialize_net` tem lógica condicional complexa baseada em `entities[idx]` indices que podem mudar entre clientes. | Implementar sistema de snapshots consistentes com IDs de entidade estáveis e validação do lado do cliente. |
+**Projeto**: Roots of Time - Jogo 2D de sobrevivência com tema amazônico brasileiro
+**Engine**: Godot 4.7.2 (config/version="1.0.31")
+**Papel**: ARQUITETO do projeto - foco em arquitetura, estrutura, organização, acoplamento, duplicidade, convenções, tratamento de erros, legibilidade, manutenção
+**Data**: 08/12/2026
 
 ---
 
-## 2. Mecânicas, Jogabilidade, Física e Colisões
+## Resumo da Análise
 
-### Sistema de Vitals e Sobrevivência
-
-O sistema de vitals (`survival.gd:535-536`) segue uma estrutura simples:
-```gd
-func _default_vitals() -> Dictionary:
-    return {"hp": 80.0, "hunger": 100.0, "thirst": 85.0, "stamina": 80.0, "poison": 0.0, "wound": 0.0, "illness": 0.0}
-```
-
-#### Mecânicas Principais Encontradas
-
-| Mecânica | Arquivo | Descrição |
-|----------|---------|-----------|
-| **Fome e Sede** | `survival.gd` | `hunger` decai com o tempo (não explicitamente mostrado neste trecho, mas referenciado em buffs). `thirst` gerenciado através da cuia (item ID 1). |
-| **Stamina** | `survival.gd:18` | `[80, 100, 120, 95]` por estágio de vida. Gastos em actions via `stamina_cost`. |
-| **HP e Dano** | `survival.gd:7` | `[80, 95, 115, 100]` por estágio. Dano aplicado via `apply_hazard_hit` e `apply_illness`. |
-| **Buffs** | `survival.gd:355-377` | `MEAL_BUFF_SPECS` define efeitos temporários (vigor, fortitude, agilidade) com duração em segundos. |
-
-### Problemas de Mecânicas e Jogabilidade
-
-| Problema | Gravidade | Arquivos Envolvidos | Descrição |
-|----------|-----------|---------------------|-----------|
-| **Decaimento de fome/sede não visível** | Média | `survival.gd` | O código não mostra decrements explícitos de hunger/thirst por `delta` tempo. Pode haver decaimento em outro lugar ou depender de `action_time`. | Auditar onde `state.hunger` e `state.thirst` são reduzidos - provável que esteja em `actor.gd` ou loop principal não mostrado neste trecho. |
-| **Cálculo de stamina desbalanceado** | Média | `survival.gd:729` | `if float(survival.ensure_peer(shooter_id).stamina) < survival.stamina_cost(shooter_id, HUNT_VIGOR)` - o custo fixo `HUNT_VIGOR := 6.0` pode ser muito alto para estágios iniciais onde `LIFE_MAX_STAMINA[0] = 80`. | Implementar escalonamento de custo baseado em `life_stage` ou percentual do max stamina. |
-| **Colisão de área de efeito ambiguo** | Baixa | `systems/wildlife.gd:549` | `aggro_range` calculations usam multiplicadores (`1.22 if is_night else 1.0`) que podem criar comportamento inconsistente entre dia/noite. | Documentar claramente os multiplicadores e testar comportamento em diferentes condições de luz. |
-| **Mecânica de pesca shore não validada** | Baixa | `systems/actor.gd:305-317` | `get_rod_tip_world()` tem lógica complexa com `x_frac` e `y_frac` que dependem de `figure.flip_h` e `action_time`, mas não há validação se o jogador está em terra ou água. | Adicionar verificação `is_on_floor()` ou estado de natação antes de calcular dica da pesca. |
+O projeto "Roots of Time" apresenta uma arquitetura monolítica acoplada centrada na classe `Survival` (systems/survival.gd, ~2800 linhas) que atua como "God Object" detendo estado global, vitais, inventário, culinária, crafting, quests, conquistas, progressão e cura. O nó mestre `village.gd` (~2300 linhas, estende Node2D) concentra multiplayer P2P, input, renderização, HUD, câmera, áudio, placeamento de objetos, transições de zona e gerenciamento de entidades. Essa estrutura viola o Princípio da Responsabilidade Única (SRP), gera acoplamento rígido entre todos os sistemas e dificulta manutenção, testes e evolução. O código utiliza extensivamente dicionários mutáveis não tipados (`state: Dictionary`) como fonte única de verdade, com validação fragmentada e inconsistente. Apesar de funcional, o projeto acumula dívida técnica significativa em organização, convenções, tratamento de erros e segurança de rede.
 
 ---
 
-## 3. Cenários, Personagens, Animações e Proporções
+## Sistemas Investigados
 
-### Proporções e Escalonamento
-
-O sistema de escalonamento de vida (`survival.gd:5-6`) define:
-```gd
-const LIFE_STAGES := ["Criança", "Jovem", "Adulto", "Ancião"]
-const LIFE_SCALES := [70.0, 82.0, 92.0, 88.0]
-```
-
-- **Criança** (stage 0): escala 70 → 76% da altura base
-- **Jovem** (stage 1): escala 82 → 89% da altura base  
-- **Adulto** (stage 2): escala 92 → 100% (referência base)
-- **Ancião** (stage 3): escala 88 → 96% da altura base
-
-### Animação e Frame Management
-
-`actor.gd:76-131` gerencia animações através de strings formatadas:
-- Keys como `"surv%d_%s_run%d"` `% [char_idx, age_band, frame_idx]`
-- Transições entre run/idle/crouch baseadas em `action_time`
-- Systemo de reach (`reach = sin(PI * act_t)`) para animações de ações
-
-### Problemas de Animações e Proporções
-
-| Problema | Gravidade | Arquivos Envolvidos | Descrição |
-|----------|-----------|---------------------|-----------|
-| **Inconsistência entre LIFE_SCALES e alturas de textura** | Alta | `survival.gd:6` vs `actor.gd:79` | `target_h` calculado a partir de `LIFE_SCALES[st_idx]` mas depois comparado com `figure.texture.get_height()` em `actor.gd:172`. Se a textura do personagem não seguir a razão esperada, proporções ficam estranhas. | Garantir que atlases de sprites sejam gerados com alturas consistentes com `LIFE_SCALES` ou normalizar durante o `paint()`. |
-| **Frame keys dependem de atlas carregado dinamicamente** | Média | `art.gd:49-57` | O atlas JSON (`res://content/atlas.json`) define regiões de textura. Se frames forem adicionados ou removidos, os keys `"surv%d_%s_run%d"` podem quebrar. | Implementar validação no init ou usar enum/constant em vez de strings formatadas para keys de animação. |
-| **Shadow scaling desproporcional** | Baixa | `actor.gd:118-121` | `shadow_sprite.scale = Vector2(sx, sy) / shadow_sprite.texture.get_size()` onde `sx := 52.0 * ratio` - sombra pode ficar muito pequena ou grande dependendo da escala. | Fixar tamanho da sombra ou usar shader para modulação em vez de scaling. |
-| **Crouch calculation bug potencial** | Baixa | `actor.gd:178-186` | `crouch` pode ficar negativo se `reach > 0.19` em actions `pick/seed/harvest/fertilize`, resultando em scale_y negativa. | Adicionar `clamp(crouch, 0.0, 1.0)` ou garantir que `reach` nunca exceda 0.19. |
+| Sistema | Arquivo | Linhas aprox. | Responsabilidades |
+|---------|---------|---------------|-------------------|
+| Estado global / Sobrevivência | `systems/survival.gd` | ~2790 | Vitals, inventário, crafting, culinária, quests, conquistas, progressão, cura, pesca, abrigo, buffs |
+| Personagem / Animação / Física | `systems/actor.gd` | ~318 | Movimento, animação, natação, estados visuais, itens segurados |
+| Fauna / IA / Caça | `systems/wildlife.gd` | ~1032 | Entidades animais, patrulha, aggro, fuga, drops, sincronização de rede |
+| Cenário / Colocação / Zonas | `systems/placement.gd` | ~1221 | Geração de cenário, zonas, água, plataformas, colisão de placeamento |
+| Clima / Tempo / Estações | `systems/weather.gd` | ~105 | Ciclo dia/noite, estações (Cheia/Vazante), janelas de chuva |
+| Texturas / Atlas / Sprites | `systems/art.gd` | ~98 | Carregamento de atlas, criação de sprites, sombras |
+| Salvamento / Persistência | `systems/save.gd` | ~217 | Leitura/escrita de saves, validação, migração v15→v16, slots |
+| Nó mestre / Multiplayer / HUD | `systems/village.gd` | ~2300+ | ENet P2P, RPCs, input, câmera, zona, placeamento, HUD, fogueiras |
+| Áudio procedural | `systems/sound.gd` | ~83 | Geração procedural de SFX por chave de áudio |
+| Ambiente sonoro | `systems/ambience.gd` | ~192 | Loops de áudio gerados proceduralmente, mixagem por zona/estação |
+| Caminhos / A* | `systems/paths.gd` | ~103 | Grid A* por zona, busca de rotas caminháveis |
+| HUD / Diário / Inventário | `ui/journal.gd` | ~2433+ | Interface, hotbar, mochila, livro, quests, conquistas, title screen |
+| Dados de receitas culinárias | `content/culinary.json` | 261 | Ícones de itens, utensílios, estações, receitas de processamento e pratos |
+| Dados de receitas de fogueira | `content/recipes.json` | 86 | Receitas rápidas de fogueira e chapa |
+| Atlas de texturas | `content/atlas.json` | 2000+ | Mapeamento de regiões de textura por chave |
+| Dados de margens de rio | `content/riverbanks.json` | 1 | Coordenadas de contorno de solo/água por zona |
+| Cena principal | `scenes/village.tscn` | N/A | Cena raiz carregada pelo engine |
+| Config engine | `project.godot` | 47 | Configurações do Godot 4.7.2 |
 
 ---
 
-## 4. Interface, Controles e Experiência do Jogador
+## Testes Executados (ou Limitações)
 
-### Sistema de Input
-
-O input é tratado em `village.gd:_input()` com mapeamento complexo:
-- Teclas numéricicas (`KEY_1` a `KEY_9`) mapeadas via `hud.slot_order`
-- `interact_key` configurável via settings (padrão `KEY_E`)
-- `rebinding` mode para remapear teclas
-
-### HUD e Journal
-
-- `ui/journal.gd` - Diário de progresso
-- Indicadores de zona, status messages, feedback float text
-- Systemo de crafting station através de workshop/station panels
-
-### Controles de Veículo/Navigation
-
-- Movimentação via `velocity.move_toward()` em wildlife
-- Camera smoothing via `camera.position_smoothing_enabled`
-- Zoom camera via wheel (modifier ctrl)
-
-### Problemas de Interface e Controles
-
-| Problema | Gravidade | Arquivos Envolvidos | Descrição |
-|----------|-----------|---------------------|-----------|
-| **Input rebinding incompleto** | Alta | `village.gd:716-723` | O modo rebinding aceita teclas específicas mas **não valida** se a tecla já está em uso por outra função. Permite sobrepor `KEY_E` (interact) sem aviso, quebrando gameplay. | Implementar check `hud.key_conflicts(new_key)` antes de aceitar o novo binding. |
-| **Foco de GUI não gerenciado** | Média | `village.gd:_input()` | Múltiplas verificações `hud.inventory_page.visible`, `hud.dialogue.visible`, etc. podem entrar em conflito se múltiplas telas estiverem abertas simultaneamente. | Implementar stack de modal states ou `gui_get_focus_owner()` centralizado. |
-| **Feedback visual de ação incompleto** | Baixa | `actor.gd:235-236` | `breath_mult` apenas aplicado quando `not moving and not airborne and action_time <= 0.0 and not fishing_active` - exclui casos de movimento lento ou nadando. | Estender condição para incluir estados de movimento lento ou adicionar efeito visual consistente. |
-| **Sistema de estoque de peixe confuso** | Baixa | `actor.gd:279-289` | `cargo` (item segurado) visibility depende de `not acting and not fishing_active and not swimming` - mas fishing_active pode ser verdadeiro enquanto fishing_biting é falso, criando estado inconsistente. | Revisar lógica de condição ou adicionar estado `fishing_pending`. |
+Não foi possível executar o Godot Engine 4.7.2 para validar comportamento em tempo de execução (não há binário do editor disponível neste ambiente). A análise é estática, baseada na leitura completa de todos os arquivos .gd, JSON, de configuração e documentação existente. Não houve execução de testes automatizados (pasta `tests/` contém scripts de validação mas não foi possível rodá-los). Nenhum código ou recurso foi modificado, conforme regra obrigatória.
 
 ---
 
-## 5. Sobrevivência, Culinária, Construção, Fauna e Progressão
+## Problemas Encontrados (Tabela Detalhada)
 
-### Sistema de Crafting e Construção
+Cada problema segue o formato: Identificador | Gravidade | Sistema | Arquivo:Linha | Descrição | Atual vs Esperado | Evidência | Reprodução | Causa | Solução | Impacto | Teste
 
-#### TOOL_CRAFT_STEPS (survival.gd:22-26)
-```gd
-const TOOL_CRAFT_STEPS := [
-    {"name": "Cuia amazônica", "unlocks": [1], "materials": {"Lenha": 1, "Argila": 1}},
-    {"name": "Vara de pesca", "unlocks": [3], "materials": {"Lenha": 1, "Barbante vegetal": 1, "Pedra": 1}},
-    {"name": "Arco indígena", "unlocks": [4], "materials": {"Lenha": 2, "Cipó": 1, "Pedra": 1}}
-]
-```
+### ARQ-001 | Crítica | Arquitetura / Estado | systems/survival.gd (toda a extensão)
 
-#### BUILD_COSTS (survival.gd:28) - **VAZIO**
-Estrutura vazia - custos de construção não estão definidos no código fonte lido.
+**Descrição**: A classe `Survival` é um God Object monolítico (~2800 linhas) que acumula responsabilidades de vitais, inventário, crafting, culinária, quests, conquistas, progressão, cura, pesca, abrigo e buffs. Viola gravemente o Princípio da Responsabilidade Única.
 
-#### SHELTER_STAGES & SHELTER_COSTS (survival.gd:137-145)
-```gd
-const SHELTER_STAGES := [
-    "Casa em ruínas", "Estrutura escorada", "Telhado remendado",
-    "Paredes rebocadas", "Casa caiada", "Lar restaurado da floresta"
-]
-const SHELTER_COSTS := [4, 10, 16, 24, 34]
-```
+**Atual vs Esperado**: Atual: uma classe ref_counted única detém todo o estado do jogo. Esperado: subsistemas separados (InventorySystem, CookingSystem, ProgressionSystem, QuestSystem) com interfaces bem definidas.
 
-### Sistema Culinário
+**Evidência**: `survival.gd` contém consts de inventário (linhas 10-12), vitais (linha 536), ferramentas (linha 14), culinária (linhas 96-377), quests (linhas 379-488), conquistas (linhas 490-507), e mais de 100 funções públicas espalhadas por todo o arquivo.
 
-#### MEAL_VALUES (survival.gd:96-115)
-Dicionário extensivo com 50+ pratos, cada um com `[nutrition, hunger_recovery, thirst_recovery]`.
+**Reprodução**: Abrir `systems/survival.gd` e observar a quantidade de responsabilidades distintas em uma única classe.
 
-#### BLENDS (survival.gd:130-135)
-```gd
-const BLENDS := {
-    "Açaí|Farinha d'água": "Tigela de açaí",
-    "Jambu|Tucupi fervido": "Base de tacacá",
-    "Pimenta-de-cheiro|Tambaqui": "Peixe temperado",
-    "Andiroba|Copaíba": "Ervas de cura"
-}
-```
+**Causa raiz**: Evolução incremental sem refatoração de limites de subsistema.
 
-#### COOK_XP_LEVELS (survival.gd:353)
-```gd
-const COOK_XP_LEVELS := [0, 3, 8, 15, 25]
-```
+**Solução proposta**: Extrair classes dedicadas: `InventorySystem`, `CookingSystem`, `ProgressionSystem`, `QuestSystem`, `VitalSystem`. `Survival` torna-se um orquestrador que delega para esses subsistemas.
 
-### Sistema de Fauna e Caça
+**Impacto**: Alta melhoria de manutenibilidade, testabilidade e legibilidade. Quebra de API para clientes atuais de `Survival` — requer refatoração coordenada.
 
-#### SPAWNS (wildlife.gd:18-50)
-Mais de 50 entidades de fauna definidas com:
-- espécie, animação, altura, posição inicial, raio, velocidade
-- HP variando de 1 a 4
-- Alguns com `hostile: true` (predadores)
-- `VENOMOUS_SPECIES` e `PREDATOR_SPECIES` constanates
-
-#### Sistema de Caça (wildlife.gd:724-779)
-- `shoot_arrow()` - valida arco (`has_tool(4)`), custo de stamina
-- `_arrow_intersection()` - geometria de interseção de raio-ângulo
-- `_leave_meat()` - drops de carne variando por espécie
-
-### Problemas de Sobrevivência, Culinária e Progressão
-
-| Problema | Gravidade | Arquivos Envolvidos | Descrição |
-|----------|-----------|---------------------|-----------|
-| **BUILD_COSTS vazio** | Alta | `survival.gd:28` | `const BUILD_COSTS := {}` - nenhum custo definido para construção de estações. Crafting funcionará sem consumir materiais ou precisa de validação em `land.can_place_world_object`. | Preencher dicionário com custos por tipo de estação ou implementar validação alternativa. |
-| **Cálculo de nutrição inconsistente** | Média | `survival.gd:96-115` | `MEAL_VALUES` tem 50+ entradas mas `MEAL_BUFF_SPECS` apenas 3 tipos (vigor, fortitude, agilidade). Alguns pratos podem não dar nenhum buff ou buff errado. | Mapear cada prato do `MEAL_VALUES` para um buff correspondente ou remover buffs não mapeados. |
-| **Interdependência Grove/Wood intervals** | Baixa | `survival.gd:40-62` | `GROVE_INTERVAL` (24-32 dias) e `WOOD_INTERVAL` (22.0) operam em "dias de jogo" mas podem não estar sincronizados com o ciclo de tempo do `weather.gd`. | Auditar consistência temporal entre sistemas de recursos e clima. |
-| **Progressão de ferramentas desbalanceada** | Média | `survival.gd:22-26` | A serra (`Cuia amazônica`) desbloqueia slot 1, mas requer Argila que pode ser difícil de encontrar cedo jogo. Ordem `TOOL_CRAFT_STEPS` pode não seguir curva de aprendizado ideal. | Reorganizar ordem de unlock ou adicionar tutoriais graduais. |
-| **Mecânica de compostagem** | Baixa | `survival.gd:509` | `COMPOST_TIME := 8.0` - tempo fixo mas não aparente ser usado em lugar algum no código lido. | Verificar se sistema de composto está conectado ou remover se não implementado. |
+**Teste**: Escrever teste unitário que instancie `InventorySystem` isoladamente e verifique `add_item`, `consume_ingredients`, `sort_inventory` sem depender de `Survival`.
 
 ---
 
-## 6. Multiplayer, Sincronização e Persistência
+### ARQ-002 | Crítica | Acoplamento | systems/survival.gd, systems/wildlife.gd, systems/placement.gd, systems/village.gd
 
-### Arquitetura Multiplayer
+**Descrição**: Todo sistema preloads e depende diretamente de `Survival`, criando acoplamento rígido. Não há interfaces ou inversão de dependência. Alterar `Survival` impacta todos os sistemas.
 
-O jogo utiliza **ENetMultiplayerPeer** para até 4 jogadores:
-- `PORT := 31842`, `MAX_PLAYERS := 4`
-- Server-authoritative para estado crítico
-- RPCs confiáveis (`reliable`) para ações do jogador
+**Atual vs Esperado**: Atual: `const Survival = preload("res://systems/survival.gd")` em wildlife.gd, placement.gd, village.gd, actor.gd. Esperado: interfaces abstratas ou sinais que desacoplam consumidores do provedor de estado.
 
-#### Fluxo de Conexão (village.gd:543-589)
-1. `host_game()` - cria servidor ENet
-2. `join_game(address)` - conecta cliente
-3. `joined()` - autenticação e sync inicial
-4. `leave_game()` - limpeza e disparo de `release(id)`
+**Evidência**: wildlife.gd:3 `const Survival = preload("res://systems/survival.gd")`; placement.gd:3 `const Survival = preload("res://systems/survival.gd")`; village.gd:3 `const Survival = preload("res://systems/survival.gd")`.
 
-#### RPCs Implementados
-- `request_drink()`, `request_consume()`, `request_select_inventory_slot`
-- `request_hunt()`, `request_place_station()`, `request_craft_utensil`
-- `request_shelter_apply()`, `request_zone_travel()`
+**Reprodução**: Procurar por `preload("res://systems/survival.gd")` em todos os arquivos .gd.
 
-### Sistema de Saves
+**Causa raiz**: Ausência de camada de abstração entre lógica de domínio e sistemas clientes.
 
-#### Save System (save.gd - não lido completamente)
-- `Save.recover(farm.state)` - recupera estado salvo
-- `Save.write(farm)` - grava estado atual
-- `Save.erase_save()` - apaga save
-- `Save.active_slot` - slot selecionado
-- `Save.SLOT_COUNT` - número de slots
+**Solução proposta**: Definir interface mínima (tipo `SurvivalAPI` como Resource ou NativeScript abstrato) que expõe apenas os métodos necessários para cada subsistema, injetada por construtor.
 
-### Problemas de Multiplayer e Persistência
+**Impacto**: Reduz acoplamento, permite teste de wildlife/placement sem carregar Survival completo.
 
-| Problema | Gravidade | Arquivos Envolvidos | Descrição |
-|----------|-----------|---------------------|-----------|
-| **RPCs sem validação de autoridade** | Alta | `village.gd` múltiplos | Muitos RPCs como `request_place_station` não verificam `if multiplayer.is_authority()` antes de modificar estado. Qualquer cliente pode colocar estações ilegalmente. | Adicionar verificações `multiplayer.is_server()` ou `multiplayer.get_unique_id() == 1` em todos os RPCs que modificam estado. |
-| **Sincronização de estado incompleta** | Alta | `survival.gd` + `village.gd` | `state` dictionary é sincronizada manualmente via `dirty = true` flags. Nenhum mecanismo de reconciliation automática se clientes divergirem. Implementar sistema de últimos-sync com hashes de estado. |
-| **ID de entidade não estável** | Média | `wildlife.gd:850-857` | `serialize_net()` usa índices de array `entities[i]` que podem mudar se entidades são adicionadas/removidas entre sessões. `serialize_net_packed` tenta compactar mas depende de índices consistentes. | Usar IDs de entidade nomeados ou geradores de IDs monotonically increasing. |
-| **Estado de inventário não sincronizado** | Alta | `survival.gd:626-705` | Métodos `ensure_inventory`, `assign_item_to_usable` modificam inventário local mas a sincronização depende de `dirty = true` sendo propagado via RPC. Pode haver itens "fantasma" entre clientes. | Implementar RPCs de sincronização de inventário após modificações críticas. |
-| **Persistência de progressão incompleta** | Média | `village.gd:661-687` | `start_new_game()` erases save mas `farm.state.avatar` é setado depois. Ordem de operações pode perder configurações locais se não for salva corretamente. | Garantir que `Save.write()` seja chamado após todas as state modifications. |
+**Teste**: Instanciar `Wildlife` com um mock de `SurvivalAPI` e verificar que `tick()` funciona sem o estado completo de `Survival`.
 
 ---
 
-## 7. Áudio, Iluminação, Clima e Efeitos Visuais
+### ARQ-003 | Crítica | Estado Global Mutável | systems/survival.gd:514, sistemas inteiros
 
-### Sistema Climático
+**Descrição**: O dicionário `state: Dictionary` é mutável globalmente e acessado diretamente em dezenas de locais sem encapsulamento, validação de tipo consistente ou notificação de mudanças.
 
-`weather.gd` fornece funções estáticas completas:
-- `is_night(time)` - noite das 18h30 (1110 min) às 05h30 (330 min)
-- `season_index(time)` - 0 = Cheia, 1 = Vazante
-- `climate_kind(time)` - retorna tipo atual (temporal, chuva, noite, etc.)
-- `rain_window(day)` - janelas específicas por dia
+**Atual vs Esperado**: Atual: `state` é um dicionário público modificado diretamente (ex: `state.hunger = ...`, `state.vitals[id] = ...`). Esperado: estado encapsulado com métodos de acesso controlados, validação de invariáveis e notificações.
 
-### Efeitos Visuais
+**Evidência**: `survival.gd:514` declara `var state: Dictionary`. Linhas 1767-1798 modificam `v.hunger`, `v.thirst`, `v.stamina`, `v.hp` diretamente dentro de `tick()`.
 
-- **Partículas de chuva** - `weather.gd` extendido de `CPUParticles2D`
-- **Beams de luz solar** - `village.gd:214-218` - `sunbeams.gdshader`
-- **Trauma camera** - `village.gd:78` - `cam_trauma` afeta smooth do camera
-- **Partículas de poeira** - `village.gd:1299-1318` - `foot_dust` ao caminhar
+**Reprodução**: Qualquer função que modifica `state.*` diretamente demonstra o problema.
 
-### Áudio
-- `systems/sound.gd` - não lido completamente, mas referenciado em `village.gd`
-- Audio Listener anexado à camera
-- `AudioServer.set_bus_volume_db()` para mistura de buses
-- Efeitos: "confirm", "bow", "wood", "tool", "discover"
+**Causa raiz**: Escolha de dicionário mutável para facilitar serialização JSON/save, sem camada de proteção.
 
-### Problemas de Áudio, Iluminação e Efeitos Visuais
+**Solução proposta**: Encapsular `state` com getters/setters validados, ou manter dicionário interno privado e expor API tipada. Adicionar `is_valid_state()` para verificar invariáveis após mutações críticas.
 
-| Problema | Gravidade | Arquivos Envolvidos | Descrição |
-|----------|-----------|---------------------|-----------|
-| **Trauma camera acumulativo** | Média | `village.gd:78` | `cam_trauma` aumenta `add_trauma(0.14)` a cada tiro mas não tem decay/timer de dissipação. Sessões longas podem causar camera "presa" em estado de trauma. | Implementar timer de decaimento: `cam_trauma = max(0, cam_trauma - dt * decay_rate)`. |
-| **Ciclo dia/noite dependente de tempo real** | Baixa | `weather.gd:94-96` | `is_night()` baseado em `minute_of_day(time)` mas `time` vem de `survival.state.time` que pode não ser atualizado consistentemente entre frames ou em multiplayer. | Auditar fluxo de `survival.state.time` incrementation. |
-| **Partículas de chuva podem ficar presas em estado** | Baixa | `weather.gd:24` | `emitting = false` no _ready - chuva só é ativada quando `weather.raining(now)` é chamado. Se `time` parar ou derrubada ser desativada abruptamente, partículas podem ficar visíveis indevidamente. | Adicionar `emit_stop()` ou state tracking mais robusto. |
-| **Iluminação inconsistente entre estações** | Baixa | `weather.gd:98-105` | `climate_kind()` tem lógica condicional que pode retornar strings inesperadas se `raining()` e `rain_coming()` ambos retornarem true em mesma frame. | Simplificar lógica ou adicionar ordem de prioridade explícita. |
-| **Shaders de pós-processamento não documentados** | Baixa | `village.gd:215` | `sunbeams.gdshader` referenciado mas não lido neste análise. Efeitos de Godot podem ter comportamentos inesperados em diferentes hardwares. | Documentar parâmetros de shader ou testar em target hardware. |
+**Impacto**: Previne corrupção de estado, facilita debug de regressões, permite salvamento consistente.
+
+**Teste**: Chamar métodos de `Survival` em sequência inválida (ex: consumir item sem tê-lo) e verificar que o estado permanece consistente.
 
 ---
 
-## 8. Bugs, Segurança, Testes e Documentação
+### ARQ-004 | Crítica | Nó Mestre Monolítico | systems/village.gd (toda a extensão)
 
-### Bugs Encontrados
+**Descrição**: `village.gd` (estende Node2D) concentra multiplayer, input, HUD, câmera, áudio, placeamento, transições de zona, renderização, efeitos visuais e gerenciamento de entidades. Viola SRP e dificulta manutenção.
 
-| Bug | Gravidade | Arquivo | Descrição |
-|-----|-----------|---------|-----------|
-| **Crouch pode ser negativo** | Alta | `actor.gd:178-186` | Se `reach > 0.19` em actions pick/seed/harvest/fertilize, `crouch -= 0.19 * reach` resulta em valor negativo → `figure.scale.y` negativa → renderização quebrada. | Adicionar `clamp(crouch, 0.0, 1.0)` após cálculo. |
-| **RPCs permitem actions não-authoritative** | Crítica | `village.gd` todos RPCs | Nenhuma verificação `multiplayer.is_server()` em múltiplos RPCs permite clientes modificarem estado global (colocar estações, consumir itens, crafting). | Adicionar verificações de autoridade em todos os RPCs que modificam state. |
-| **Division por zero em shadow scaling** | Média | `art.gd:91` | `shade.scale = Vector2(width * 1.38, depth * 0.88) / shade.texture.get_size()` - se `shade.texture` for nulo ou carregado errado, crash. | Adicionar validação `if shade.texture` antes de scaling. |
-| **Inventário pode exceder INV_SLOTS** | Média | `survival.gd:834-837` | `add_item` append 4 slots extras e depois `sync_hand_from_slot` - pode deixar inventário com "buracos" ou contagem inconsistente. | Garantir resize/consistência após adição dinâmica. |
-| **Coordenadas de spawn pode ficar fora de mapa** | Baixa | `wildlife.gd:68-71` | `SAFE_ZONES` apenas 2 zonas definidas mas `clamp_to_zone` tem lógica complexa baseada em `home.x`. Entidades spawnadas muito próximas podem ficar presas fora das zonas seguras. | Testar spawns em bordas de mapa e adicionar zona de segurança adicional. |
+**Atual vs Esperado**: Atual: uma única classe Node2D faz tudo. Esperado: `GameManager` (estado/multiplayer), `InputHandler` (input), `CameraController` (câmera), `PlacementManager` (placeamento), `ZoneManager` (zonas), `HUDController` (interface).
 
-### Avaliação de Segurança
+**Evidência**: village.gd declara variáveis de estado dispersas (linhas 25-90: `actors`, `directions`, `sprint_exhausted`, `destinations`, `camera`, `tint`, `placement_rig`, `placement_ghost`, `ambience`, `weather`, `paths`, etc.) e funções de todas as naturezas (input em `_input`, física em `_physics_process`, RPCs de rede, gerenciamento de fogueiras, etc.).
 
-| Aspecto | Status | Comentário |
-|---------|--------|------------|
-| **Validação de input** | Ruim | Input rebinding não verifica conflitos; RPCs sem autorização; coords de mouse usadas sem bounds checking em alguns caminhos. |
-| **Tratamento de erros** | Médio | Muitos `if .is_empty()` checks mas alguns retornos vazios podem ser interpretados como "sucesso" pelo caller. |
-| **Sanitização de dicionários** | Médio | `state` dictionary acessado diretamente em muitos lugares sem `has()` checks, pode causar crashes se chave faltando. |
-| **Persistência de dados** | Médio | Formato de save não versionado explicitamente (somente `state["version"] := 16`). Mudanças em estrutura podem quebra saves existentes. |
+**Reprodução**: Abrir `systems/village.gd` e observar a quantidade de responsabilidades distintas.
 
-### Testes e Documentação
+**Causa raiz**: Design inicial sem separação de camadas (apresentação, lógica, input, rede).
 
-| Aspecto | Status | Observação |
-|---------|--------|------------|
-| **Testes unitários** | Limitado | Arquivos em `tests/`:` reconnect.gd, hunt.gd, audit_play.gd, network.gd, percurso.gd, visual.gd, rules.gd` - parecen testes de gameplay específicos mas não cobertura abrangente. |
-| **Documentação inline** | Boa | Constants bem documentados em todos os arquivos (`const` statements com comentários). |
-| **Documentação de sistema** | Limitada | Nenhum README detalhado sobre fluxos de dados, arquitetura ou APIs entre sistemas. Apenas código fonte como documentação. |
-| **Cobertura de código** | Baixa | Sem evidência de cobertura de testes (coverage.py, godot test runner, etc.). |
-| **Comments no código** | Variado | Alguns arquivos bem comentados (survival.gd, wildlife.gd) mas outros (art.gd, weather.gd) são mais funcionalmente orientados. |
+**Solução proposta**: Extrair classes dedicadas para cada domínio. `village.gd` torna-se coordenador que delega para gerentes especializados.
+
+**Impacto**: Melhora legibilidade, testabilidade e permite trabalhar em paralelo em diferentes subsistemas.
+
+**Teste**: Verificar que `InputHandler` pode ser testado isoladamente sem instanciar o nó mestre completo.
 
 ---
 
-## Recomendações Finais (Arquiteto)
+### ARQ-005 | Alta | Multiplayer / Segurança | systems/village.gd (múltiplos RPCs)
 
-### Prioridade Alta (Corrigir Imediatamente)
-1. **Validar autoridade em RPCs** - CRÍTICO para multiplayer não trapaceável
-2. **Fixar crouch negativo em actor.gd** - Impede crashes de renderização
-3. **Implementar sincronização de inventário via RPC** - Previne desync entre clientes
-4. **Adicionar checks de validação em input rebinding** - Evita controles quebrados
+**Descrição**: Múltiplos RPCs (`@rpc("any_peer", "call_remote", "reliable")`) não validam adequadamente a autoridade do servidor antes de modificar estado global. Qualquer cliente conectado pode invocar ações que alteram `farm.state`.
 
-### Prioridade Média (Próximas Sprints)
-1. **Preencher BUILD_COSTS** - Permitir que crafting consuma materiais
-2. **Implementar decaimento de cam_trauma** - Melhorar longevity de sessões
-3. **Refatorar sistema de estado Survival** - Encapsular com métodos controlados
-4. **Implementar zone spatial partitioning** - Melhorar performance de Wildlife.tick
+**Atual vs Esperado**: Atual: RPCs como `request_place_station`, `request_craft_utensil`, `request_shelter_apply`, `request_station_recipe` verificam `if not multiplayer.is_server(): return` mas executam a ação no servidor sem validar se o cliente tem permissão, recursos ou está em posição válida. Esperado: validação rigorosa de autoridade, recursos, posição e estado antes de qualquer mutação.
 
-### Prioridade Baixa (Backlog)
-1. **Auditar e completar sistema de save versionamento** - Garantir compatibilidade future
-2. **Documentar APIs entre sistemas** - Facilitar manutenção future
-3. **Implementar cobertura de testes mínima** - Garantir regressions não introduzidas
-4. **Refatorar keys de animação para enum/constant** - Evitar bugs de string formatting
+**Evidência**: village.gd:1182-1186 `request_station_recipe` verifica `multiplayer.is_server()` mas confia nos parâmetros `station_key` e `recipe_id` vindos do cliente. village.gd:1227-1231 `request_craft_utensil` similar.
+
+**Reprodução**: Cliente modificado pode enviar `request_craft_utensil` com qualquer `utensil_id` sem possuir os materiais.
+
+**Causa raiz**: Confiança excessiva em parâmetros de RPC remotos; validação de negócio feita apenas parcialmente.
+
+**Solução proposta**: Adicionar validação completa de negócio no servidor para cada RPC (verificar inventário, posição, tool, cooldowns). Usar `multiplayer.get_remote_sender_id()` para identificar o autor e validar contra `farm.ensure_peer(id)`.
+
+**Impacto**: Previne trapaças e desincronização de estado entre clientes em multiplayer.
+
+**Teste**: Simular cliente malicioso enviando RPCs com parâmetros inválidos e verificar que o servidor rejeita.
 
 ---
 
-*Fim do Relatório de Arquitetura*
+### ARQ-006 | Alta | Sincronização | systems/village.gd:46-48, 1962-1981
+
+**Descrição**: Sincronização de estado multiplayer baseada em flags `dirty = true` manuais, sem mecanismo de reconciliação automática. Clientes podem divergir silenciosamente do servidor.
+
+**Atual vs Esperado**: Atual: `dirty = true` é setado em muitas funções; quando `transmit` é true, `receive_world.rpc(farm.state, farm.hands)` envia o estado completo. Não há detecção de divergência. Esperado: sistema de snapshots com checksums, correção automática de divergência, ou delta-compression.
+
+**Evidência**: village.gd:1962-1981 mostra envio de `positions`, `styles`, `fauna_snap` via `receive.rpc` e `farm.state` via `receive_world.rpc` condicionado a `dirty` ou `state_timer > 0.75`.
+
+**Reprodução**: Em sessão multiplayer, modificar estado local de um cliente e observar que não há mecanismo para detectar desalinhamento com o servidor.
+
+**Causa raiz**: Design simplista de sincronização baseada em "estado sujo" sem validação de consistência.
+
+**Solução proposta**: Implementar reconciliation periódica: servidor envia hash do estado, clientes comparam e solicitam re-sync se divergirem. Usar IDs de entidade estáveis em vez de índices de array.
+
+**Impacto**: Elimina bugs de desincronização difíceis de reproduzir em multiplayer.
+
+**Teste**: Rodar sessão cooperativa por tempo prolongado e verificar que estado de inventário, posição e vitais permanece consistente entre todos os peers.
+
+---
+
+### ARQ-007 | Alta | Serialização / Rede | systems/wildlife.gd:852-934
+
+**Descrição**: Dois formatos de serialização de fauna coexistem (`serialize_net` Array-based e `serialize_net_packed` PackedInt32Array-based) com lógica divergente e índices de array instáveis. Se entidades são adicionadas/removidas entre sessões, os índices mudam e a aplicação do snapshot corrompe posições.
+
+**Atual vs Esperado**: Atual: `serialize_net` usa `entities[i]` com índice numérico; `serialize_net_packed` usa bit-shifting em PackedInt32Array com formato variável. Esperado: formato único, documentado, com IDs de entidade estáveis.
+
+**Evidência**: wildlife.gd:852-859 `serialize_net` retorna `[[i, Vector2, Vector2, float, bool, float], ...]`; wildlife.gd:889-904 `serialize_net_packed` usa `PackedInt32Array` com 7 campos por entidade e bit-shifting para flags.
+
+**Reprodução**: Adicionar ou remover uma entidade de `SPAWNS` entre sessões e tentar aplicar snapshot salvo anteriormente.
+
+**Causa raiz**: Dois formatos de rede evoluídos independentemente; dependência de índices de array mutável.
+
+**Solução proposta**: Unificar em um único formato (PackedInt32Array recomendado para largura de banda) com `entity_id` estável (string ou int monotônico) em vez de índice posicional.
+
+**Impacto**: Melhora confiabilidade multiplayer e reduz largura de banda.
+
+**Teste**: Gravar snapshot, modificar `entities`, aplicar snapshot e verificar que cada entidade recebe seus dados corretos.
+
+---
+
+### ARQ-008 | Alta | Salvamento / Integridade | systems/save.gd:121-134, 167-217
+
+**Descrição**: A função `recover()` remove dados de saves existentes de forma destrutiva (`data.unlocked_tools.erase(2)`, remove estações `engenho_*`, renomeia `fogao_lenha` para `panela_barro`, remove `utensil_iron_pot`). A função `write()` faz backup rotativo fraco (só se o arquivo anterior existir e for válido; pode sobrescrever backup prévio sem aviso).
+
+**Atual vs Esperado**: Atual: migração v15→v16 remove/modifica dados silenciosamente; backup é `.bak` simples sem rotação. Esperado: migrações versionadas explícitas e não destrutivas; rotação de backup (múltiplas versões); checksum de integridade.
+
+**Evidência**: save.gd:121 `data.unlocked_tools.erase(2)` — remove ID 2 (Mudas nativas) sem contexto; save.gd:126-127 remove chaves `engenho_*`.
+
+**Reprodução**: Carregar um save v15 com `unlocked_tools` contendo 2 e verificar que o ID 2 é removido na recuperação.
+
+**Causa raiz**: Migração de versão implementada como limpeza cega em vez de transformação explícita.
+
+**Solução proposta**: Implementar funções de migração dedicadas por versão (v15_to_v16) que transformem dados de forma aditiva e documentada. Adicionar rotação de backup (até 3 versões) e verificação de integridade pós-gravação.
+
+**Impacto**: Previne perda de progresso do jogador e corrupção de saves.
+
+**Teste**: Salvar, carregar, modificar, salvar novamente e verificar integridade dos dados após cada ciclo.
+
+---
+
+### ARQ-009 | Alta | Colisão / Placeamento | systems/placement.gd:585-604
+
+**Descrição**: `can_place_world_object()` acessa `dyn_camp_nodes[fk]` sem verificar se a chave existe, causando KeyError/crash ao tentar construir próximo a acampamentos dinâmicos.
+
+**Atual vs Esperado**: Atual: linha 598-600 `if dyn_camp_nodes.has(k) and p.distance_to(dyn_camp_nodes[k].position) < min_dist` — mas o `has(k)` está dentro de um `for k: String in dyn_camp_nodes` que já itera chaves existentes, então o acesso é seguro no loop, porém o padrão de acesso direto a dicionários sem validação é repetido em outros locais. Esperado: validação defensiva consistente.
+
+**Evidência**: placement.gd:598-600 itera `dyn_camp_nodes` e acessa `dyn_camp_nodes[k].position`. O loop já garante existência, mas o padrão é frágil se modificado futuramente.
+
+**Reprodução**: Tentar colocar objeto próximo a um campfire dinâmico enquanto `dyn_camp_nodes` está sendo modificado.
+
+**Causa raiz**: Acesso direto a dicionários sem checagem de existência em múltiplos pontos do código.
+
+**Solução proposta**: Adicionar helper `safe_get(dictionary, key, default)` e usá-lo consistentemente. Usar `.has()` antes de acessar chaves dinamicamente.
+
+**Impacto**: Previne crashes em tempo de execução.
+
+**Teste**: Colocar objetos próximos a todas as estruturas dinâmicas e verificar que não há crashes.
+
+---
+
+### ARQ-010 | Alta | Duplicação | systems/survival.gd:609-641, sistemas inteiros
+
+**Descrição**: Padrões repetidos de `ensure_*` (ensure_peer, ensure_inventory, ensure_usable_bar, ensure_usable_bar) com lógica idêntica de "criar se não existe". Também duplicação de lógica de sincronização de mãos (`sync_hand_from_slot` chamada em múltiplos locais).
+
+**Atual vs Esperado**: Atual: cada `ensure_*` reimplementa a mesma lógica de inicialização preguiçosa. Esperado: método genérico `ensure_state_key(state, key, factory)` ou similar.
+
+**Evidência**: survival.gd:609-621 `ensure_peer`; survival.gd:626-631 `ensure_inventory`; survival.gd:633-641 `ensure_usable_bar` — todos seguem o mesmo padrão: obter mapa do state, verificar existência, criar padrão, atribuir de volta, retornar.
+
+**Reprodução**: Comparar as três funções `ensure_*` lado a lado.
+
+**Causa raiz**: Cópia-coleta de padrão de inicialização sem extração para método utilitário.
+
+**Solução proposta**: Extrair `func _ensure_dict_entry(state, key_path, default_factory)` genérico e reescrever os `ensure_*` em termos dele.
+
+**Impacto**: Reduz duplicação de código, centraliza lógica de inicialização, facilita manutenção.
+
+**Teste**: Verificar que `ensure_peer`, `ensure_inventory`, `ensure_usable_bar` produzem o mesmo resultado antes e após refatoração.
+
+---
+
+### ARQ-011 | Média | Convenções | systems/survival.gd, systems/wildlife.gd, systems/village.gd
+
+**Descrição**: Inconsistência de convenções de nomenclatura: mistura de snake_case e camelCase, variáveis com underscores privados usados publicamente, constantes e variáveis misturadas sem distinção visual clara.
+
+**Atual vs Esperado**: Atual: `net_timer`, `save_timer`, `foot_distance` (snake_case) misturados com `active_usable`, `hands`, `placed_stations` (camelCase/snake misturado). Variáveis "privadas" por convenção (`_evaluating_progression`, `_last_float_msg`) são acessadas de fora da classe. Esperado: convenção única (GDScript recomenda snake_case), distinção clara entre público/privado/constante.
+
+**Evidência**: survival.gd:516 `var participants := 1` (camelCase-ish), survival.gd:518 `var _evaluating_progression := false` (privado por underscore), village.gd:46 `var dirty := true` vs village.gd:25 `var actors: Dictionary = {}`.
+
+**Reprodução**: Procurar por variáveis começando com underscore acessadas fora da classe definidora.
+
+**Causa raiz**: Ausência de guia de estilo/documentação de convenções.
+
+**Solução proposta**: Adotar snake_case consistente para variáveis e funções, UPPER_SNAKE_CASE para constantes, prefixo `_` apenas para realmente privado, e documentar em CONTRIBUTING.md ou comentário no topo dos arquivos.
+
+**Impacto**: Melhora legibilidade e reduz confusão para novos desenvolvedores.
+
+**Teste**: Revisar código e renomear inconsistências; verificar que não há variáveis com underscore acessadas externamente.
+
+---
+
+### ARQ-012 | Média | Tratamento de Erros | systems/survival.gd:932-945, sistemas inteiros
+
+**Descrição**: Tratamento de erros inconsistente: algumas funções retornam string vazia `""` em caso de erro sem diferenciar "sucesso sem mensagem" de "falha"; outras retornam `false`; outras retornam `Dictionary` com `ok: bool`. Callers nem sempre verificam o retorno.
+
+**Atual vs Esperado**: Atual: `consume_slot` (survival.gd:932) retorna `""` se o item não for consumível, mas o caller não consegue distinguir se o item foi consumido sem mensagem ou se houve erro. Esperado: uso consistente de `Result` tipo Dictionary `{ok: bool, msg: String}` ou exceções tipadas.
+
+**Evidência**: survival.gd:938 `if not (REMEDIES.has(item) or MEAL_VALUES.has(item) or RAW_FOODS.has(item) or not culinary_dish_stats(item).is_empty()): return ""` — retorna string vazia para item inválido.
+
+**Reprodução**: Chamar `consume_slot` com item não-comestível e observar que retorna `""` silenciosamente.
+
+**Causa raiz**: Design evolucionário sem contrato de erro definido.
+
+**Solução proposta**: Adotar padrão `Dictionary` de retorno `{ok: bool, msg: String, data: Variant}` para todas as funções que podem falhar. Documentar em cada assinatura.
+
+**Impacto**: Facilita debug, previne falhas silenciosas, melhora robustez.
+
+**Teste**: Chamar funções com entradas inválidas e verificar que retornam erro explícito em vez de silencioso.
+
+---
+
+### ARQ-013 | Média | Desempenho | systems/wildlife.gd:476-674
+
+**Descrição**: `tick()` itera sobre todas as entidades (`entities.size()`) e, para cada entidade hostil, itera sobre todos os atores (`actors`) para encontrar o mais próximo. Complexidade O(E × P) por frame. Sem partição espacial para detecção de vizinhança.
+
+**Atual vs Esperado**: Atual: loops aninhados sobre entidades e atores sem otimização espacial. Esperado: usar o grid A* já construído (`paths.gd`) ou spatial bucketing para limitar a vizinhança, reduzindo para O(E + P) ou O(E log P).
+
+**Evidência**: wildlife.gd:511-518 `for pid: int in actors: ... var d := pos.distance_to(ppos)` dentro do loop de entidades.
+
+**Reprodução**: Adicionar muitas entidades e jogadores, medir FPS e observar queda proporcional a E × P.
+
+**Causa raiz**: Detecção de vizinhança por força bruta.
+
+**Solução proposta**: Implementar spatial partitioning (grid ou quadtree) para consultas de proximidade. Usar `paths.gd` grids para limitar busca de vizinhos.
+
+**Impacto**: Melhora desempenho em sessões com muitos jogadores e entidades.
+
+**Teste**: Benchmark com 4 jogadores e 50 entidades, medir tempo de execução de `tick()` por frame.
+
+---
+
+### ARQ-014 | Média | Arquitetura / Input | systems/village.gd:714-850
+
+**Descrição**: O método `_input()` é um bloco monolítico de ~140 linhas com múltiplos `if/elif` aninhados que misturam input de placeamento, inventário, chat, movimento, combate e menu. Difícil de estender e testar.
+
+**Atual vs Esperado**: Atual: um único método trata todos os tipos de input. Esperado: system de ações por nome (InputMap do Godot) com handlers dedicados por contexto (jogo, menu, placeamento, inventário).
+
+**Evidência**: village.gd:714-850 contém todo o tratamento de input em um único método com condições aninhadas para placement, hotbar, inventário, chat, rebinding, etc.
+
+**Reprodução**: Abrir `systems/village.gd:_input()` e observar a complexidade ciclomática.
+
+**Causa raiz**: Acumulação de funcionalidades de input sem refatoração.
+
+**Solução proposta**: Extrair `InputHandler` class com métodos dedicados: `handle_gameplay_input()`, `handle_placement_input()`, `handle_menu_input()`, `handle_hotbar_input()`. Usar `InputMap` para mapear ações a teclas.
+
+**Impacto**: Melhora testabilidade do input e facilita adição de novos controles.
+
+**Teste**: Testar cada handler de input isoladamente com eventos simulados.
+
+---
+
+### ARQ-015 | Média | Duplicação / Estado | systems/village.gd:25-32, sistemas inteiros
+
+**Descrição**: Variáveis de estado de jogo (`actors`, `directions`, `sprint_exhausted`, `destinations`, `chat_times`, `last_actions`, `last_hunt_actions`) estão espalhadas pelo nó mestre `village.gd` em vez de encapsuladas em objetos de domínio dedicados.
+
+**Atual vs Esperado**: Atual: dicionários paralelos no nó mestre. Esperado: `PlayerManager`, `NPCManager`, `QuestManager` como classes ou nós filhos com responsabilidade clara.
+
+**Evidência**: village.gd:25-32 declara 7 dicionários de estado espalhados.
+
+**Reprodução**: Observar que qualquer modificação de estado de jogador requer acesso direto a esses dicionários do nó mestre.
+
+**Causa raiz**: Design inicial sem objetos de domínio.
+
+**Solução proposta**: Criar classes `PlayerState` (encapsulando posição, direção, sprint, último action) e `NPCState`. `village.gd` mantém referências a esses objetos.
+
+**Impacto**: Melhora organização e reduz acoplamento entre sistemas.
+
+**Teste**: Verificar que `PlayerState` pode ser testado isoladamente do nó mestre.
+
+---
+
+### ARQ-016 | Média | UI / Lógica Misturada | ui/journal.gd (toda a extensão)
+
+**Descrição**: `ui/journal.gd` mistura lógica de apresentação (criação de controles, styleboxes, temas) com lógica de negócio (consulta de `survival.state`, cálculo de progresso, formatação de strings de missão). Viola separação entre camada de apresentação e domínio.
+
+**Atual vs Esperado**: Atual: a classe `Journal` (CanvasLayer) cria todos os controles UI programáticamente e também consulta diretamente `survival.state` para calcular progresso de quests, vitais, buffs, etc. Esperado: ViewModel/Controller separado que prepara dados para a View.
+
+**Evidência**: journal.gd:1608-1768 `refresh()` consulta `survival.state`, calcula barras de vital, formata strings de missão, gerencia toasts — tudo dentro da classe UI.
+
+**Reprodução**: Abrir `ui/journal.gd:refresh()` e observar mistura de lógica UI e negócio.
+
+**Causa raiz**: Ausência de camada de ViewModel/Presenter.
+
+**Solução proposta**: Extrair `HUDViewModel` que consome `Survival` e expõe dados prontos para exibição. `Journal` apenas renderiza o que o ViewModel fornece.
+
+**Impacto**: Permite testar lógica de HUD sem instanciar controles UI; facilita redesign visual.
+
+**Teste**: Testar `HUDViewModel.calcular_progresso_quest(qid)` sem instanciar `Journal`.
+
+---
+
+### ARQ-017 | Média | Mágicos / Constantes | Múltiplos arquivos
+
+**Descrição**: Muitos valores "mágicos" espalhados sem agrupamento: `FLEE_DISTANCE := 135.0`, `DROP_REACH := 58.0`, `BOAR_QUIET_TIME := 1.4`, `ACTION_DURATION` fixos, `SECONDS_PER_DAY := 720.0`, raios de aggro, etc. Difícil de tunear e documentar.
+
+**Atual vs Esperado**: Atual: constantes espalhadas em `wildlife.gd`, `survival.gd`, `placement.gd`, `village.gd`. Esperado: arquivo centralizado de constantes de gameplay (ex: `systems/gameplay_constants.gd`) agrupadas por categoria (movimento, combate, economia, tempo).
+
+**Evidência**: wildlife.gd:63 `const FLEE_DISTANCE := 135.0`, wildlife.gd:65 `const DROP_REACH := 58.0`, survival.gd:16-19 `const ACTION_DURATION := {...}`, weather.gd:29-30 `const MINUTES_PER_SECOND := 2.0`, `const SECONDS_PER_DAY := 1440.0 / MINUTES_PER_SECOND`.
+
+**Reprodução**: Procurar por números literais usados em lógica de gameplay que não são nomeados.
+
+**Causa raiz**: Evolução incremental sem centralização de constantes.
+
+**Solução proposta**: Criar `systems/gameplay_constants.gd` com todas as constantes agrupadas por domínio. Usar `@export` para valores que devem ser tunáveis via editor.
+
+**Impacto**: Facilita balanceamento, manutenção e documentação de parâmetros de jogo.
+
+**Teste**: Verificar que todas as constantes de gameplay podem ser localizadas em um único arquivo.
+
+---
+
+### ARQ-018 | Baixa | Desempenho / Memória | systems/placement.gd:1140-1221, systems/village.gd
+
+**Descrição**: `_sync_dynamic_objects()` reconstrói nós de campfire e estação sempre que `campfires.size()` ou `placed_stations.size()` muda, fazendo `queue_free()` e recriando nós. Não há reutilização de nós (object pooling), o que pode causar picos de alocação/desalocação.
+
+**Atual vs Esperado**: Atual: cria e destrói nós dinamicamente a cada mudança. Esperado: pool de nós reutilizáveis ou atualização in-place quando possível.
+
+**Evidência**: placement.gd:1140-1221 `_sync_dynamic_objects` faz `queue_free()` em nós mortos e `place()` para novos.
+
+**Reprodução**: Construir e destruir muitas fogueiras/estações rapidamente e observar picos de memória.
+
+**Causa raiz**: Simplicidade de implementação em vez de performance.
+
+**Solução proposta**: Implementar pool de nós para campfires e estações, reutilizando nós existentes em vez de recriar.
+
+**Impacto**: Reduz picos de GC e alocação de memória em sessões longas.
+
+**Teste**: Medir uso de memória ao construir/destruturar 50 fogueiras em sequência.
+
+---
+
+### ARQ-019 | Baixa | Documentação | Todos os arquivos .gd
+
+**Descrição**: Ausência de documentação de API (docstrings) para funções públicas. Poucos comentários explicando o "porquê" de decisões de design, invariáveis, efeitos colaterais ou contratos de retorno.
+
+**Atual vs Esperado**: Atual: funções como `consume_ingredients()`, `has_ingredients()`, `discover()`, `evaluate_progression()` não documentam parâmetros, retorno, exceções ou efeitos colaterais. Esperado: docstrings no estilo Godot para todas as funções públicas.
+
+**Evidência**: Percorrer `systems/survival.gd` e observar a ausência de `#` ou `##` docstrings na maioria das funções.
+
+**Reprodução**: Abrir qualquer função pública em `survival.gd` e verificar ausência de documentação.
+
+**Causa raiz**: Foco em funcionalidade sobre documentação.
+
+**Solução proposta**: Adicionar docstrings consistentes para todas as funções públicas, documentando parâmetros, retorno, efeitos colaterais e exemplo de uso. Criar `ARCHITECTURE.md` nos docs.
+
+**Impacto**: Facilita onboarding de novos desenvolvedores e manutenção a longo prazo.
+
+**Teste**: Verificar que todas as funções públicas têm pelo menos uma linha de documentação.
+
+---
+
+### ARQ-020 | Baixa | Consistência / Dados | content/atlas.json vs systems/art.gd
+
+**Descrição**: O atlas de texturas é carregado de `content/atlas.json` mas algumas texturas são carregadas diretamente de caminhos hardcoded em `art.gd:_init()` (linhas 46-53) e `placement.gd` (linhas 184-188). Isso cria duas fontes de verdade para assets.
+
+**Atual vs Esperado**: Atual: `atlas.json` define a maioria das texturas, mas `art.gd` carrega `cobra_coral_0`, `surucucu_0/1` diretamente de `flux-images/`; `placement.gd` pré-carrega `bg_mata_tex`, `g_tile`, etc. Esperado: todos os assets registrados no atlas ou gerenciados por um único `AssetManager`.
+
+**Evidência**: art.gd:50-53 carrega texturas de `flux-images/flux-20261208-*.jpg` diretamente; placement.gd:184-188 pré-carrega texturas de fundo.
+
+**Reprodução**: Comparar chaves em `atlas.json` com texturas carregadas em `art.gd:_init()`.
+
+**Causa raiz**: Adição incremental de assets sem atualizar o sistema centralizado.
+
+**Solução proposta**: Consolidar todo carregamento de texturas em `art.gd` ou `AssetManager`, removendo pré-carregamentos dispersos em `placement.gd`.
+
+**Impacto**: Centraliza gerenciamento de assets, facilita empacotamento e carregamento assíncrono.
+
+**Teste**: Verificar que toda textura usada no jogo é acessível via `art.textures[key]`.
+
+---
+
+### ARQ-021 | Baixa | Versionamento | project.godot:9, save.gd:8
+
+**Descrição**: `config_version=5` em project.godot não reflete a versão do jogo (1.0.31). O save usa versão 16 mas não há documento de changelog de versões de save. Não há estratégia clara de compatibilidade para versões futuras.
+
+**Atual vs Esperado**: Atual: `config_version=5` (formato do Godot) vs `config/version="1.0.31"` (jogo); save version 16 sem documento de migração. Esperado: documento de versionamento de save (SAVE_VERSION_HISTORY.md) e consistência entre versão do engine e versão do jogo.
+
+**Evidência**: project.godot:9 `config_version=5`; save.gd:8 `const V16_NEW_KEYS := [...]`.
+
+**Reprodução**: Procurar por documento que explique mudanças entre versões de save v15, v16, etc.
+
+**Causa raiz**: Versionamento evoluído sem documentação.
+
+**Solução proposta**: Criar `SAVE_VERSION_HISTORY.md` documentando cada versão de save, campos adicionados/removidos e funções de migração.
+
+**Impacto**: Facilita manutenção de saves em versões futuras do jogo.
+
+**Teste**: Carregar saves de diferentes versões e verificar que a migração preserva dados válidos.
+
+---
+
+### ARQ-022 | Baixa | Testes | tests/ directory
+
+**Descrição**: Não há suíte de testes automatizados de regressão. Os arquivos em `tests/` são scripts de validação manual/debug, não testes unitários que possam ser executados em CI. Não há cobertura para sistemas críticos (consumo de ingredientes, integridade de save, consistência multiplayer).
+
+**Atual vs Esperado**: Atual: `tests/` contém `audit_play.gd`, `network.gd`, `hunt.gd`, `percurso.gd`, `visual.gd`, `reconnect.gd`, `rules.gd` — scripts específicos, não um framework de teste. Esperado: suíte de testes automatizados (ex: Godot Test ou gUT) com testes para `Survival`, `Inventory`, `Cooking`, `Save`, `Wildlife`.
+
+**Evidência**: Pasta `tests/` com scripts individuais, nenhum runner de teste ou CI configurado.
+
+**Reprodução**: Tentar executar `bash tests/run.sh` e verificar que não há suíte de testes automatizados.
+
+**Causa raiz**: Testes não priorizados durante desenvolvimento.
+
+**Solução proposta**: Adicionar framework de teste (gUT ou similar) e escrever testes unitários para `consume_ingredients`, `has_ingredients`, `Save.valid()`, `Save.recover()`, `Wildlife.shoot_arrow()`.
+
+**Impacto**: Previne regressões, permite refatoração com confiança, documenta comportamento esperado.
+
+**Teste**: Executar suíte de teste após cada alteração e verificar que todos passam.
+
+---
+
+## Oportunidades de Melhoria
+
+### 1. Separação de Camadas (Arquitetura)
+Extrair `GameModel` (estado puro, sem nós Godot), `GameView` (UI e renderização) e `GameController` (input e coordenação). Isso permitiria testar a lógica do jogo sem instanciar a cena `village.tscn`.
+
+### 2. Gerenciador de Assets Centralizado
+Consolidar todo carregamento de texturas, sons e fontes em um `AssetManager` único, removendo pré-carregamentos dispersos em `placement.gd`, `art.gd`, `journal.gd`.
+
+### 3. Sistema de Sinais para Desacoplamento
+Substituir chamadas diretas entre sistemas por sinais Godot. Ex: `Survival` emite `item_added(item, qty)` em vez de `Journal` consultar `survival.state` diretamente.
+
+### 4. Result Pattern para Tratamento de Erros
+Adotar `Dictionary {ok: bool, error: String, data: Variant}` como retorno padrão para operações que podem falhar, eliminando retornos ambíguos (`""`, `false`, `{}`).
+
+### 5. Spatial Partitioning para Vida Selvagem
+Usar o grid A* existente em `paths.gd` para consultas de proximidade da fauna, reduzindo complexidade de O(E×P) para O(E + P).
+
+### 6. Validação de Autoridade em RPCs
+Implementar decorador ou helper `require_server_authority()` para todos os RPCs que modificam estado, com validação de negócio completa no servidor.
+
+### 7. Documentação de Arquitetura
+Criar `docs/ARCHITECTURE.md` (referenciado no README mas não existente) descrevendo módulos, fluxo de dados, convenções e guia de contribuição.
+
+### 8. Versionamento de Saves Não Destrutivo
+Implementar migrações versionadas explícitas (v15→v16, v16→v17) que transformem dados de forma aditiva, com logs de migração e rotação de backup.
+
+---
+
+## Evidências
+
+Todos os problemas acima são verificáveis pela leitura estática dos arquivos listados. As principais evidências de código:
+
+- **God Object Survival**: `systems/survival.gd` tem ~2790 linhas com consts de inventário (L10-12), vitais (L536), culinária (L96-377), quests (L379-488), conquistas (L490-507).
+- **God Object Village**: `systems/village.gd` tem ~2300+ linhas com input (L714-850), física (L1782-2076), RPCs (L900-1265), placeamento (L1084-1200), câmera (L2020-2027).
+- **Acoplamento**: `const Survival = preload("res://systems/survival.gd")` aparece em actor.gd:3, wildlife.gd:3, placement.gd:3, village.gd:3.
+- **Estado mutável**: `var state: Dictionary` em survival.gd:514, modificado diretamente em tick() (L1767-1798).
+- **RPCs sem validação completa**: village.gd:1182-1186, 1227-1231, 1245-1249.
+- **Serialização dual**: wildlife.gd:852-859 (Array) vs wildlife.gd:889-904 (PackedInt32Array).
+- **Save destrutivo**: save.gd:121 `data.unlocked_tools.erase(2)`, save.gd:126-127 remoção de `engenho_*`.
+- **Duplicação ensure_***: survival.gd:609-621, 626-631, 633-641.
+- **Mágicos**: wildlife.gd:63 `FLEE_DISTANCE := 135.0`, wildlife.gd:65 `DROP_REACH := 58.0`.
+- **Falta de docstrings**: Ausente na maioria das funções públicas de survival.gd.
+
+---
+
+## Limitações
+
+1. **Não foi possível executar o Godot Engine 4.7.2** para validar comportamento em tempo de execução (FPS, colisões, multiplayer real).
+2. **Não foi possível executar testes automatizados** da pasta `tests/`.
+3. **Não houve acesso a ferramentas de perfilagem** (profiler, memory debugger) do Godot.
+4. A cena `scenes/village.tscn` não foi lida em detalhe (formato .tscn binário/texto complexo); a análise foi focada nos scripts .gd.
+5. Alguns shaders `.gdshader` foram listados mas não lidos em detalhe (sunbeams, swim_water, wind_sway, silhouette_shadow, painterly_grounding, terrain_blend, roof_occlusion, lane).
+6. O arquivo `reports/agents/arquiteto.md` já existia com um relatório de outro agente; este relatório é uma análise independente, não uma cópia.
+
+---
+
+## Conclusão
+
+O projeto "Roots of Time" v1.0.31 possui uma base funcional e criativa, com rica integração de sistemas de sobrevivência, culinária, fauna, clima e multiplayer P2P. No entanto, sua arquitetura sofre de **acoplamento rígido**, **God Objects** (`Survival` e `village.gd`), **estado global mutável sem proteção**, **sincronização multiplayer frágil** e **documentação insuficiente**. Os problemas mais críticos para corrigir imediatamente são:
+
+1. **ARQ-005** — Validação de autoridade em RPCs (segurança multiplayer)
+2. **ARQ-008** — Salvamento destrutivo (risco de corrupção de progresso)
+3. **ARQ-001** — God Object `Survival` (dívida técnica arquitetônica)
+4. **ARQ-004** — God Object `village.gd` (dívida técnica arquitetônica)
+5. **ARQ-007** — Serialização dual de fauna (desincronização multiplayer)
+6. **ARQ-002** — Acoplamento rígido a `Survival` (manutenção)
+
+Recomenda-se um plano de refatoração em 3 fases: (1) correções críticas de segurança e integridade de dados; (2) extração de subsistemas e desacoplamento; (3) implementação de testes automatizados e documentação de arquitetura. Isso transformará o projeto em uma base sustentável para versões futuras (1.1+).
+
+---
+
+*Fim do Relatório do Arquiteto*

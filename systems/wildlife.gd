@@ -552,10 +552,6 @@ func tick(dt: float, survival: RefCounted, actors: Dictionary, anchors: Dictiona
 			if _in_safe_zone(pos, survival, anchors):
 				ent.windup = 0.0
 				target_vel = (home - pos).normalized() * float(ent.speed) * 1.25
-			elif nearest_peer != -1 and is_night and sp_name in ["Onça-pintada", "Onça-parda", "Jaguatirica"] and str(survival.hands.get(nearest_peer, "")) == "Resina de breu" and nearest_dist < 105.0:
-				ent.windup = 0.0
-				alert_now = true
-				target_vel = (pos - nearest_pos).normalized() * float(ent.speed) * 0.72
 			elif nearest_peer != -1 and nearest_dist < aggro_range and not _in_safe_zone(nearest_pos, survival, anchors):
 				alert_now = true
 				var chase_dir := (nearest_pos - pos).normalized()
