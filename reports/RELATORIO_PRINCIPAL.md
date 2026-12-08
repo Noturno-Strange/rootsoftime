@@ -2,7 +2,7 @@
 
 **Projeto**: Roots of Time - Jogo 2D de sobrevivência com tema amazônico brasileiro  
 **Engine**: Godot 4.7.2 (GL Compatibility)  
-**Versão**: 1.0.31  
+**Versão**: 1.0.33  
 **Data da consolidação**: 2026-12-08  
 **Orquestrador Principal / Diretor Técnico**: IA Principal  
 **Agentes executados (8)**: arquiteto, programador, game_designer, diretor_arte, ux_ui, desempenho, multiplayer, auditor_qa  
