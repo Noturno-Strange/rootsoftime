@@ -3,7 +3,7 @@ extends RefCounted
 const Weather = preload("res://systems/weather.gd")
 
 const LIFE_STAGES := ["Criança", "Jovem", "Adulto", "Ancião"]
-const LIFE_SCALES := [70.0, 82.0, 92.0, 88.0]
+const LIFE_SCALES := [70.0, 82.0, 92.0, 102.0]
 const LIFE_MAX_HP := [80, 95, 115, 100]
 const LIFE_MAX_STAMINA := [80, 100, 120, 95]
 

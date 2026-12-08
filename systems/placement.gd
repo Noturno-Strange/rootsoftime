@@ -71,7 +71,7 @@ const PLATFORMS := [
 	# Zona 3: Foz & Coqueirais
 	{"zone": "costa", "x": 11920.0, "y": 452.0, "w": 220.0},
 	{"zone": "costa", "x": 12320.0, "y": 374.0, "w": 210.0},
-	{"zone": "costa", "x": 13120.0, "y": 454.0, "w": 220.0}
+	{"zone": "costa", "x": 13120.0, "y": 454.0, "w": 220.0},
 ]
 
 const FORAGE_PATCHES := {
@@ -99,7 +99,7 @@ const FORAGE_PATCHES := {
 		["crop_temperos_2", "acafrao_roca", Vector2(880, GROUND_Y), 58, 0],
 		["crop_feijao_variedades", "feijao_verde_roca", Vector2(1140, GROUND_Y), 64, 0],
 		["crop_especiarias", "especiarias_colhidas", Vector2(1420, GROUND_Y), 44, 0],
-	],
+	]
 }
 
 const STATION_BUILD_SPOTS := {
@@ -146,7 +146,6 @@ var campfire_flames: Dictionary = {}
 var campfire_smoke: Dictionary = {}
 var campfire_markers: Dictionary = {}
 var campfire_sticks: Dictionary = {}
-var campfire_live_flames: Dictionary = {}
 var site_obstacles: Dictionary = {}
 var residents: Dictionary = {}
 var varzea_flood_pools: Array[Sprite2D] = []
@@ -176,95 +175,96 @@ var glow_texture: ImageTexture
 var moss_tex: ImageTexture
 var paddy_tex: ImageTexture
 
-func _make_glow_texture() -> ImageTexture:
-	if glow_texture: return glow_texture
-	var sz := 96
-	var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
-	var c := Vector2(sz * 0.5, sz * 0.5)
-	for y in range(sz):
-		for x in range(sz):
-			var d := Vector2(x, y).distance_to(c) / (sz * 0.5)
-			var a := pow(clampf(1.0 - d, 0.0, 1.0), 2.2)
-			img.set_pixel(x, y, Color(1.0, 0.72, 0.28, a * 0.44))
-	glow_texture = ImageTexture.create_from_image(img)
-	return glow_texture
+# Pinturas de segmento (carregadas do disco via ImageTexture)
+var segment_textures: Dictionary = {}
+var current_segment_idx := 0
+var segment_boundaries := [0, 1500, 3000, 4300, 5200] # Mata zone x boundaries
 
-func _make_moss_texture() -> ImageTexture:
-	if moss_tex: return moss_tex
-	var size := 96
-	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
-	var center := Vector2(size * 0.5, size * 0.5)
-	for y in range(size):
-		for x in range(size):
-			var p := (Vector2(x, y) - center) / (size * 0.5)
-			var d := Vector2(p.x, p.y * 1.65).length()
-			var a := pow(clampf(1.0 - d, 0.0, 1.0), 1.9) * 0.40
-			img.set_pixel(x, y, Color(0.18, 0.26, 0.12, a))
-	moss_tex = ImageTexture.create_from_image(img)
-	return moss_tex
+# Texturas tradicionais de fundo
+var bg_mata_tex: Texture2D = preload("res://assets/side_bg_mata.webp")
+var bg_varzea_tex: Texture2D = preload("res://assets/side_bg_varzea.webp")
+var bg_costa_tex: Texture2D = preload("res://assets/side_bg_costa.webp")
+var g_tile: Texture2D = preload("res://assets/side_ground_tile.webp")
+var s_tile: Texture2D = preload("res://assets/side_sand_tile.webp")
 
-func _make_paddy_texture() -> ImageTexture:
-	if paddy_tex: return paddy_tex
-	var w := 128
-	var h := 44
-	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
-	var c := Vector2(w * 0.5, h * 0.5)
-	for y in range(h):
-		for x in range(w):
-			var p := (Vector2(x, y) - c) / Vector2(w * 0.48, h * 0.46)
-			var d := p.length()
-			if d >= 1.0: continue
-			var edge := smoothstep(1.0, 0.55, d)
-			var water_c := Color(0.12, 0.30, 0.30, edge * 0.78)
-			img.set_pixel(x, y, water_c)
-	paddy_tex = ImageTexture.create_from_image(img)
-	return paddy_tex
+func _load_segment_texture(name: String) -> ImageTexture:
+	var path := "res://flux-images/mata/" + name + ".jpg"
+	var img := Image.create()
+	img.load(path)
+	var tex := ImageTexture.create_from_image(img)
+	return tex
 
-func obstacle(parent: Node2D, half_width: float, depth: float) -> CollisionShape2D:
-	var body := StaticBody2D.new()
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(half_width * 2, depth)
-	shape.shape = rect
-	shape.position.y = -depth / 2.0
-	body.add_child(shape)
-	parent.add_child(body)
-	return shape
-
-func _add_floor_segment(parent: Node2D, x0: float, x1: float, top_y: float, thickness: float = 180.0, one_way: bool = false) -> void:
-	if x1 <= x0 + 1.0: return
-	var body := StaticBody2D.new()
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(x1 - x0, thickness)
-	shape.shape = rect
-	shape.one_way_collision = one_way
-	shape.one_way_collision_margin = 10.0
-	body.position = Vector2((x0 + x1) * 0.5, top_y + thickness * 0.5)
-	body.add_child(shape)
-	parent.add_child(body)
-
-func _add_zone_side_scenery(root: Node2D, zone: String, bg_tex: Texture2D, ground_tex: Texture2D, sand_start_x: float = -1.0, sand_tex: Texture2D = null) -> void:
-	var zr: Rect2 = ZONE_RECTS[zone]
-	# 1. Fundo panorâmico com parallax horizontal (z_index = -30)
+func _traditional_background(root: Node2D, zone: String, zr: Rect2) -> void:
+	"""Background tradicional para zonas varzea e costa."""
 	var bg_holder := Node2D.new()
 	bg_holder.z_index = -30
 	var bg_w := 1280.0
 	var count := ceili(zr.size.x / bg_w) + 2
 	for i in range(-1, count):
 		var sp := Sprite2D.new()
-		sp.texture = bg_tex
+		var tex: Texture2D = bg_mata_tex
+		if zone == "varzea": tex = bg_varzea_tex
+		if zone == "costa": tex = bg_costa_tex
+		sp.texture = tex
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		sp.centered = false
 		sp.flip_h = (absi(i) % 2 == 1)
 		sp.position = Vector2(zr.position.x + float(i) * bg_w, 0.0)
-		sp.scale = Vector2(bg_w / bg_tex.get_width(), 720.0 / bg_tex.get_height())
+		sp.scale = Vector2(bg_w / tex.get_width(), 720.0 / tex.get_height())
 		bg_holder.add_child(sp)
-	bg_holder.visible = (zone == "mata")
 	root.add_child(bg_holder)
 	parallax_bgs[zone] = {"node": bg_holder, "origin_x": zr.position.x}
 
-	# 2. Recortar o chão nos trechos de água e gerar solo + colisões + água animada
+func _load_segment_textures() -> void:
+	if not segment_textures.is_empty(): return
+	segment_textures["segA"] = _load_segment_texture("segA")
+	segment_textures["segB"] = _load_segment_texture("segB")
+	segment_textures["segC"] = _load_segment_texture("segC")
+	segment_textures["segD"] = _load_segment_texture("segD")
+
+func _current_place_segment_images(root: Node2D, zone: String, zr: Rect2) -> void:
+	"""Coloca as 4 segmentos FLUX.1-dev como fundo contínuo com sobreposição de 120px."""
+	_load_segment_textures()
+	var seg_names := ["segA", "segB", "segC", "segD"]
+	var segment_w := 1024.0
+	var segment_h := 576.0
+	var overlap := 120.0 # Sobreposição para feather/continuidade
+
+	for si in range(4):
+		var tex := segment_textures[seg_names[si]]
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.centered = false
+		
+		# Posicionar segmento: o segmento A começa em x=0, B em x=1500-120, etc.
+		var seg_x_start := segment_boundaries[si]
+		var seg_x_end := segment_boundaries[si + 1]
+		var seg_width_real := seg_x_end - seg_x_start
+		
+		# Escalar para cobrir a largura deste segmento
+		var scale_x := seg_width_real / segment_w
+		var scale_y := zr.size.y / segment_h
+		
+		sp.position = Vector2(seg_x_start - overlap * si, 0.0) # Deslocamento para criar sobreposição
+		sp.scale = Vector2(scale_x, scale_y)
+		sp.z_index = -20 # Atrás do chão, mas na frente do parallax
+		root.add_child(sp)
+
+		# Armazenar para parallax posteriormente
+		if si == 0:
+			parallax_bgs[zone] = {"node": root, "origin_x": zr.position.x, "segment_w": segment_w}
+
+func _add_zone_side_scenery(root: Node2D, zone: String, bg_tex: Texture2D, ground_tex: Texture2D, sand_start_x: float = -1.0, sand_tex: Texture2D = null) -> void:
+	var zr: Rect2 = ZONE_RECTS[zone]
+
+	if zone == "mata":
+		_current_place_segment_images(root, zone, zr)
+	else:
+		_traditional_background(root, zone, zr)
+
+	# 2. Recortar o chão e gerar solo + colisões + água animada
+	# O chão segue a pintura, mantendo a linha do chão em y=GROUND_Y
 	var spans: Array = WATER_SPANS.get(zone, [])
 	var cursor := zr.position.x
 	var solid_segs: Array = []
@@ -368,14 +368,20 @@ func _add_zone_side_scenery(root: Node2D, zone: String, bg_tex: Texture2D, groun
 		root.add_child(lbl)
 
 func update_parallax(cam_x: float, zone: String) -> void:
-	for zk: String in parallax_bgs:
-		var info: Dictionary = parallax_bgs[zk]
-		var bg_node := info.node as Node2D
-		if not is_instance_valid(bg_node): continue
-		bg_node.visible = (zk == zone)
-		if zk == zone:
-			var ox: float = float(info.origin_x)
-			bg_node.position.x = (cam_x - ox) * 0.35
+	if zone != "mata": return # Apenas mata tem fundo de segmento
+	var info := parallax_bgs[zone]
+	if info == null: return
+	var bg_node := info["node"] as Node2D
+	if not is_instance_valid(bg_node): return
+	bg_node.visible = true
+	# Parallax dos 4 segmentos com sobreposição
+	var ox: float = float(info.origin_x)
+	var segment_w := info.segment_w if info.has("segment_w") else 1024.0
+	for si in range(4):
+		var sp: Sprite2D = bg_node.get_child(si)
+		if not is_instance_valid(sp): continue
+		var base_x := segment_boundaries[si] - 120.0 * si
+		sp.position.x = (cam_x - ox) * 0.35 + base_x
 
 func place(key: String, pos: Vector2, height: float, solid: float = 0, site_key: String = "", bg_layer: bool = false) -> Node2D:
 	var node := Node2D.new()
@@ -589,8 +595,8 @@ func can_place_world_object(p: Vector2, min_dist: float = 56.0, allow_indoor: bo
 	for k: String in ["home", "healer", "elder", "craftsman", "hunter_npc"]:
 		if anchors.has(k) and absf(p.x - anchors[k].x) < min_dist and absf(p.y - anchors[k].y) < 70.0:
 			return false
-	for fk: String in dyn_camp_nodes:
-		if p.distance_to(dyn_camp_nodes[fk].position) < min_dist:
+	for k: String in dyn_camp_nodes:
+		if dyn_camp_nodes.has(k) and p.distance_to(dyn_camp_nodes[k].position) < min_dist:
 			return false
 	for sk: String in dyn_station_nodes:
 		if p.distance_to(dyn_station_nodes[sk].position) < min_dist:
@@ -635,15 +641,11 @@ func _build_forage_patches(zone: String) -> void:
 
 func build(root: Node2D, atlas: RefCounted) -> void:
 	art = atlas
-	var bg_mata: Texture2D = preload("res://assets/side_bg_mata.webp")
-	var bg_varzea: Texture2D = preload("res://assets/side_bg_varzea.webp")
-	var bg_costa: Texture2D = preload("res://assets/side_bg_costa.webp")
-	var g_tile: Texture2D = preload("res://assets/side_ground_tile.webp")
-	var s_tile: Texture2D = preload("res://assets/side_sand_tile.webp")
-
-	_add_zone_side_scenery(root, "mata", bg_mata, g_tile)
-	_add_zone_side_scenery(root, "varzea", bg_varzea, g_tile)
-	_add_zone_side_scenery(root, "costa", bg_costa, g_tile, 12650.0, s_tile)
+	# Os backgrounds de segmento são carregados internamente por _add_zone_side_scenery
+	# para a zona mata. As outras zonas mantêm os fundos tradicionais.
+	_add_zone_side_scenery(root, "mata", null, null)
+	_add_zone_side_scenery(root, "varzea", bg_varzea_tex, g_tile)
+	_add_zone_side_scenery(root, "costa", bg_costa_tex, g_tile, 12650.0, s_tile)
 
 	root.add_child(soil_layer)
 	display = Node2D.new()
@@ -700,11 +702,11 @@ func _build_station_spots() -> void:
 		if art.textures.has("mossy_boulder_1"):
 			var stone_l: Sprite2D = art.sprite("mossy_boulder_1", 12)
 			stone_l.position = Vector2(-18, 2)
-			stone_l.modulate = Color(0.86, 0.88, 0.80, 0.72)
+			stone_l.modulate = Color(0.86, 0.88, 8.80, 0.72)
 			marker.add_child(stone_l)
 			var stone_r: Sprite2D = art.sprite("mossy_boulder_2", 11)
 			stone_r.position = Vector2(18, 2)
-			stone_r.modulate = Color(0.86, 0.88, 0.80, 0.72)
+			stone_r.modulate = Color(0.86, 0.88, 8.80, 0.72)
 			marker.add_child(stone_r)
 		station_spot_markers[sk] = marker
 		anchors[sk] = pos
@@ -723,7 +725,7 @@ func _build_indigenous_village() -> void:
 
 	var village_fire := place("campfire_lit", Vector2(3390, GROUND_Y), 54, 0)
 	var v_unlit_mat := CanvasItemMaterial.new()
-	v_unlit_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	v_unlit_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHARED
 	var vfire_ill := village_fire.get_node_or_null("Illustration") as Sprite2D
 	if vfire_ill: vfire_ill.material = v_unlit_mat
 	var vglow := Sprite2D.new()
@@ -1148,7 +1150,7 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 		anchors.erase(fk)
 		if campfire_glows.has(fk):
 			(campfire_glows[fk] as Node2D).queue_free()
-			campfire_glows.erase(fk)
+		campfire_glows.erase(fk)
 		campfire_flames.erase(fk)
 		campfire_smoke.erase(fk)
 
@@ -1225,41 +1227,3 @@ func _sync_dynamic_objects(survival: RefCounted) -> void:
 			var ill := snode.get_node_or_null("Illustration") as Sprite2D
 			if ill: ill.flip_h = bool(ps.get("flip_h", false))
 			dyn_station_nodes[sk] = snode
-			visuals[sk] = snode
-			anchors[sk] = pos
-		else:
-			var existing_ill := dyn_station_nodes[sk].get_node_or_null("Illustration") as Sprite2D
-			if existing_ill: existing_ill.flip_h = bool(ps.get("flip_h", false))
-
-	for sk: String in STATION_BUILD_SPOTS:
-		var occupied := p_map.has(sk)
-		if station_spot_markers.has(sk):
-			station_spot_markers[sk].visible = not occupied
-		if not occupied:
-			anchors[sk] = STATION_BUILD_SPOTS[sk]
-
-func refresh(survival: RefCounted) -> void:
-	_sync_dynamic_objects(survival)
-	var st := clampi(int(survival.state.get("shelter_stage", 0)), 0, 5)
-	if st != _last_shelter_stage:
-		_last_shelter_stage = st
-		if roofs.has("home"):
-			var cabin_ill := roofs["home"].get_node("Illustration") as Sprite2D
-			art.paint(cabin_ill, "cabin_stage_%d" % st, 268.0)
-			cabin_ill.modulate = Color.WHITE
-		if interiors.has("home"):
-			var room_spr := interiors["home"].get_node("RoomArt") as Sprite2D
-			if room_spr:
-				var t := float(st) / 5.0
-				room_spr.modulate = Color("#8b9180").lerp(Color.WHITE, t)
-				for key: String in HOME_INDOOR:
-					var furniture := visuals[key].get_node("Illustration") as Sprite2D
-					furniture.modulate = Color("#979d89").lerp(Color("#e5e5d6"), t)
-
-func face_speaker(key: String, where: Vector2) -> void:
-	if residents.has(key):
-		var portrait: Sprite2D = residents[key]
-		portrait.flip_h = where.x < portrait.global_position.x
-
-func update_canopy_fade(_viewer: Vector2, _delta: float) -> void:
-	pass

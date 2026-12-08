@@ -46,6 +46,11 @@ const PNG_SHEETS := {
 func _init() -> void:
 	for key in ["fish_pen", "hanging_vine", "cast_net"]:
 		textures[key] = load("res://assets/%s.png" % key)
+	# Sprites de fauna adicionados via FLUX.3 (cobra_coral, surucucu)
+	textures["cobra_coral_0"] = load("res://flux-images/flux-20261208-023540.jpg")
+	textures["cobra_coral_1"] = load("res://flux-images/flux-20261208-023548.jpg")
+	textures["surucucu_0"] = load("res://flux-images/flux-20261208-023800.jpg")
+	textures["surucucu_1"] = load("res://flux-images/flux-20261208-023814.jpg")
 	var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/atlas.json"))
 	for key: String in defs:
 		var d: Array = defs[key]

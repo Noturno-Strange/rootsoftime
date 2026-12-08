@@ -10,7 +10,9 @@ const ANIM_FRAMES := {
 	"cutia": ["cutia_0", "cutia_1", "cutia_2", "cutia_3"],
 	"mutum": ["mutum_0", "mutum_1", "mutum_2", "mutum_3"],
 	"jararaca": ["jararaca_0", "jararaca_1", "jararaca_2", "jararaca_1"],
-	"lacraia": ["lacraia_0", "lacraia_1", "lacraia_2", "lacraia_1"]
+	"lacraia": ["lacraia_0", "lacraia_1", "lacraia_2", "lacraia_1"],
+	"cobra_coral": ["cobra_coral_0", "cobra_coral_1"],
+	"surucucu": ["surucucu_0", "surucucu_1"]
 }
 
 const GROUND_Y := 560.0

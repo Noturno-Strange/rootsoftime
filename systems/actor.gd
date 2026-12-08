@@ -183,6 +183,7 @@ func pose(motion: Vector2, delta: float, item: String) -> void:
 		stretch_x = 1.0 - vy_norm * 0.06
 	elif acting and activity in ["pick", "seed", "harvest", "fertilize"]:
 		crouch -= 0.19 * reach
+	crouch = clamp(crouch, 0.0, 1.0)
 	figure.scale = Vector2(base_scale_y * stretch_x, base_scale_y * breath_mult * crouch)
 
 	var base_mod := Color.WHITE
