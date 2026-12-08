@@ -1,6 +1,6 @@
 # Roots of Time
 
-Um jogo 2D de sobrevivência acolhedora, exploração, culinária tradicional e progressão de vida ambientado na **floresta amazônica brasileira**, pintado à mão em alta definição para **1 a 4 jogadores** em conexão **Peer-to-Peer (P2P)**.
+Um jogo de plataforma 2D em visão lateral, de sobrevivência acolhedora, exploração, culinária tradicional e progressão de vida ambientado na **floresta amazônica brasileira**, pintado à mão em alta definição para **1 a 4 jogadores** em conexão **Peer-to-Peer (P2P)**.
 
 ## Premissa
 
@@ -17,14 +17,22 @@ Guiado pelo livro, pela própria curiosidade e pelos ensinamentos do **Pajé Rao
 - **Abrigo Evolutivo e Ciclo de Vida:** restauração visual da casa abandonada em 6 estágios e amadurecimento físico pelos 4 estágios da vida (`70 px` → `82 px` → `92 px` → `88 px`).
 - **Cooperativo P2P (1 a 4 Jogadores):** escolha entre quatro protagonistas distintos e sobreviva sozinho ou em grupo via conexão direta P2P (`UDP 31842`).
 
+## Visão lateral (1.0.31)
+
+A exploração agora acontece em um plano lateral: movimento horizontal, gravidade, pulos de altura variável, plataformas elevadas atravessáveis por baixo, pontes, trapiches e natação. A câmera acompanha o personagem horizontalmente, com antecipação na direção do movimento e fundos em parallax. Não há mais caminhada livre em quatro direções no solo.
+
+O percurso exterior conecta três zonas por passagens sinalizadas nas extremidades: Clareira & Igarapé ↔ Várzea dos Cultivos & Engenho ↔ Foz dos Coqueirais & Dendê. O interior da casa é uma área separada. Sobrevivência, culinária, coleta, caça, pesca, progressão e cooperação continuam sendo os pilares do jogo.
+
 ## Controles Principais
 
-- `WASD` / Setas: Caminhar pela mata (`Shift`: correr / fugir de predadores)
-- `E` / `F` / `Espaço`: Interagir fisicamente no cenário (coletar, acender fogueira, cozinhar, falar com o Pajé, restaurar abrigo)
+- `A` / `D` ou setas esquerda/direita: caminhar; `Shift`: correr enquanto houver vigor.
+- `W` / seta para cima / `Espaço`: pular; segure para ganhar altura. Na água, subir/nadar para a superfície.
+- `S` / seta para baixo: descer de plataformas elevadas, mergulhar e entrar/sair da casa junto à porta.
+- `E` (reconfigurável) / `F`: interagir com objetos e personagens próximos (coleta, fogueira, cozinha, Pajé, abrigo).
 - `1`–`8` selecionam a barra reorganizável. A ordem inicial é mãos, cuia, vara, arco e quatro atalhos de itens.
 - Com o arco equipado, clique no alvo para disparar. Aproxime-se para recolher a carne.
 - `I` / `Tab`: Abrir a Mochila da Floresta (inventário empilhável nas folhas do Livro)
-- `Roda do mouse`: Carrossel de ícones (itens e ferramentas) acima da cabeça do personagem
+- `Roda do mouse`: Carrossel de itens e ferramentas; `Ctrl` + roda: zoom da câmera.
 - `R`: Consumir alimento ou remédio/antídoto segurado nas mãos
 - `B` abre a construção. Confirme a posição do objeto no cenário.
 - `J` abre o Livro da Floresta após a descoberta na casa abandonada.
@@ -40,8 +48,8 @@ bash tests/run.sh
 ## Documentação do Projeto
 
 - [Design do Jogo (`docs/GAME_DESIGN.md`)](docs/GAME_DESIGN.md) — história, zonas da floresta, mecânicas de sobrevivência, culinária, caça, abrigo e fases de vida.
-- [Direção de Arte (`docs/ART_DIRECTION.md`)](docs/ART_DIRECTION.md) — paleta amazônica, escalas por idade e os 26 critérios permanentes de cenário.
-- [Arquitetura Técnica (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — módulos implementados, modelo P2P ENet, persistência e suíte de testes.
+- [Direção de Arte (`docs/ART_DIRECTION.md`)](docs/ART_DIRECTION.md) — paleta amazônica, escalas por idade, composição lateral, parallax e legibilidade das plataformas.
+- [Arquitetura Técnica (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — módulos, física lateral, câmera, zonas, P2P ENet, persistência e testes.
 - [Licenças de Terceiros (`docs/THIRD_PARTY_LICENSES.md`)](docs/THIRD_PARTY_LICENSES.md) — avisos legais da Godot Engine 4.7.2 e componentes integrados.
 
 ## Licença
